@@ -81,13 +81,13 @@ public final class CastReceiverActivity extends Activity {
             serverThread.start();
             registerNsd();
             status.setText("等待局域网设备配对");
-            address.setText(pin);
+            address.setText("配对码  " + pin + "\\n连接地址  " + localAddress() + ":" + port);
         } catch (Exception e) {
             status.setText("接收器启动失败：" + e.getMessage());
         }
     }
 
-    private void registerNsd() {
+    private String localAddress() {\n        try {\n            java.util.Enumeration<java.net.NetworkInterface> interfaces = java.net.NetworkInterface.getNetworkInterfaces();\n            while (interfaces.hasMoreElements()) {\n                java.net.NetworkInterface ni = interfaces.nextElement();\n                if (!ni.isUp() || ni.isLoopback()) continue;\n                java.util.Enumeration<java.net.InetAddress> addresses = ni.getInetAddresses();\n                while (addresses.hasMoreElements()) {\n                    java.net.InetAddress a = addresses.nextElement();\n                    if (a instanceof java.net.Inet4Address && !a.isLoopbackAddress()) return a.getHostAddress();\n                }\n            }\n        } catch (Exception ignored) { }\n        return "请检查 Wi-Fi";\n    }\n\n    private void registerNsd() {
         nsd = (NsdManager)getSystemService(Context.NSD_SERVICE);
         NsdServiceInfo info = new NsdServiceInfo();
         info.setServiceName("曼婷专享港剧");
