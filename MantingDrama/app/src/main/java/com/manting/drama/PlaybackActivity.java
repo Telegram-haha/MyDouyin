@@ -11,6 +11,7 @@ import android.widget.VideoView;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.util.Log;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.widget.FrameLayout.LayoutParams;
@@ -119,12 +120,14 @@ public class PlaybackActivity extends Activity {
     channelLabel.setText(title);
 
     video.setOnPreparedListener(mp -> {
+      Log.i("MantingPlaybackTest", "MANTING_STREAM_PREPARED title=" + title);
       mp.setScreenOnWhilePlaying(true);
       if (!liveContent && resumePosition > 5000) video.seekTo(resumePosition);
       video.start();
       scheduleProgressSave();
     });
     video.setOnErrorListener((mp, what, extra) -> {
+      Log.e("MantingPlaybackTest", "MANTING_STREAM_ERROR what=" + what + " extra=" + extra + " title=" + title);
       if (retryCount < MAX_RETRIES) {
         retryCount++;
         if (retryTask != null) main.removeCallbacks(retryTask);
@@ -141,6 +144,10 @@ public class PlaybackActivity extends Activity {
     video.setOnCompletionListener(mp -> {
       if (!liveContent && !contentId.isEmpty())
         getSharedPreferences("manting_playback", MODE_PRIVATE).edit().remove(progressKey()).apply();
+    });
+    video.setOnInfoListener((mp, what, extra) -> {
+      if (what == 3) Log.i("MantingPlaybackTest", "MANTING_STREAM_RENDERED title=" + title);
+      return false;
     });
     video.setVideoURI(Uri.parse(url));
   }
