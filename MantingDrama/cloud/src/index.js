@@ -31,6 +31,14 @@ export default {
   try {
    if (url.pathname === "/api/health") return json({ok:true,service:"曼婷专享港剧云端服务"});
    if (url.pathname === "/api/catalog" && request.method === "GET") return json(await getCatalog(env,url.origin));
+   if (url.pathname === "/api/search" && request.method === "POST") {
+    const body = await request.json();
+    const query = String(body.query||"").replace(/[\\r\\n\\t]/g," ").trim().replace(/\\s+/g," ").slice(0,80);
+    if (query.length < 2) return json({error:"query_too_short"},400);
+    const key = (await digest(query.toLocaleLowerCase("zh-CN"))).slice(0,40);
+    await env.DB.prepare("INSERT INTO search_stats(query_key,query_text,search_count,last_searched) VALUES(?,?,1,?) ON CONFLICT(query_key) DO UPDATE SET search_count=search_count+1,last_searched=excluded.last_searched").bind(key,query,now()).run();
+    return json({ok:true});
+   }
    if (url.pathname === "/api/analytics" && request.method === "POST") {
     const body = await request.json();
     const id = String(body.deviceId || "").slice(0,128);
@@ -60,16 +68,17 @@ export default {
       return json({ok:true,updatedAt:body.updatedAt});
     }
     if (url.pathname === "/api/admin/stats" && request.method === "GET") {
-      const [total,day,week,month,online,events,hot] = await Promise.all([
+      const [total,day,week,month,online,events,hot,searches] = await Promise.all([
        env.DB.prepare("SELECT COUNT(*) n FROM devices").first(),
        env.DB.prepare("SELECT COUNT(*) n FROM devices WHERE last_seen >= datetime('now','-1 day')").first(),
        env.DB.prepare("SELECT COUNT(*) n FROM devices WHERE last_seen >= datetime('now','-7 day')").first(),
        env.DB.prepare("SELECT COUNT(*) n FROM devices WHERE last_seen >= datetime('now','-30 day')").first(),
        env.DB.prepare("SELECT COUNT(*) n FROM devices WHERE last_seen >= datetime('now','-5 minute')").first(),
        env.DB.prepare("SELECT substr(created_at,1,10) day, COUNT(*) n FROM events WHERE created_at >= datetime('now','-14 day') GROUP BY day ORDER BY day DESC").all(),
-       env.DB.prepare("SELECT content_id,COUNT(*) n FROM events WHERE event_type='content_open' AND created_at >= datetime('now','-30 day') GROUP BY content_id ORDER BY n DESC LIMIT 10").all()
+       env.DB.prepare("SELECT content_id,COUNT(*) n FROM events WHERE event_type='content_open' AND created_at >= datetime('now','-30 day') GROUP BY content_id ORDER BY n DESC LIMIT 10").all(),
+       env.DB.prepare("SELECT query_text,search_count,last_searched FROM search_stats WHERE last_searched >= datetime('now','-30 day') ORDER BY search_count DESC,last_searched DESC LIMIT 20").all()
       ]);
-      return json({total:total.n,activeToday:day.n,active7Days:week.n,active30Days:month.n,onlineEstimate:online.n, dailyEvents:events.results||[], popularContent:hot.results||[]});
+      return json({total:total.n,activeToday:day.n,active7Days:week.n,active30Days:month.n,onlineEstimate:online.n, dailyEvents:events.results||[], popularContent:hot.results||[],trendingSearches:searches.results||[]});
     }
    }
    if (url.pathname === "/admin" || url.pathname === "/admin/") return env.ASSETS.fetch(new Request(new URL("/admin.html",url),request));
