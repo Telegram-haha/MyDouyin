@@ -51,7 +51,7 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           script: |
             set -euo pipefail
-            APK="MantingDrama/app/build/outputs/apk/debug/app-debug.apk"
+            APK="$(find "$GITHUB_WORKSPACE/MantingDrama/app/build/outputs/apk" -type f -name "*.apk" | head -n 1)"
             test -s "$APK"
             adb wait-for-device
             adb install -r "$APK"
@@ -89,7 +89,7 @@ jobs:
             cat /tmp/manting-meminfo.txt
       - name: Verify APK and report size
         run: |
-          APK='MantingDrama/app/build/outputs/apk/debug/app-debug.apk'
+          APK="$(find "$GITHUB_WORKSPACE/MantingDrama/app/build/outputs/apk" -type f -name '*.apk' | head -n 1)"
           test -s "$APK"
           unzip -t "$APK"
           unzip -l "$APK"
