@@ -9,7 +9,10 @@
     "requireRealPlaybackTest": true,
     "requireAttribution": true,
     "rejectPaywallDrmLoginBypass": true,
-    "hideUnverifiedMedia": true
+    "hideUnverifiedMedia": true,
+    "excludeSensationalizedAntiWarDramas": true,
+    "requireHistoricalAccuracyReviewForAntiWarContent": true,
+    "hideAmbiguousAntiWarContentUntilReviewed": true
   },
   "sources": [
     {
@@ -168,5 +171,26 @@
         "Test target-region access and Android 9 hardware decode"
       ]
     }
-  ]
+  ],
+  "contentExclusions": {
+    "excludedGenres": [
+      "抗战神剧",
+      "抗日神剧",
+      "抗战雷剧"
+    ],
+    "excludedLabels": [
+      "抗战神剧",
+      "抗日神剧",
+      "手撕鬼子",
+      "包子雷",
+      "裤裆藏雷"
+    ],
+    "reviewRequiredFor": [
+      "抗战",
+      "抗日",
+      "敌后抗战",
+      "中国抗日战争"
+    ],
+    "seriousHistoricallyGroundedWorks": "May be considered only after a separate historical-accuracy review; they are not automatically classified as 神剧."
+  }
 }
