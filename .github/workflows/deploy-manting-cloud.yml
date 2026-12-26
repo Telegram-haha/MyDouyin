@@ -57,8 +57,6 @@ jobs:
           echo "MANTING_D1_DATABASE_ID=$DB_ID" >> "$GITHUB_ENV"
       - name: Configure D1 and apply migrations
         working-directory: MantingDrama/cloud
-        env:
-          MANTING_D1_DATABASE_ID: ${{ env.MANTING_D1_DATABASE_ID }}
         run: |
           python - <<'PY'
           import os, re
