@@ -38,8 +38,13 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)"
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-37.2" "build-tools;36.0.0" "ndk;latest"
-          echo "ANDROID_NDK_HOME=$(find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)" >> "$GITHUB_ENV"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-37.2" "build-tools;36.0.0"
+          NDK_PACKAGE="$("$SDKMANAGER" --sdk_root="$ANDROID_HOME" --list | awk '$1 ~ /^ndk;[0-9]/ {print $1}' | sort -V | tail -n 1)"
+          test -n "$NDK_PACKAGE"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "$NDK_PACKAGE"
+          NDK_DIR="$(find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          test -n "$NDK_DIR"
+          echo "ANDROID_NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
 
       - name: Build Go core, run Android tests, and assemble debug APKs
         run: ./scripts/build-android-tv.sh --test debug
