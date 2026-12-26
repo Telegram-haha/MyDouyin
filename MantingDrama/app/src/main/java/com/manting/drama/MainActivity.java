@@ -314,7 +314,9 @@ public class MainActivity extends Activity {
     renderLibrary();
   }
 
-  private int regionOrder(String region){String[] regions={"亚洲","欧洲","北美","南美","非洲","大洋洲"};for(int i=0;i<regions.length;i++)if(regions[i].equals(region))return i;return 99;}\n\n  private String shortChannelName(JSONObject item){
+  private int regionOrder(String region){String[] regions={"亚洲","欧洲","北美","南美","非洲","大洋洲"};for(int i=0;i<regions.length;i++)if(regions[i].equals(region))return i;return 99;}
+
+  private String shortChannelName(JSONObject item){
     String explicit=item.optString("displayTitle","").trim();
     if(!explicit.isEmpty())return explicit;
     int number=item.optInt("channelNumber",0);
