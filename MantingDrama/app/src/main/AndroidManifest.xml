@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <application
         android:allowBackup="false"
         android:label="曼婷专享港剧"
@@ -9,6 +10,7 @@
         android:roundIcon="@drawable/moon_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false">
+        <activity android:name=".ChatAssistantActivity" android:screenOrientation="landscape" android:exported="false" />
         <activity android:name=".MemoryCenterActivity" android:screenOrientation="landscape" android:exported="false" />
         <activity android:name=".OfficialPortalActivity" android:screenOrientation="landscape" android:exported="false" />
         <activity android:name=".SourceManagerActivity" android:screenOrientation="landscape" android:exported="false" />
