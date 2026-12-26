@@ -34,5 +34,6 @@
     "requireVerifiedScore": true,
     "hideUnverifiedRatings": true
   },
-  "notice": "仅收录经过核验、免费且具有合法播放权限的内容。热门推荐须使用可核验的评分人数与热度数据。"
+  "notice": "仅收录经过核验、免费且具有合法播放权限的内容。热门推荐须使用可核验的评分人数与热度数据。",
+  "cloudApiBase": ""
 }
