@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "configVersion": 1,
+  "configVersion": 2,
   "generatedAt": "2026-12-27T00:00:00Z",
   "policy": {
     "zeroCostOnly": true,
@@ -19,5 +19,87 @@
     "global_free_authorized"
   ],
   "sources": [],
-  "tracks": []
+  "tracks": [],
+  "sourceDirectory": [
+    {
+      "id": "cn-qqmusic",
+      "name": "QQ音乐",
+      "region": "中国大陆",
+      "regionCode": "CN",
+      "category": "domestic_player",
+      "status": "official_app_only",
+      "freeStatus": "partly_free",
+      "membershipRequired": true,
+      "licenseStatus": "not_granted_to_third_party_app",
+      "inAppPlaybackAllowed": false,
+      "offlineCachingAllowed": false,
+      "homepage": "https://y.qq.com/",
+      "evidenceUrl": "https://play.google.com/store/apps/details?id=com.tencent.qqmusic",
+      "note": "部分内容可免费试听/播放，但存在会员曲目及地区版权限制；未找到允许本应用调用曲库或直连音频的授权。仅列为官方播放器入口，不接入直播放。"
+    },
+    {
+      "id": "global-jamendo",
+      "name": "Jamendo",
+      "region": "全球 / 欧洲独立音乐平台",
+      "regionCode": "GLOBAL",
+      "category": "open_music_candidate",
+      "status": "review_required",
+      "freeStatus": "free_api_noncommercial",
+      "membershipRequired": false,
+      "licenseStatus": "track_level_cc_required_api_terms",
+      "inAppPlaybackAllowed": false,
+      "offlineCachingAllowed": false,
+      "homepage": "https://www.jamendo.com/",
+      "evidenceUrl": "https://devportal.jamendo.com/api_terms_of_use",
+      "note": "API内容采用逐曲Creative Commons许可，API免费使用限非商业；条款禁止专门提供离线访问，需先逐曲核对许可及应用场景，未获确认前不直播放、不离线保存。"
+    },
+    {
+      "id": "global-fma",
+      "name": "Free Music Archive",
+      "region": "全球 / 国际独立音乐",
+      "regionCode": "GLOBAL",
+      "category": "open_music_candidate",
+      "status": "excluded_direct_stream",
+      "freeStatus": "free_listening",
+      "membershipRequired": false,
+      "licenseStatus": "no_hotlinking",
+      "inAppPlaybackAllowed": false,
+      "offlineCachingAllowed": false,
+      "homepage": "https://freemusicarchive.org/",
+      "evidenceUrl": "https://freemusicarchive.org/app-developers",
+      "note": "官方明确禁止直接热链播放其服务器上的音乐；即使个别曲目有开放许可，也不能直接作为本应用音频流。"
+    },
+    {
+      "id": "jp-opentracks",
+      "name": "OpenTracks",
+      "region": "日本",
+      "regionCode": "JP",
+      "category": "open_music_candidate",
+      "status": "permission_review",
+      "freeStatus": "free_for_creator_use",
+      "membershipRequired": false,
+      "licenseStatus": "track_and_platform_terms_review_required",
+      "inAppPlaybackAllowed": false,
+      "offlineCachingAllowed": false,
+      "homepage": "https://www.tracks.co.jp/en/dovasyndrome.html",
+      "evidenceUrl": "https://www.tracks.co.jp/en/dovasyndrome.html",
+      "note": "日本免费BGM平台，创作者可按平台规则免费使用；尚未核实允许第三方通用音乐播放器直接串流及离线缓存，暂不接入。"
+    },
+    {
+      "id": "global-dogmazic",
+      "name": "Dogmazic",
+      "region": "法国 / 全球开放音乐",
+      "regionCode": "FR",
+      "category": "open_music_candidate",
+      "status": "permission_review",
+      "freeStatus": "open_license_catalog",
+      "membershipRequired": false,
+      "licenseStatus": "track_level_license_review_required",
+      "inAppPlaybackAllowed": false,
+      "offlineCachingAllowed": false,
+      "homepage": "https://www.sup.musique-libre.org/?lang=en",
+      "evidenceUrl": "https://www.sup.musique-libre.org/?lang=en",
+      "note": "曲目采用创作者选择的开放许可，许可类型因曲目而异；需逐曲检查许可及平台对第三方客户端串流的规则后才能启用。"
+    }
+  ]
 }
