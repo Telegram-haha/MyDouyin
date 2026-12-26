@@ -10,8 +10,12 @@
     "国产剧",
     "港台剧",
     "电影",
+    "动漫",
+    "综艺",
+    "纪录片",
     "CCTV中央台",
-    "香港频道"
+    "香港频道",
+    "地方台"
   ],
   "hotRecommendations": [],
   "featuredPanel": {
@@ -123,13 +127,12 @@
     "standard": "TVBox-compatible-catalog",
     "portalPolicy": "official_portal_only",
     "directStreamPolicy": "only_verified_authorized_streams",
-    "note": "仅保留电影/电视剧相关内容入口；未验证的节目和直播流不标记为可播放。",
-    "contentPolicy": "drama_movies_only",
+    "note": "保留有正常电视节目播出的综合、影视、新闻、体育、综艺、纪录、地方及香港频道；频道含广告不作为删除理由。",
+    "contentPolicy": "programming_channels_only",
     "excludedContent": [
-      "购物频道",
-      "电视购物",
-      "直播带货",
-      "商品促销",
+      "24小时电视购物频道",
+      "纯商品推销频道",
+      "纯广告频道",
       "收费频道"
     ]
   }
