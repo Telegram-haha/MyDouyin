@@ -4,6 +4,7 @@ on:
     branches: [manting-platform-foundation]
     paths:
       - 'MantingDrama/**'
+      - '.github/scripts/**'
       - '.github/workflows/manting-platform-build.yml'
   workflow_dispatch:
 permissions:
