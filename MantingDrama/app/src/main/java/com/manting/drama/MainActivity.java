@@ -221,7 +221,7 @@ public class MainActivity extends Activity {
   private void renderTrending(){
     if(hotRow==null)return;hotRow.removeAllViews();
     java.util.ArrayList<JSONObject> rows=new java.util.ArrayList<>();
-    for(int i=0;i<hotRecommendations.length();i++){JSONObject o=hotRecommendations.optJSONObject(i);if(o!=null)rows.add(o);}
+    for(int i=0;i<hotRecommendations.length();i++){JSONObject o=hotRecommendations.optJSONObject(i);if(o!=null&&historicalContentAllowed(o))rows.add(o);}
     java.util.Collections.sort(rows,(a,b)->Double.compare(trendScore(b),trendScore(a)));
     for(JSONObject o:rows){
       String title=o.optString("title","").trim();if(title.isEmpty())continue;
@@ -344,8 +344,24 @@ public class MainActivity extends Activity {
     return item.optString("title","");
   }
 
-  private boolean verifiedPlayable(JSONObject item){
+  private boolean historicalContentAllowed(JSONObject item){
     if(item==null)return false;
+    String text=(item.optString("title","")+" "+item.optString("displayTitle","")+" "+
+      item.optString("description","")+" "+item.optString("category","")+" "+
+      item.optString("genre","")+" "+item.optString("editorialNote","")).toLowerCase();
+    boolean sinoJapaneseWar=text.contains("中日战争")||text.contains("中国抗日战争")||
+      text.contains("第二次中日战争")||text.contains("抗日战争")||text.contains("抗战")||text.contains("抗日");
+    if(!sinoJapaneseWar)return true;
+    String review=item.optString("historicalAccuracyReview","");
+    if(!"approved".equals(review))return false;
+    String[] reject={"抗战神剧","抗日神剧","抗战雷剧","手撕鬼子","包子雷","裤裆藏雷",
+      "煽动中日仇恨","挑起中日战争","歪曲中日战争史实","刻意抹黑中国","刻意抹黑其他国家"};
+    for(String term:reject)if(text.contains(term))return false;
+    return true;
+  }
+
+  private boolean verifiedPlayable(JSONObject item){
+    if(item==null||!historicalContentAllowed(item))return false;
     String type=item.optString("sourceType","");
     String url=item.optString("playbackUrl","");
     return item.optBoolean("freeVerified",false)
@@ -517,7 +533,7 @@ public class MainActivity extends Activity {
     java.util.LinkedHashMap<String,java.util.ArrayList<JSONObject>> groups=new java.util.LinkedHashMap<>();
     for(int i=0;i<catalogItems.length();i++){
       JSONObject item=catalogItems.optJSONObject(i);
-      if(item==null||!item.optBoolean("portalVerified",false))continue;
+      if(item==null||!historicalContentAllowed(item)||!item.optBoolean("portalVerified",false))continue;
       if(!"official_portal".equals(item.optString("sourceType","")))continue;
       String url=item.optString("url","").trim();
       if(!url.startsWith("https://"))continue;
