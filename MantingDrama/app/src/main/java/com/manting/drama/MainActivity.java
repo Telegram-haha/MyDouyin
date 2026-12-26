@@ -87,13 +87,14 @@ public class MainActivity extends Activity {
     super.onCreate(state);
     wallpaperIndex = getSharedPreferences(PREFS, MODE_PRIVATE).getInt(WALL_KEY, 0);
     if (wallpaperIndex < 0 || wallpaperIndex >= WALL_COLORS.length) wallpaperIndex = 0;
-    String cached = getSharedPreferences(PREFS, MODE_PRIVATE).getString(CACHE_KEY, "");
+    String cached = CatalogCacheStore.load(this);
     if (!cached.isEmpty()) parseCatalog(cached, false);
+    ResourceGovernor.get(this);
+    RuntimeModuleManager.activate(this, RuntimeModuleManager.VOD);
     getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     buildShell();
-    refreshCatalog(false);
+    if (cached.isEmpty()) refreshCatalog(false);
     reportAnalytics("open", "");
-    scheduleHeartbeat();
   }
 
   private void buildShell() {
@@ -434,6 +435,7 @@ public class MainActivity extends Activity {
         play.putStringArrayListExtra("urls",urls);
         play.putStringArrayListExtra("titles",titles);
         play.putExtra("index",selected);
+        play.putExtra("module",RuntimeModuleManager.activeModule());
         play.putExtra("url",url);play.putExtra("title",title);
         try{startActivity(play);}catch(Exception e){showInfo("无法播放","此资源暂时无法启动播放器。");}
       });
@@ -565,7 +567,24 @@ public class MainActivity extends Activity {
     }
     openCategory(item);
   }
+  private String resolveModuleForCategory(String item){
+    if ("电视直播".equals(item)) return RuntimeModuleManager.LIVE;
+    if ("首页".equals(item) || "节目回放".equals(item)) return RuntimeModuleManager.VOD;
+    boolean hasLive=false, hasVod=false;
+    for(int i=0;i<catalogItems.length();i++){
+      JSONObject entry=catalogItems.optJSONObject(i);
+      if(entry==null || !item.equals(entry.optString("category",""))) continue;
+      String type=entry.optString("contentType","");
+      if("live".equals(type)) hasLive=true;
+      else if("vod".equals(type) || "replay".equals(type)) hasVod=true;
+    }
+    return hasLive && !hasVod ? RuntimeModuleManager.LIVE : RuntimeModuleManager.VOD;
+  }
+
   private void openCategory(String item){
+    String targetModule=resolveModuleForCategory(item);
+    RuntimeModuleManager.activate(this,targetModule);
+    if(!CatalogCacheStore.isFresh(this,6L*60L*60L*1000L)) refreshCatalog(false);
     currentCategory=item;
     if(item.equals("设置")){showSettings();return;}
     if(pageTitle!=null)pageTitle.setText("首页".equals(item)?"曼婷专享港剧":item);
@@ -620,15 +639,26 @@ public class MainActivity extends Activity {
   private void showInfo(String title,String message){new AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("知道了",(d,w)->d.dismiss()).show();}
 
   private void refreshCatalog(boolean manual){
+    if(!manual && CatalogCacheStore.isFresh(this,6L*60L*60L*1000L)) return;
     if(syncLabel!=null)syncLabel.setText("  …  正在更新  ");
     Thread worker=new Thread(()->{
       HttpURLConnection c=null;
       try{
         String source = cloudApiBase.isEmpty() ? CATALOG_URL : cloudApiBase + "/api/catalog";
         if(!source.startsWith("https://"))throw new Exception("Catalog URL must use HTTPS");
-        c=(HttpURLConnection)new URL(source).openConnection();c.setRequestMethod("GET");c.setConnectTimeout(9000);c.setReadTimeout(9000);
+        c=(HttpURLConnection)new URL(source).openConnection();c.setRequestMethod("GET");c.setConnectTimeout(7000);c.setReadTimeout(7000);
         c.setInstanceFollowRedirects(false);
-        c.setRequestProperty("Cache-Control","no-cache");int code=c.getResponseCode();if(code<200||code>=300)throw new Exception("HTTP "+code);
+        String etag=CatalogCacheStore.etag(this);
+        String modified=CatalogCacheStore.lastModified(this);
+        if(!etag.isEmpty())c.setRequestProperty("If-None-Match",etag);
+        if(!modified.isEmpty())c.setRequestProperty("If-Modified-Since",modified);
+        int code=c.getResponseCode();
+        if(code==304){
+          CatalogCacheStore.touch(this);
+          main.post(()->{if(syncLabel!=null)syncLabel.setText("  ✓  本地片库有效  ");});
+          return;
+        }
+        if(code<200||code>=300)throw new Exception("HTTP "+code);
         int declaredLength=c.getContentLength();
         if(declaredLength>2*1024*1024)throw new Exception("Catalog too large");
         java.io.InputStream input=c.getInputStream();
@@ -636,11 +666,12 @@ public class MainActivity extends Activity {
         byte[] buffer=new byte[8192];int count;int total=0;
         while((count=input.read(buffer))!=-1){total+=count;if(total>2*1024*1024)throw new Exception("Catalog too large");output.write(buffer,0,count);}
         input.close();String json=new String(output.toByteArray(),"UTF-8");
-        JSONObject test=new JSONObject(json);getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString(CACHE_KEY,json).apply();
-        main.post(()->{parseCatalog(json,true);if(syncLabel!=null)syncLabel.setText("  ✓  已更新  ");if(manual)showInfo("片库更新完成","已获取云端目录。新增经过核验的内容后，会在这里自动显示，无需重新安装。");});
-      }catch(Exception e){main.post(()->{if(syncLabel!=null)syncLabel.setText("  ↻  更新片库  ");if(manual)showInfo("暂时无法连接","云端目录暂时无法访问。应用会继续使用上次缓存的目录；请稍后再试。");});}
+        new JSONObject(json);
+        CatalogCacheStore.save(this,json,c.getHeaderField("ETag"),c.getHeaderField("Last-Modified"));
+        main.post(()->{parseCatalog(json,true);if(syncLabel!=null)syncLabel.setText("  ✓  已更新  ");if(manual)showInfo("片库更新完成","目录已保存到本机；下次进入时优先复用缓存，只有内容过期或变化时才更新。");});
+      }catch(Exception e){main.post(()->{if(syncLabel!=null)syncLabel.setText("  ↻  使用本地片库  ");if(manual)showInfo("暂时无法连接","云端目录暂时无法访问。应用继续使用本机上次成功保存的目录；请稍后再试。");});}
       finally{if(c!=null)c.disconnect();}
-    });worker.setDaemon(true);worker.start();
+    },"Manting-Catalog-Refresh");worker.setDaemon(true);worker.setPriority(Thread.MIN_PRIORITY);worker.start();
   }
 
   private String deviceId(){
