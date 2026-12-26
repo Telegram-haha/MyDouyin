@@ -503,7 +503,7 @@ public class MainActivity extends Activity {
     for(String item:defaultNav)if(!items.contains(item))items.add(item);
     for(int i=0;i<catalogCategories.length();i++){
       String category=catalogCategories.optString(i,"");
-      if(!category.isEmpty()&&!items.contains(category)&&hasPlayableCategory(category))items.add(category);
+      if(!category.isEmpty()&&!items.contains(category))items.add(category);
     }
     return items;
   }
