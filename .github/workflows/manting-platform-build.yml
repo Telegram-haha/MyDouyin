@@ -56,7 +56,7 @@ jobs:
           ram-size: 768M
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           script: bash .github/scripts/manting-emulator-smoke.sh
-      - name: Verify APK and report size
+      - name: Verify CI-only APK and report size
         run: |
           APK="$(find "$GITHUB_WORKSPACE/MantingDrama/app/build/outputs/apk" -type f -name '*.apk' | head -n 1)"
           test -s "$APK"
@@ -73,9 +73,7 @@ jobs:
           grep -q "targetSdkVersion:'35'" /tmp/apk-badging.txt
           if grep -q 'application-debuggable' /tmp/apk-badging.txt; then echo 'APK must not be debuggable'; exit 1; fi
           "$APKSIGNER" verify --verbose --print-certs "$APK"
-          mkdir -p dist
-          cp "$APK" 'dist/曼婷专享港剧.apk'
-          ls -lh 'dist/曼婷专享港剧.apk'
-          sha256sum 'dist/曼婷专享港剧.apk' | tee 'dist/曼婷专享港剧.apk.sha256'
+          ls -lh "$APK"
+          sha256sum "$APK"
       # No distributable APK or GitHub Release is produced during core-feature development.
       # This build exists only to run compile-time and emulator regression checks.
