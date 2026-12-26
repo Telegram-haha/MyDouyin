@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
   private LinearLayout hotRow;
   private ImageView featuredImageView;
   private TextView featuredTitleView, featuredBodyView;
-  private final String[] defaultNav = {"首页","电视直播","节目回放","CCTV中央台","香港频道","地方台","港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片","AV","收藏","观看记录","直播源","软件中心","设置"};
+  private final String[] defaultNav = {"首页","电视直播","官方入口","节目回放","CCTV中央台","香港频道","地方台","港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片","AV","收藏","观看记录","直播源","软件中心","设置"};
   private final String[] defaultCategories = {"港剧","日剧","韩剧","泰剧","国产剧","电影","动漫","综艺","短剧"};
   private int wallpaperIndex = 0;
   private final int panel = Color.rgb(13, 27, 50);
@@ -353,6 +353,7 @@ public class MainActivity extends Activity {
   private void renderLibrary(){
     if(libraryList==null)return;
     libraryList.removeAllViews();
+    if("官方入口".equals(currentCategory)){renderOfficialPortals();return;}
     String query=search==null?"":search.getText().toString().trim().toLowerCase();
     java.util.ArrayList<JSONObject> rows=new java.util.ArrayList<>();
     for(int i=0;i<catalogItems.length();i++){
@@ -482,8 +483,69 @@ public class MainActivity extends Activity {
   }
   private boolean isFixedNav(String item){
     return "首页".equals(item)||"电视直播".equals(item)||"节目回放".equals(item)
-      ||"收藏".equals(item)||"观看记录".equals(item)||"直播源".equals(item)||"软件中心".equals(item)||"设置".equals(item)||"AV".equals(item);
+      ||"官方入口".equals(item)||"收藏".equals(item)||"观看记录".equals(item)||"直播源".equals(item)||"软件中心".equals(item)||"设置".equals(item)||"AV".equals(item);
   }
+  private void renderOfficialPortals(){
+    String query=search==null?"":search.getText().toString().trim().toLowerCase();
+    java.util.LinkedHashMap<String,java.util.ArrayList<JSONObject>> groups=new java.util.LinkedHashMap<>();
+    for(int i=0;i<catalogItems.length();i++){
+      JSONObject item=catalogItems.optJSONObject(i);
+      if(item==null||!item.optBoolean("portalVerified",false))continue;
+      if(!"official_portal".equals(item.optString("sourceType","")))continue;
+      String url=item.optString("url","").trim();
+      if(!url.startsWith("https://"))continue;
+      if(!groups.containsKey(url))groups.put(url,new java.util.ArrayList<JSONObject>());
+      groups.get(url).add(item);
+    }
+    int shown=0;
+    for(java.util.Map.Entry<String,java.util.ArrayList<JSONObject>> entry:groups.entrySet()){
+      String url=entry.getKey();
+      java.util.ArrayList<JSONObject> items=entry.getValue();
+      JSONObject first=items.get(0);
+      String category=first.optString("category","官方");
+      String title;
+      if(category.contains("CCTV")||category.contains("中央"))title="央视直播官方入口";
+      else if(category.contains("香港"))title="香港频道官方入口";
+      else if(category.contains("地方"))title="地方频道官方入口";
+      else title=category+"官方入口";
+      String detail=first.optString("description","请以官方页面实际提供的节目和播放权限为准。");
+      String hay=(title+" "+category+" "+detail+" "+url).toLowerCase();
+      if(!query.isEmpty()&&!hay.contains(query))continue;
+      LinearLayout card=new LinearLayout(this);
+      card.setOrientation(LinearLayout.VERTICAL);
+      card.setPadding(dp(18),dp(12),dp(18),dp(12));
+      card.setBackground(shape(panel,12));
+      card.setFocusable(true);card.setClickable(true);
+      TextView name=label(title,17,true,fg);
+      card.addView(name,new LinearLayout.LayoutParams(-1,dp(34)));
+      TextView count=label("包含 "+items.size()+" 条频道/地区入口记录",12,true,Color.rgb(255,211,137));
+      card.addView(count,new LinearLayout.LayoutParams(-1,dp(24)));
+      TextView desc=label(detail,12,false,muted);
+      card.addView(desc,new LinearLayout.LayoutParams(-1,-2));
+      TextView address=label(url,10,false,Color.rgb(125,164,210));
+      card.addView(address,new LinearLayout.LayoutParams(-1,dp(24)));
+      card.setOnFocusChangeListener((v,focused)->v.setBackground(shape(focused?Color.rgb(35,67,108):panel,12)));
+      card.setOnClickListener(v->{
+        try{
+          Intent intent=new Intent(this,OfficialPortalActivity.class);
+          intent.putExtra("url",url);
+          intent.putExtra("title",title);
+          startActivity(intent);
+        }catch(Exception e){showInfo("无法打开","官方页面暂时无法打开，请检查系统 WebView 是否可用。");}
+      });
+      LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+      lp.bottomMargin=dp(8);
+      libraryList.addView(card,lp);
+      shown++;
+    }
+    if(shown==0){
+      TextView empty=label(query.isEmpty()?"暂时没有可用的官方网页入口":"没有找到匹配入口",15,true,fg);
+      empty.setGravity(Gravity.CENTER);
+      empty.setBackground(shape(panel,12));
+      libraryList.addView(empty,new LinearLayout.LayoutParams(-1,dp(92)));
+    }
+  }
+
   private boolean hasPlayableCategory(String category){
     for(int i=0;i<catalogItems.length();i++){
       JSONObject item=catalogItems.optJSONObject(i);
