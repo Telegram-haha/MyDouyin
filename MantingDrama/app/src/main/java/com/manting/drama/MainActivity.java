@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
   private ImageView featuredImageView;
   private TextView featuredTitleView, featuredBodyView;
   private final String[] defaultNav = {"首页","电视直播","节目回放","官方入口","收藏","观看记录","设置"};
-  private final String[] defaultCategories = {"港剧","日剧","韩剧","泰剧","国产剧","电影","动漫","综艺","短剧"};
+  private final String[] defaultCategories = {"港剧","日剧","韩剧","韩国短剧","日本短剧","泰国短剧","港澳台短剧","大陆短剧","竖屏微短剧","网络迷你剧","泰剧","国产剧","港台剧","电影","动漫","综艺","纪录片"};
   private int wallpaperIndex = 0;
   private final int panel = Color.rgb(13, 27, 50);
   private final int panel2 = Color.rgb(18, 37, 66);
