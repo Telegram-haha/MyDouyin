@@ -221,16 +221,17 @@ public final class MusicOfflineStore {
         File dir = directory(app);
         if (dir == null) return;
         java.util.Iterator<String> keys = index.keys();
+        ArrayList<String> removeIds = new ArrayList<>();
         while (keys.hasNext()) {
             String id = keys.next();
-            JSONObject record = index.optJSONObject(id);
             JSONObject track = findTrack(config, id);
             JSONObject source = track == null ? null : findSource(config, track.optString("sourceId", ""));
             if (track == null || !hasOfflinePermission(track, source)) {
                 new File(dir, id + ".audio").delete();
-                index.remove(id);
+                removeIds.add(id);
             }
         }
+        for (String id : removeIds) index.remove(id);
         writeIndex(app, index);
     }
 
