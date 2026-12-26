@@ -1,4 +1,4 @@
-name: Build Manting TV Platform Preview
+name: Build Manting TV Platform Final
 on:
   push:
     branches: [manting-platform-foundation]
@@ -36,12 +36,22 @@ jobs:
           APK='MantingDrama/app/build/outputs/apk/debug/app-debug.apk'
           test -s "$APK"
           unzip -t "$APK"
+          unzip -l "$APK"
+          AAPT=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          test -x "$AAPT"
+          test -x "$APKSIGNER"
+          "$AAPT" dump badging "$APK" | tee /tmp/apk-badging.txt
+          grep -q "package: name='com.manting.drama'" /tmp/apk-badging.txt
+          grep -q "sdkVersion:'23'" /tmp/apk-badging.txt
+          grep -q "targetSdkVersion:'28'" /tmp/apk-badging.txt
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
           mkdir -p dist
           cp "$APK" 'dist/曼婷专享港剧.apk'
           ls -lh 'dist/曼婷专享港剧.apk'
           sha256sum 'dist/曼婷专享港剧.apk'
       - uses: actions/upload-artifact@v4
         with:
-          name: 曼婷专享港剧-平台预览版
+          name: 曼婷专享港剧-定版
           path: dist/曼婷专享港剧.apk
-          retention-days: 30
+          retention-days: 90

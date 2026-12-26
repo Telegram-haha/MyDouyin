@@ -60,6 +60,10 @@ public class OfficialPortalActivity extends Activity {
     web.setFocusable(true);
     WebSettings settings=web.getSettings();
     settings.setJavaScriptEnabled(true);
+    settings.setAllowFileAccess(false);
+    settings.setAllowContentAccess(false);
+    settings.setJavaScriptCanOpenWindowsAutomatically(false);
+    settings.setSupportMultipleWindows(false);
     settings.setDomStorageEnabled(true);
     settings.setMediaPlaybackRequiresUserGesture(false);
     settings.setSupportZoom(false);

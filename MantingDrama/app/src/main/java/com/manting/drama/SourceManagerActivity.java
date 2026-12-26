@@ -50,8 +50,19 @@ public class SourceManagerActivity extends Activity {
   }
   private void save(){getPreferences(0).edit().putString("sources",sources.toString()).apply();}
   private String fetch(String url)throws Exception{
-    HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(9000);c.setReadTimeout(12000);c.setRequestProperty("User-Agent","TVBox/1.0 (Android TV)");
-    try{int code=c.getResponseCode();if(code<200||code>=300)throw new Exception("HTTP "+code);BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));StringBuilder b=new StringBuilder();String line;while((line=r.readLine())!=null)b.append(line).append('\n');r.close();return b.toString();}finally{c.disconnect();}
+    URL parsed=new URL(url);
+    if(!"https".equalsIgnoreCase(parsed.getProtocol())||parsed.getHost()==null||parsed.getHost().isEmpty())throw new Exception("仅允许有效的 HTTPS 数据源地址");
+    HttpURLConnection c=(HttpURLConnection)parsed.openConnection();c.setConnectTimeout(9000);c.setReadTimeout(12000);c.setInstanceFollowRedirects(false);c.setRequestProperty("User-Agent","TVBox/1.0 (Android TV)");
+    try{
+      int code=c.getResponseCode();
+      if(code>=300&&code<400)throw new Exception("数据源发生跳转，请填写最终 HTTPS 地址");
+      if(code<200||code>=300)throw new Exception("HTTP "+code);
+      int length=c.getContentLength();
+      if(length>4*1024*1024)throw new Exception("数据源文件超过 4 MB，已停止读取以保护设备内存");
+      InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buffer=new byte[8192];int n,total=0;
+      while((n=in.read(buffer))!=-1){total+=n;if(total>4*1024*1024){in.close();throw new Exception("数据源文件超过 4 MB，已停止读取以保护设备内存");}out.write(buffer,0,n);}
+      in.close();return new String(out.toByteArray(),"UTF-8");
+    }finally{c.disconnect();}
   }
   private void loadSource(int ix){JSONObject src=sources.optJSONObject(ix);if(src==null)return;String url=src.optString("url","");activeSourceName=src.optString("name","数据源");status.setText("正在读取："+activeSourceName);
     new Thread(()->{try{String body=fetch(url);if(body.trim().startsWith("#EXTM3U")){JSONArray items=parseM3u(body);runOnUiThread(()->showM3u(items));}else{JSONObject root=new JSONObject(body);JSONArray sites=root.optJSONArray("sites");if(sites==null)sites=root.optJSONArray("data");if(sites==null)throw new Exception("未识别到 TVBox sites 数组");final JSONArray parsedSites=sites;runOnUiThread(()->showSites(parsedSites));}}catch(Exception e){runOnUiThread(()->{status.setText("读取失败："+e.getMessage());message("无法解析此地址。请确认它是 TVBox JSON 配置或 M3U 文件，并且允许当前网络访问。");});}}).start();
