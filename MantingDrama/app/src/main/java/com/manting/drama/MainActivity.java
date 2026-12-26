@@ -124,7 +124,7 @@ public class MainActivity extends Activity {
     buildTopBar();
     ScrollView scroll=new ScrollView(this); LinearLayout body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(0,dp(10),0,dp(18)); scroll.addView(body);
     page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-    buildHero(body); buildAdSlot(body); buildTrendingSection(body); buildOwnerPanel(body); buildCategorySection(body); buildLibrarySection(body);
+    buildMusicAndTrending(body); buildLibrarySection(body); buildSourceManager(body);
     setContentView(rootView); if(selectedNav!=null) selectedNav.requestFocus();
   }
   private void rebuildNavigation(){
@@ -141,6 +141,8 @@ public class MainActivity extends Activity {
   private void buildTopBar(){
     LinearLayout top=new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL);
     TextView title=label("发现好剧",23,true,fg); top.addView(title,new LinearLayout.LayoutParams(0,dp(52),1));
+    TextView settings=label("⚙ 设置",14,true,fg);settings.setGravity(Gravity.CENTER);settings.setFocusable(true);settings.setClickable(true);focusStyle(settings,false);
+    settings.setOnClickListener(v->showSettings());LinearLayout.LayoutParams stp=new LinearLayout.LayoutParams(dp(86),dp(42));stp.leftMargin=dp(8);top.addView(settings,stp);
     search=new EditText(this); search.setSingleLine(true); search.setTextSize(14); search.setTextColor(fg); search.setHintTextColor(muted);
     search.setHint("搜索剧名、演员或关键词"); search.setImeOptions(EditorInfo.IME_ACTION_SEARCH); search.setPadding(dp(14),0,dp(14),0); search.setBackground(shape(panel2,22));
     top.addView(search,new LinearLayout.LayoutParams(dp(250),dp(42)));
@@ -167,6 +169,44 @@ public class MainActivity extends Activity {
     GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{WALL_COLORS[wallpaperIndex][1],WALL_COLORS[wallpaperIndex][2],WALL_COLORS[wallpaperIndex][0]});
     g.setCornerRadius(dp(18)); if(heroView!=null)heroView.setBackground(g);
   }
+
+  // Home layout: music player and poster-first trending shelf.
+  private void buildMusicAndTrending(LinearLayout body){
+    LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);
+    LinearLayout music=new LinearLayout(this);music.setOrientation(LinearLayout.VERTICAL);music.setPadding(dp(18),dp(14),dp(18),dp(14));music.setBackground(glassShape(0xCC101B31,18));
+    music.addView(label("♫  音乐播放器",18,true,fg));
+    music.addView(label("免费授权曲目将在核验后显示",12,false,muted));
+    TextView play=label("▶  播放",13,true,fg);play.setGravity(Gravity.CENTER);play.setBackground(glassShape(0xAA315D8B,18));
+    LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(dp(112),dp(34));pp.topMargin=dp(12);music.addView(play,pp);
+    row.addView(music,new LinearLayout.LayoutParams(dp(250),dp(142)));
+    LinearLayout trending=new LinearLayout(this);trending.setOrientation(LinearLayout.VERTICAL);trending.setPadding(dp(16),dp(10),dp(8),dp(8));
+    trending.addView(label("热门推荐",18,true,fg));
+    hotRow=new LinearLayout(this);hotRow.setOrientation(LinearLayout.HORIZONTAL);
+    HorizontalScrollView hs=new HorizontalScrollView(this);hs.setHorizontalScrollBarEnabled(false);hs.addView(hotRow);
+    trending.addView(hs,new LinearLayout.LayoutParams(-1,dp(104)));
+    row.addView(trending,new LinearLayout.LayoutParams(0,dp(142),1));
+    LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(158));rp.bottomMargin=dp(18);body.addView(row,rp);renderTrending();
+  }
+  private GradientDrawable glassShape(int color,int radius){
+    GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));d.setStroke(dp(1),0x55FFFFFF);return d;
+  }
+  private void buildSourceManager(LinearLayout body){
+    TextView h=label("数据源与接口",19,true,fg);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(38));hp.topMargin=dp(22);body.addView(h,hp);
+    TextView desc=label("管理 TVBox JSON 影视配置、M3U 直播源和 EPG 节目单。",12,false,muted);body.addView(desc);
+    LinearLayout bar=new LinearLayout(this);bar.setOrientation(LinearLayout.HORIZONTAL);
+    TextView tv=label("影视数据源",14,true,fg);tv.setGravity(Gravity.CENTER);tv.setBackground(glassShape(0xCC172A46,14));tv.setFocusable(true);tv.setClickable(true);tv.setOnClickListener(v->showSourceManagerDialog());
+    TextView live=label("直播源 / EPG",14,true,fg);live.setGravity(Gravity.CENTER);live.setBackground(glassShape(0xCC172A46,14));live.setFocusable(true);live.setClickable(true);live.setOnClickListener(v->showSourceManagerDialog());
+    LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,dp(48),1);bp.rightMargin=dp(8);bar.addView(tv,bp);bar.addView(live,bp);body.addView(bar);
+  }
+  private void showSourceManagerDialog(){
+    android.content.SharedPreferences prefs=getSharedPreferences(PREFS,MODE_PRIVATE);
+    String existing=prefs.getString("tvbox_sources","");
+    EditText input=new EditText(this);input.setText(existing);input.setHint("每行一个 HTTPS 数据源地址（JSON / M3U / EPG）");input.setMinLines(5);input.setGravity(Gravity.TOP);input.setTextSize(14);
+    new AlertDialog.Builder(this).setTitle("影视数据源与直播源").setMessage("可保存多个数据源地址。当前版本先保存配置；解析、测速和自动切换仍需完成接入。")
+      .setView(input).setNegativeButton("取消",null).setNeutralButton("清空",(d,w)->prefs.edit().remove("tvbox_sources").apply())
+      .setPositiveButton("保存",(d,w)->{String value=input.getText().toString().trim();prefs.edit().putString("tvbox_sources",value).apply();showInfo("已保存","数据源地址已保存在本机。完整解析功能尚未接通。");}).show();
+  }
+
   private void buildCategorySection(LinearLayout body){
     TextView h=label("分类浏览",19,true,fg); LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(34)); hp.bottomMargin=dp(8); body.addView(h,hp);
     HorizontalScrollView hs=new HorizontalScrollView(this); hs.setHorizontalScrollBarEnabled(false); categoryRow=new LinearLayout(this); categoryRow.setOrientation(LinearLayout.HORIZONTAL); hs.addView(categoryRow);
@@ -247,12 +287,11 @@ public class MainActivity extends Activity {
       String title=o.optString("title","").trim();if(title.isEmpty())continue;
       String score=o.optBoolean("scoreVerified",false)&&o.has("doubanScore")?"豆瓣 "+o.optString("doubanScore"):"评分待核验";
       String heat=o.optString("heatLabel","近期热度上升");
-      LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(14),dp(12),dp(14),dp(10));card.setBackground(shape(panel,14));
-      TextView name=label(title,16,true,fg);card.addView(name);
-      TextView meta=label(score,13,true,Color.rgb(255,211,137));LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,dp(30));mp.topMargin=dp(6);card.addView(meta,mp);
-      card.addView(label(heat,11,false,muted));
+      LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(10),dp(8),dp(10),dp(8));card.setBackground(glassShape(0xCC172A46,12));
+      TextView name=label(title,14,true,fg);card.addView(name);
+      TextView meta=label(score+" · "+heat,10,true,Color.rgb(255,211,137));LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,dp(24));mp.topMargin=dp(3);card.addView(meta,mp);
       String url=o.optString("url","");if(url.startsWith("https://")){card.setFocusable(true);card.setClickable(true);card.setOnClickListener(v->{reportAnalytics("content_open",o.optString("id",title));try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){showInfo("无法打开","官方播放入口暂时无法打开。");}});}
-      LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(190),-1);cp.rightMargin=dp(10);hotRow.addView(card,cp);
+      LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(220),-1);cp.rightMargin=dp(8);hotRow.addView(card,cp);
     }
     if(rows.isEmpty()){
       TextView empty=label("热门榜单正在等待云端更新。评分和热度信息核验后才会展示。",13,false,muted);
@@ -307,7 +346,7 @@ public class MainActivity extends Activity {
 
   private void buildLibrarySection(LinearLayout body){
     LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
-    TextView h=label("为你精选",19,true,fg);row.addView(h,new LinearLayout.LayoutParams(0,dp(36),1));
+    TextView h=label("片库",19,true,fg);row.addView(h,new LinearLayout.LayoutParams(0,dp(36),1));
     row.addView(label("仅展示核验通过的免费授权资源",12,false,muted));body.addView(row);
     libraryList=new LinearLayout(this);libraryList.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(10);body.addView(libraryList,lp);
     renderLibrary();
@@ -419,9 +458,10 @@ public class MainActivity extends Activity {
     for(int i=0;i<sideNav.getChildCount();i++){View c=sideNav.getChildAt(i);if(c instanceof ScrollView){LinearLayout l=(LinearLayout)((ScrollView)c).getChildAt(0);for(int j=0;j<l.getChildCount();j++){TextView v=(TextView)l.getChildAt(j);boolean active=v.getText().toString().endsWith(item);v.setBackground(shape(active?Color.rgb(27,91,164):panel2,12));v.setTypeface(Typeface.DEFAULT,active?Typeface.BOLD:Typeface.NORMAL);if(active)selectedNav=v;}}}
   }
   private void showSettings(){
-    String[] options={"选择应用壁纸","代理订阅设置"};
+    String[] options={"选择应用壁纸","影视数据源与直播源","代理订阅设置"};
     new AlertDialog.Builder(this).setTitle("设置").setItems(options,(d,which)->{
-      if(which==1){try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}return;}
+      if(which==1){showSourceManagerDialog();return;}
+      if(which==2){try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}return;}
       String[] walls=new String[WALL_NAMES.length];for(int i=0;i<WALL_NAMES.length;i++)walls[i]=WALL_NAMES[i]+(i==wallpaperIndex?"  ✓":"");
       new AlertDialog.Builder(this).setTitle("选择应用壁纸").setItems(walls,(wd,index)->{
         wallpaperIndex=index;getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(WALL_KEY,index).apply();
