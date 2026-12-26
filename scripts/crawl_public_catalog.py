@@ -90,27 +90,43 @@ def load_config():
     return data
 
 
-def request_bytes(url, timeout=15, limit=2_000_000):
+class AllowlistedRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def __init__(self, allowed_hosts):
+        super().__init__()
+        self.allowed_hosts = set(allowed_hosts)
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        target = urllib.parse.urlparse(newurl)
+        if target.scheme != "https" or target.hostname not in self.allowed_hosts:
+            raise ValueError("redirect target is outside the HTTPS host allowlist")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def request_bytes(url, allowed_hosts, timeout=15, limit=2_000_000):
+    start = urllib.parse.urlparse(url)
+    if start.scheme != "https" or start.hostname not in set(allowed_hosts):
+        raise ValueError("request URL is outside the HTTPS host allowlist")
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT,
                                                "Accept": "text/html,application/json;q=0.9,*/*;q=0.1"})
-    with urllib.request.urlopen(req, timeout=timeout) as response:
+    opener = urllib.request.build_opener(AllowlistedRedirectHandler(allowed_hosts))
+    with opener.open(req, timeout=timeout) as response:
         final = urllib.parse.urlparse(response.geturl())
-        if final.scheme != "https":
-            raise ValueError("redirected away from HTTPS")
+        if final.scheme != "https" or final.hostname not in set(allowed_hosts):
+            raise ValueError("final response URL is outside the HTTPS host allowlist")
         body = response.read(limit + 1)
         if len(body) > limit:
             raise ValueError("response exceeds configured size limit")
         return body, response.headers.get_content_type(), response.geturl()
 
 
-def robots_allowed(url, cache):
+def robots_allowed(url, cache, allowed_hosts, max_bytes):
     parts = urllib.parse.urlparse(url)
     base = f"{parts.scheme}://{parts.netloc}"
     if base not in cache:
         rp = urllib.robotparser.RobotFileParser()
         rp.set_url(base + "/robots.txt")
         try:
-            body, _, _ = request_bytes(base + "/robots.txt", limit=256_000)
+            body, _, _ = request_bytes(base + "/robots.txt", allowed_hosts, limit=min(256_000, max_bytes))
             rp.parse(body.decode("utf-8", "replace").splitlines())
         except Exception:
             # Fail closed when robots.txt cannot be checked.
@@ -132,9 +148,15 @@ def safe_url(raw, base, allowed_hosts):
 def html_candidate(source, url, body):
     parser = PageParser()
     parser.feed(body.decode("utf-8", "replace"))
+    jsonld = parser.jsonld[0] if parser.jsonld else {}
+    if isinstance(jsonld, list):
+        jsonld = next((x for x in jsonld if isinstance(x, dict)), {})
+    if not isinstance(jsonld, dict):
+        jsonld = {}
     title = (parser.meta.get("og:title") or parser.meta.get("twitter:title")
-             or " ".join(" ".join(parser.title_parts).split()))
-    description = parser.meta.get("og:description") or parser.meta.get("description", "")
+             or jsonld.get("name") or " ".join(" ".join(parser.title_parts).split()))
+    description = (parser.meta.get("og:description") or parser.meta.get("description")
+                   or jsonld.get("description", ""))
     image = parser.meta.get("og:image", "")
     return {
         "sourceId": source["id"], "title": title[:300], "description": description[:1200],
@@ -146,16 +168,16 @@ def html_candidate(source, url, body):
     }
 
 
-def run_source(source, robots_cache):
+def run_source(source, robots_cache, policy):
     allowed = set(source["allowedHosts"])
     seed = safe_url(source["url"], source["url"], allowed)
     if not seed:
         raise ValueError("unsafe seed URL")
-    if not robots_allowed(seed, robots_cache):
+    if not robots_allowed(seed, robots_cache, allowed, int(policy.get("maximumResponseBytes", 2_000_000))):
         print(f"SKIP robots disallows {seed}", file=sys.stderr)
         return []
     time.sleep(max(2.0, float(source.get("delaySeconds", 3))))
-    body, mime, final_url = request_bytes(seed)
+    body, mime, final_url = request_bytes(seed, allowed, limit=int(policy.get("maximumResponseBytes", 2_000_000)))
     if source["mode"] == "json_records":
         data = json.loads(body.decode("utf-8"))
         records = data
@@ -199,7 +221,7 @@ def main():
     robots_cache, candidates, errors = {}, [], []
     for source in config["sources"]:
         try:
-            found = run_source(source, robots_cache)
+            found = run_source(source, robots_cache, config.get("policy", {}))
             candidates.extend(found)
             print(f"{source['id']}: discovered {len(found)} metadata record(s)")
         except Exception as exc:
