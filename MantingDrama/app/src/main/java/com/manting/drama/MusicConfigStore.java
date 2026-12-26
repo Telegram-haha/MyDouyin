@@ -264,6 +264,30 @@ public final class MusicConfigStore {
         } catch (Exception ignored) { return 0L; }
     }
 
+
+    public static String healthSummary(Context context) {
+        JSONObject health = loadHealth(context);
+        if (health == null || "not_configured".equals(health.optString("status", ""))) {
+            return "每日健康检查：尚无已核验来源";
+        }
+        long checked = parseIsoTime(health.optString("checkedAt", ""));
+        if (checked <= 0 || System.currentTimeMillis() - checked > 48L * 60L * 60L * 1000L) {
+            return "每日健康检查：报告已过期，相关歌曲已隐藏";
+        }
+        int healthy = 0;
+        int unhealthy = 0;
+        JSONArray sources = health.optJSONArray("sources");
+        if (sources != null) {
+            for (int i=0;i<sources.length();i++) {
+                JSONObject source = sources.optJSONObject(i);
+                if (source == null) continue;
+                if ("healthy".equals(source.optString("status", ""))) healthy++;
+                else if ("unhealthy".equals(source.optString("status", ""))) unhealthy++;
+            }
+        }
+        return "每日健康检查：" + healthy + " 个来源可达，" + unhealthy + " 个来源异常（仅为CI网络探测）";
+    }
+
     public static JSONObject sourceForTrack(JSONObject config, JSONObject track) {
         if (config == null || track == null) return null;
         JSONArray sources = config.optJSONArray("sources");
