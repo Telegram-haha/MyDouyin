@@ -22,7 +22,7 @@ async function authorized(request, env) {
 async function getCatalog(env, baseUrl) {
   const row = await env.DB.prepare("SELECT json FROM catalog WHERE id=1").first();
   if (row?.json) { const saved=JSON.parse(row.json); saved.cloudApiBase=baseUrl; return saved; }
-  return {schemaVersion:2,updatedAt:now(),cloudApiBase:baseUrl,categories:["港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片"],hotRecommendations:[],featuredPanel:{enabled:true,title:"专属公共信息",body:"此区域内容由管理员统一更新。",imageUrl:""},items:[],recommendationPolicy:{requireVerifiedScore:true,hideUnverifiedRatings:true}};
+  return {schemaVersion:2,updatedAt:now(),cloudApiBase:baseUrl,categories:["港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片"],hotRecommendations:[],featuredPanel:{enabled:true,title:"专属公共信息",body:"此区域内容由管理员统一更新。",imageUrl:""},advertising:{enabled:false,mode:"slot",title:"",body:"",clickUrl:""},items:[],recommendationPolicy:{requireVerifiedScore:true,hideUnverifiedRatings:true}};
 }
 export default {
  async fetch(request, env) {
