@@ -412,6 +412,18 @@ public class MainActivity extends Activity {
         reportAnalytics("content_open",item.optString("id",title));
         saveRecent(item.optString("id",title));
         Intent play=new Intent(this,PlaybackActivity.class);
+        java.util.ArrayList<String> urls=new java.util.ArrayList<>();
+        java.util.ArrayList<String> titles=new java.util.ArrayList<>();
+        int selected=0;
+        for(int n=0;n<rows.size();n++){
+          JSONObject entry=rows.get(n);
+          urls.add(entry.optString("playbackUrl",""));
+          titles.add(shortChannelName(entry));
+          if(entry==item)selected=n;
+        }
+        play.putStringArrayListExtra("urls",urls);
+        play.putStringArrayListExtra("titles",titles);
+        play.putExtra("index",selected);
         play.putExtra("url",url);play.putExtra("title",title);
         try{startActivity(play);}catch(Exception e){showInfo("无法播放","此资源暂时无法启动播放器。");}
       });
