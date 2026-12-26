@@ -116,7 +116,7 @@ public final class MusicOfflineStore {
                     if (dir == null || target == null || temp == null) throw new IllegalStateException("无法创建离线目录");
                     cleanup(app, false);
                     StatFs stat = new StatFs(app.getFilesDir().getAbsolutePath());
-                    if (stat.getAvailableBytes() < MIN_FREE_BYTES) throw new IllegalStateException("设备剩余空间不足，已保留系统安全空间");
+                    if (stat.getAvailableBytes() < MIN_FREE_BYTES + MAX_TRACK_BYTES) throw new IllegalStateException("设备剩余空间不足，需预留系统空间和单曲下载空间");
                     HttpURLConnection connection = (HttpURLConnection) new URL(track.optString("streamUrl", "")).openConnection();
                     connection.setConnectTimeout(8000);
                     connection.setReadTimeout(12000);
@@ -234,7 +234,7 @@ public final class MusicOfflineStore {
             if (!removeIds.isEmpty() || removedIdle) writeIndex(app, index);
             return;
         }
-        Collections.sort(entries, Comparator.comparingLong(e -> e.optLong("lastPlayedAt", 0)));
+        Collections.sort(entries, (left, right) -> Long.compare(left.optLong("lastPlayedAt", 0), right.optLong("lastPlayedAt", 0)));
         for (JSONObject entry : entries) {
             stat = new StatFs(app.getFilesDir().getAbsolutePath());
             if (total <= MAX_TOTAL_BYTES && stat.getAvailableBytes() >= MIN_FREE_BYTES) break;
