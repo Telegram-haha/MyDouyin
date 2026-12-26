@@ -46,7 +46,7 @@ jobs:
           arch: x86
           profile: pixel_2
           ram-size: 768M
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 768 -partition-size 4096
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           script: |
             set -euo pipefail
             APK='MantingDrama/app/build/outputs/apk/debug/app-debug.apk'
