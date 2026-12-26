@@ -311,7 +311,7 @@ public class MainActivity extends Activity {
       boolean portal="official_portal".equals(item.optString("sourceType","")) || item.optBoolean("portalVerified",false);\n      if(!portal && (!item.optBoolean("freeVerified",false)||!item.optBoolean("licenseVerified",false)||!item.optBoolean("playableVerified",false)))continue;
       String url=item.optString("url",""); if(!url.startsWith("https://"))continue;
       String title=item.optString("title","");String category=item.optString("category","");
-      if(!currentCategory.equals("首页")&&!currentCategory.equals("收藏")&&!currentCategory.equals("观看记录")&&!currentCategory.equals("设置")&&!category.equals(currentCategory))continue;
+      if(!currentCategory.equals("首页")&&!currentCategory.equals("电视直播")&&!currentCategory.equals("收藏")&&!currentCategory.equals("观看记录")&&!currentCategory.equals("设置")&&!category.equals(currentCategory))continue;\n      if(currentCategory.equals("电视直播")&&!portal)continue;
       String hay=(title+" "+category+" "+item.optString("description","")).toLowerCase();if(!query.isEmpty()&&!hay.contains(query))continue;
       LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(16),dp(12),dp(16),dp(12));card.setBackground(shape(panel,14));card.setFocusable(true);card.setClickable(true);
       TextView name=label(title,17,true,fg);card.addView(name);String kind=portal?"官方平台入口（非直播放流）":"已核验播放资源";\n      TextView desc=label(kind+"  ·  "+item.optString("description","官方播放入口"),12,false,muted);card.addView(desc);
