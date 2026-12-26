@@ -27,4 +27,4 @@ jobs:
         with:
           name: 曼婷专享港剧-APK
           path: 曼婷专享港剧.apk
-          retention-days: 14
+          retention-days: 90
