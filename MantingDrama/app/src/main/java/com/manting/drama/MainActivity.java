@@ -60,6 +60,7 @@ public class MainActivity extends Activity {
   private final int muted = Color.rgb(155, 174, 201);
   private final int accent = Color.rgb(48, 133, 242);
   private final Handler main = new Handler(Looper.getMainLooper());
+  private Runnable searchUploadTask;
 
   private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
   private int bg() { return WALL_COLORS[wallpaperIndex][0]; }
@@ -132,7 +133,7 @@ public class MainActivity extends Activity {
     syncLabel=label("  ↻  更新片库  ",14,true,fg); syncLabel.setGravity(Gravity.CENTER); syncLabel.setFocusable(true); syncLabel.setClickable(true);
     focusStyle(syncLabel,false); syncLabel.setOnClickListener(v->refreshCatalog(true));
     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(42)); lp.leftMargin=dp(10); top.addView(syncLabel,lp); page.addView(top);
-    search.addTextChangedListener(new TextWatcher(){ public void beforeTextChanged(CharSequence s,int st,int c,int a){} public void onTextChanged(CharSequence s,int st,int before,int count){renderLibrary();} public void afterTextChanged(Editable e){} });
+    search.addTextChangedListener(new TextWatcher(){ public void beforeTextChanged(CharSequence s,int st,int c,int a){} public void onTextChanged(CharSequence s,int st,int before,int count){renderLibrary();if(searchUploadTask!=null)main.removeCallbacks(searchUploadTask);final String term=s.toString().trim();if(term.length()>=2){searchUploadTask=()->reportSearch(term);main.postDelayed(searchUploadTask,1200);}} public void afterTextChanged(Editable e){} });
   }
 
   private void buildHero(LinearLayout body){
@@ -332,6 +333,11 @@ public class MainActivity extends Activity {
         c.getOutputStream().write(data.toString().getBytes("UTF-8"));c.getInputStream().close();
       }catch(Exception ignored){}finally{if(c!=null)c.disconnect();}
     });t.setDaemon(true);t.start();
+  }
+  private void reportSearch(String term){
+    if(cloudApiBase==null||cloudApiBase.isEmpty())return;
+    String cleaned=term.trim();if(cleaned.length()<2)return;
+    Thread t=new Thread(()->{HttpURLConnection c=null;try{JSONObject data=new JSONObject();data.put("query",cleaned);data.put("deviceId",deviceId());c=(HttpURLConnection)new URL(cloudApiBase+"/api/search").openConnection();c.setRequestMethod("POST");c.setDoOutput(true);c.setConnectTimeout(5000);c.setReadTimeout(5000);c.setRequestProperty("Content-Type","application/json; charset=utf-8");c.getOutputStream().write(data.toString().getBytes("UTF-8"));c.getInputStream().close();}catch(Exception ignored){}finally{if(c!=null)c.disconnect();}});t.setDaemon(true);t.start();
   }
   private void scheduleHeartbeat(){
     main.postDelayed(new Runnable(){public void run(){reportAnalytics("heartbeat","");scheduleHeartbeat();}},5*60*1000);
