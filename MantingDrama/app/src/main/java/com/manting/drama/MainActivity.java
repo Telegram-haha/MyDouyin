@@ -188,7 +188,7 @@ public class MainActivity extends Activity {
     java.util.Collections.sort(rows,(a,b)->Double.compare(trendScore(b),trendScore(a)));
     for(JSONObject o:rows){
       String title=o.optString("title","").trim();if(title.isEmpty())continue;
-      String score=o.has("doubanScore")?"豆瓣 "+o.optString("doubanScore"):"评分待更新";
+      String score=o.optBoolean("scoreVerified",false)&&o.has("doubanScore")?"豆瓣 "+o.optString("doubanScore"):"评分待核验";
       String heat=o.optString("heatLabel","近期热度上升");
       LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(14),dp(12),dp(14),dp(10));card.setBackground(shape(panel,14));
       TextView name=label(title,16,true,fg);card.addView(name);
@@ -203,8 +203,8 @@ public class MainActivity extends Activity {
     }
   }
   private double trendScore(JSONObject o){
-    double rating=o.optDouble("doubanScore",0);
-    double votes=o.optDouble("scoreCount",0);
+    double rating=o.optBoolean("scoreVerified",false)?o.optDouble("doubanScore",0):0;
+    double votes=o.optBoolean("scoreVerified",false)?o.optDouble("scoreCount",0):0;
     double heat=o.optDouble("heatScore",0);
     double freshness=o.optDouble("freshnessScore",0);
     double confidence=Math.min(1.0,Math.log10(Math.max(1,votes)+1)/4.0);
@@ -236,7 +236,13 @@ public class MainActivity extends Activity {
       HttpURLConnection c=null;
       try{
         c=(HttpURLConnection)new URL(imageUrl).openConnection();c.setConnectTimeout(7000);c.setReadTimeout(7000);
-        c.setRequestProperty("User-Agent","MantingDrama/2.1");Bitmap bitmap=BitmapFactory.decodeStream(c.getInputStream());
+        c.setRequestProperty("User-Agent","MantingDrama/2.1");
+        BitmapFactory.Options bounds=new BitmapFactory.Options();bounds.inJustDecodeBounds=true;
+        BitmapFactory.decodeStream(c.getInputStream(),null,bounds);c.disconnect();c=null;
+        int sample=1;while(bounds.outWidth/sample>900||bounds.outHeight/sample>700)sample*=2;
+        c=(HttpURLConnection)new URL(imageUrl).openConnection();c.setConnectTimeout(7000);c.setReadTimeout(7000);
+        c.setRequestProperty("User-Agent","MantingDrama/2.1");BitmapFactory.Options opts=new BitmapFactory.Options();opts.inSampleSize=sample;
+        Bitmap bitmap=BitmapFactory.decodeStream(c.getInputStream(),null,opts);
         if(bitmap!=null)main.post(()->{if(featuredImageView!=null)featuredImageView.setImageBitmap(bitmap);});
       }catch(Exception ignored){}finally{if(c!=null)c.disconnect();}
     });t.setDaemon(true);t.start();
