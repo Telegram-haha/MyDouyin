@@ -54,3 +54,6 @@
 - 每个显示的频道/点播条目逐项实际播放验证；验证失败即隐藏。
 - 大陆/新加坡等目标地区分别记录访问情况，不能用一个地区结果代表全球。
 - 检查 APK 无账号密钥、无收费接口依赖、无自动付费行为。
+
+## Build notes
+- The current native VideoView implementation targets system-supported HLS and MP4 playback; DASH support is not claimed in this preview.
