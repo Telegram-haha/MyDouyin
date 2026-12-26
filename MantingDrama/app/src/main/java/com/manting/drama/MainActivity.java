@@ -18,7 +18,7 @@ public class MainActivity extends Activity {
   public void onCreate(Bundle b){super.onCreate(b);getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);build();}
   void build(){
     root=new LinearLayout(this);root.setOrientation(1);root.setPadding(32,22,32,20);root.setBackgroundColor(bg);
-    TextView title=label("漫庭专享港剧",30,true);root.addView(title);
+    TextView title=label("曼婷专享港剧",30,true);root.addView(title);
     TextView sub=label("港剧 · 经典港片 · TVB · ATV",14,false);sub.setTextColor(muted);root.addView(sub);
     search=new EditText(this);search.setSingleLine(true);search.setTextColor(fg);search.setHintTextColor(muted);search.setHint("搜索剧名、演员或关键词");search.setPadding(16,4,16,4);search.setBackgroundColor(Color.rgb(35,48,67));root.addView(search,new LinearLayout.LayoutParams(-1,54));
     HorizontalScrollView hs=new HorizontalScrollView(this);LinearLayout tabs=new LinearLayout(this);tabs.setOrientation(0);
@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
     content.removeAllViews();TextView h=label(category,23,true);h.setPadding(0,22,0,12);content.addView(h);
     TextView note=label("应用界面已就绪。要显示真实片单、详情和播放内容，还需要接入合法授权的影视目录/API；目前没有内置或伪造播放地址。",16,false);note.setTextColor(muted);note.setPadding(0,8,0,22);content.addView(note);
     Button cfg=new Button(this);cfg.setText("内容源设置");cfg.setAllCaps(false);cfg.setOnClickListener(v->sourceSettings());content.addView(cfg);
-    Button about=new Button(this);about.setText("关于本应用");about.setAllCaps(false);about.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("漫庭专享港剧").setMessage("独立 Android TV 应用。片单和播放功能需配置经授权的内容服务。").setPositiveButton("知道了",null).show());content.addView(about);
+    Button about=new Button(this);about.setText("关于本应用");about.setAllCaps(false);about.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("曼婷专享港剧").setMessage("独立 Android TV 应用。片单和播放功能需配置经授权的内容服务。").setPositiveButton("知道了",null).show());content.addView(about);
   }
   void showMessage(String s){new AlertDialog.Builder(this).setMessage(s).setPositiveButton("确定",null).show();}
   void sourceSettings(){
