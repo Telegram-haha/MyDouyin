@@ -66,6 +66,10 @@ android {
     }
 
     buildTypes {
+        // Keep the locally built Konka compatibility APK installable beside upstream releases.
+        debug {
+            applicationIdSuffix = ".konka"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
