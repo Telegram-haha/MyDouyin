@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
   };
   private LinearLayout sideNav, page, categoryRow, libraryList, rootView, heroView;
   private EditText search;
-  private TextView statusTitle, statusBody, selectedNav, syncLabel;
+  private TextView statusTitle, statusBody, selectedNav, syncLabel, pageTitle, libraryHeading, librarySubheading;
   private String currentCategory = "首页";
   private JSONArray catalogItems = new JSONArray();
   private JSONArray catalogCategories = new JSONArray();
@@ -140,7 +140,7 @@ public class MainActivity extends Activity {
 
   private void buildTopBar(){
     LinearLayout top=new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL);
-    TextView title=label("发现好剧",23,true,fg); top.addView(title,new LinearLayout.LayoutParams(0,dp(52),1));
+    pageTitle=label("曼婷专享港剧",23,true,fg); top.addView(pageTitle,new LinearLayout.LayoutParams(0,dp(52),1));
     search=new EditText(this); search.setSingleLine(true); search.setTextSize(14); search.setTextColor(fg); search.setHintTextColor(muted);
     search.setHint("搜索剧名、演员或关键词"); search.setImeOptions(EditorInfo.IME_ACTION_SEARCH); search.setPadding(dp(14),0,dp(14),0); search.setBackground(shape(panel2,22));
     top.addView(search,new LinearLayout.LayoutParams(dp(250),dp(42)));
@@ -471,6 +471,19 @@ public class MainActivity extends Activity {
     if(selectedNav!=null)selectedNav.setTypeface(Typeface.DEFAULT,Typeface.NORMAL);
     for(int i=0;i<sideNav.getChildCount();i++){View c=sideNav.getChildAt(i);if(c instanceof ScrollView){LinearLayout l=(LinearLayout)((ScrollView)c).getChildAt(0);for(int j=0;j<l.getChildCount();j++){TextView v=(TextView)l.getChildAt(j);boolean active=v.getText().toString().endsWith(item);v.setBackground(shape(active?Color.rgb(27,91,164):panel2,12));v.setTypeface(Typeface.DEFAULT,active?Typeface.BOLD:Typeface.NORMAL);if(active)selectedNav=v;}}}
   }
+  private void applyPageMode(String item){
+    if(page==null||page.getChildCount()<2)return;
+    View child=page.getChildAt(1);
+    if(!(child instanceof ScrollView))return;
+    View body=((ScrollView)child).getChildAt(0);
+    if(!(body instanceof LinearLayout))return;
+    LinearLayout content=(LinearLayout)body;
+    boolean home="首页".equals(item);
+    // The first eight rows are the home-only hero, ad slot, trends, owner panel and category strip.
+    for(int i=0;i<content.getChildCount()&&i<8;i++)
+      content.getChildAt(i).setVisibility(home?View.VISIBLE:View.GONE);
+  }
+
   private void showSettings(){
     String[] options={"选择应用壁纸","代理订阅设置"};
     new AlertDialog.Builder(this).setTitle("设置").setItems(options,(d,which)->{
