@@ -114,6 +114,7 @@ public class MainActivity extends Activity {
     sideNav.addView(navScroll,new LinearLayout.LayoutParams(-1,0,1));
     for(String item:defaultNav){
       if(item.equals("AV")&&!adultCategoryEnabled)continue;
+      if(!isFixedNav(item)&&!hasPlayableCategory(item))continue;
       TextView b=label(navGlyph(item)+"   "+item,15,item.equals(currentCategory),fg); b.setPadding(dp(14),0,dp(8),0);
       b.setFocusable(true); b.setClickable(true); focusStyle(b,item.equals(currentCategory)); b.setOnClickListener(v->selectNav(item));
       LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(44)); lp.bottomMargin=dp(5); navList.addView(b,lp);
@@ -131,7 +132,7 @@ public class MainActivity extends Activity {
     if(sideNav==null)return;
     for(int i=0;i<sideNav.getChildCount();i++)if(sideNav.getChildAt(i) instanceof ScrollView){
       ScrollView sc=(ScrollView)sideNav.getChildAt(i);LinearLayout list=(LinearLayout)sc.getChildAt(0);list.removeAllViews();selectedNav=null;
-      for(String item:defaultNav){if(item.equals("AV")&&!adultCategoryEnabled)continue;if(!isFixedNav(item)&&!hasPlayableCategory(item))continue;
+      for(String item:defaultNav){if(item.equals("AV")&&!adultCategoryEnabled)continue;if(!isFixedNav(item)&&!hasPlayableCategory(item))continue;if(!isFixedNav(item)&&!hasPlayableCategory(item))continue;
         TextView b=label(navGlyph(item)+"   "+item,15,item.equals(currentCategory),fg);b.setPadding(dp(14),0,dp(8),0);b.setFocusable(true);b.setClickable(true);focusStyle(b,item.equals(currentCategory));b.setOnClickListener(v->selectNav(item));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(44));lp.bottomMargin=dp(5);list.addView(b,lp);if(item.equals(currentCategory))selectedNav=b;
       }
     }
@@ -307,8 +308,8 @@ public class MainActivity extends Activity {
 
   private void buildLibrarySection(LinearLayout body){
     LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
-    TextView h=label("为你精选",19,true,fg);row.addView(h,new LinearLayout.LayoutParams(0,dp(36),1));
-    row.addView(label("仅展示核验通过的免费授权资源",12,false,muted));body.addView(row);
+    libraryHeading=label("为你精选",19,true,fg);row.addView(libraryHeading,new LinearLayout.LayoutParams(0,dp(36),1));
+    librarySubheading=label(" ",12,false,muted);row.addView(librarySubheading);body.addView(row);
     libraryList=new LinearLayout(this);libraryList.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(10);body.addView(libraryList,lp);
     renderLibrary();
   }
