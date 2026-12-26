@@ -1,0 +1,36 @@
+name: Build Konka Hardware Check APK
+
+on:
+  push:
+    branches: [konka-hardware-check]
+    paths:
+      - 'KonkaHardwareCheck/**'
+      - '.github/workflows/konka-hardware-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build standalone APK
+        run: gradle --no-daemon -p KonkaHardwareCheck assembleDebug
+      - name: Rename APK
+        run: cp KonkaHardwareCheck/app/build/outputs/apk/debug/app-debug.apk '康佳设备硬件检测.apk'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 康佳设备硬件检测
+          path: 康佳设备硬件检测.apk
+          if-no-files-found: error
+          retention-days: 14
