@@ -28,6 +28,13 @@
 
 添加 Secrets 后，在 GitHub Actions 中手动运行 **Deploy Manting Cloud Backend**。工作流会填入 D1 ID、应用数据库迁移、部署 Worker、写入密钥，并把 Worker 的 `workers.dev` 地址写入 `catalog/catalog.json`。目录提交后会自动触发 APP 构建。
 
+## 严格零费用设置
+
+- 只使用 **Cloudflare Workers Free**，不要切换到 Workers Paid。Cloudflare 当前 Workers Free 包含每天100,000次请求；D1 Free 包含每天500万行读取、每天100,000行写入，单库上限500MB、账户总计5GB。
+- 超出免费额度时，免费计划会限制/拒绝后续请求或数据库查询，直到额度重置；不要为解除限制而自动升级付费计划。
+- Workers Paid 的账户最低月费为5美元，因此不符合本项目零费用约束。若账户当前已处于 Paid 计划，先不要部署，确认不会产生费用后再继续。
+- 免费额度和限制可能变化，部署前以 Cloudflare 官方价格页面为准。
+
 ## 本地部署替代方式
 
 在本目录运行 Wrangler，创建 D1、把返回的 ID 写入 `wrangler.toml`，执行 `wrangler d1 migrations apply manting-drama --remote`，设置上述 Worker secrets 后运行 `wrangler deploy`。部署完成后必须把 Worker HTTPS URL 写入 `catalog/catalog.json` 的 `cloudApiBase`，否则 APP 只会读取静态 GitHub 目录，云端管理和统计不会连通。

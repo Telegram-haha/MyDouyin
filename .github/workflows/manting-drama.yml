@@ -2,7 +2,13 @@ name: Build Manting HK Drama APK
 on:
   push:
     branches: [manting-hk-drama]
-    paths: ['MantingDrama/**', '.github/workflows/manting-drama.yml']
+    paths:
+      - 'MantingDrama/app/**'
+      - 'MantingDrama/catalog/**'
+      - 'MantingDrama/build.gradle'
+      - 'MantingDrama/settings.gradle'
+      - 'MantingDrama/gradle.properties'
+      - '.github/workflows/manting-drama.yml'
   workflow_dispatch:
 permissions:
   contents: read
