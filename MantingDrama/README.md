@@ -1,18 +1,29 @@
 # 曼婷专享港剧
 
-Android TV client project for a curated Asian-video catalogue.
+轻量 Android TV 综合电视平台项目，目标设备为 Android 9 / 32-bit ARM / 低内存投影仪。
 
-## Planned catalogue
-- Hong Kong, Japanese, Korean, Thai, mainland Chinese and Taiwanese dramas
-- Korean short-form dramas and vertical mini-series
-- AI-novel adaptations and AI-generated short dramas
-- Movies, animation, variety shows and documentaries
+## 产品方向
+- 电视直播：按洲、国家和频道编号浏览，遥控器换台。
+- 影视点播：港剧、日剧、韩剧、泰剧、国产剧、电影、动漫、综艺和纪录片。
+- 节目回放：仅显示官方/授权开放的回看节目。
+- 直播源：管理合法 M3U/M3U8/HLS/MP4 等媒体源并进行播放核验。
+- 收藏、观看记录、搜索和云端目录同步。
 
-## Strict visibility policy
-The app must show an item only when its source is verified as authorized, currently free to watch, and actually playable. Membership-only, unavailable, broken, unverified, or inaccessible entries must be omitted from the user-facing catalogue. A title should expose multiple routes only when each route has passed playback checks. Failed routes should be hidden and a working backup route preferred.
+## 极简显示规则
+- 中国频道使用 CCTV1、CCTV2 等简称。
+- 海外频道使用国家简称+序号，例如英国1、英国2、日本1。
+- 只有免费、授权、地区可访问且实际播放验证通过的内容才显示；其他内容隐藏，不以官网门户页面冒充直播流。
+- 频道按国家/频道号排序；隐藏频道不占用显示编号。
 
-## Current build status
-This branch currently contains the TV-friendly category/search shell only. It does not yet contain a verified catalogue, playable stream URLs, multi-route playback, or automatic source-health checks. The UI intentionally shows an empty state rather than fabricated titles or links.
+## 免费与合规原则
+优先免费开源组件和免费官方内容，不依赖付费直播源或会员充值。不得绕过 DRM、订阅、登录或地域版权限制。官方门户链接不等于可播放直播源。
 
-## Next implementation gate
-A real provider feed or an explicitly authorized public catalogue/API is required before adding playable titles. The feed contract must include title, category, artwork, source attribution, free/access status, and one or more playback routes. Do not scrape private APIs, bypass DRM, or treat a successful HTTP response as proof that a video plays.
+## 当前实现状态
+- 已加入轻量系统播放器入口（Android VideoView/MediaPlayer，目标 HLS/MP4；实际格式支持仍取决于设备系统解码器）。
+- 已加入严格内容显示门槛和短频道名称规则。
+- 已加入本机收藏、最近观看记录和空分类隐藏。
+- 已定义云端内容 schema 和完整产品实施规格。
+- 当前仓库内容目录仍未包含经过逐条真实播放验证的免费直播/点播资源；因此客户端会隐藏未核验条目，初次安装可能显示空列表。这是刻意的防误导策略。
+
+## 任务与云端部署
+见 `PLATFORM_SPEC.md`、`WORK_QUEUE.md` 和 `cloud/README.md`。Cloudflare Worker/D1 需要用户在自己的 Cloudflare 账户中创建并部署，管理员密钥不得写入 APK 或公开仓库。
