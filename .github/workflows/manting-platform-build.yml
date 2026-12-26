@@ -9,7 +9,7 @@ on:
       - '.github/workflows/manting-platform-build.yml'
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: manting-platform-build-${{ github.ref }}
   cancel-in-progress: false
@@ -77,19 +77,5 @@ jobs:
           cp "$APK" 'dist/曼婷专享港剧.apk'
           ls -lh 'dist/曼婷专享港剧.apk'
           sha256sum 'dist/曼婷专享港剧.apk' | tee 'dist/曼婷专享港剧.apk.sha256'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: 曼婷专享港剧-AndroidTV测试版
-          path: dist/*
-          retention-days: 90
-      - name: Publish verified Android TV test release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="manting-tv-test-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" \
-            'dist/曼婷专享港剧.apk' \
-            'dist/曼婷专享港剧.apk.sha256' \
-            --title "曼婷专享港剧 Android TV 测试版 #${GITHUB_RUN_NUMBER}" \
-            --notes "Android TV 测试版。已通过本工作流中的构建、Android 9 模拟器冒烟测试和 APK 完整性/签名校验。此版本用于康佳投影仪实机验收，不代表所有播放资源已接入或通过实播验证。" \
-            --prerelease
+      # No distributable APK or GitHub Release is produced during core-feature development.
+      # This build exists only to run compile-time and emulator regression checks.
