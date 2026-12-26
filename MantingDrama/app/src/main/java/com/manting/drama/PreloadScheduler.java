@@ -18,8 +18,10 @@ public final class PreloadScheduler {
     private PreloadScheduler() { }
 
     public static boolean submit(Context context, Runnable metadataTask) {
-        if (metadataTask == null || !ResourceGovernor.get(context).canPreload()) return false;
+        final Context appContext = context.getApplicationContext();
+        if (metadataTask == null || !ResourceGovernor.get(appContext).canPreload()) return false;
         synchronized (LOCK) {
+            tasks.removeIf(Future::isDone);
             if (executor == null || executor.isShutdown()) {
                 executor = new ThreadPoolExecutor(1, 1, 15L, TimeUnit.SECONDS,
                         new ArrayBlockingQueue<Runnable>(2), runnable -> {
@@ -31,7 +33,7 @@ public final class PreloadScheduler {
             }
             if (executor.getQueue().remainingCapacity() == 0) return false;
             Future<?> future = executor.submit(() -> {
-                if (ResourceGovernor.get(context).canPreload()) metadataTask.run();
+                if (ResourceGovernor.get(appContext).canPreload()) metadataTask.run();
             });
             tasks.add(future);
             return true;
