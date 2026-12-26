@@ -1,0 +1,36 @@
+name: Build Manting TV Platform Preview
+on:
+  push:
+    branches: [manting-platform-foundation]
+    paths:
+      - 'MantingDrama/**'
+      - '.github/workflows/manting-platform-build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Compile Android TV APK
+        run: gradle --no-daemon -p MantingDrama assembleDebug
+      - name: Verify APK and report size
+        run: |
+          APK='MantingDrama/app/build/outputs/apk/debug/app-debug.apk'
+          test -s "$APK"
+          ls -lh "$APK"
+          sha256sum "$APK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 曼婷专享港剧-平台预览版
+          path: MantingDrama/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
