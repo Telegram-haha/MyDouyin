@@ -36,6 +36,8 @@ public final class ResourceGovernor implements ComponentCallbacks2 {
 
     public boolean isPlaybackActive() { return playbackActive; }
 
+    public void onAppForeground() { refreshMemoryState(); }
+
     public boolean canPreload() {
         if (playbackActive || memoryPressure) return false;
         if (!app.getSharedPreferences("manting_settings", Context.MODE_PRIVATE)
@@ -67,7 +69,7 @@ public final class ResourceGovernor implements ComponentCallbacks2 {
         if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
             memoryPressure = true;
             PreloadScheduler.cancelAll();
-        } else if (level <= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+        } else {
             refreshMemoryState();
         }
     }
