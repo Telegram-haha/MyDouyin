@@ -19,3 +19,12 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE INDEX IF NOT EXISTS idx_devices_last_seen ON devices(last_seen);
 CREATE INDEX IF NOT EXISTS idx_events_created ON events(created_at);
 CREATE INDEX IF NOT EXISTS idx_events_type ON events(event_type);
+
+CREATE TABLE IF NOT EXISTS search_stats (
+  query_key TEXT PRIMARY KEY,
+  query_text TEXT NOT NULL,
+  search_count INTEGER NOT NULL DEFAULT 0,
+  last_searched TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_search_stats_count ON search_stats(search_count DESC);
+CREATE INDEX IF NOT EXISTS idx_search_stats_last ON search_stats(last_searched);
