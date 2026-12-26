@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <application
         android:allowBackup="false"
         android:label="曼婷专享港剧"
@@ -19,6 +22,8 @@
         <activity android:name=".SourceManagerActivity" android:screenOrientation="landscape" android:exported="false" />
         <activity android:name=".AppCenterActivity" android:screenOrientation="landscape" android:exported="false" />
         <activity android:name=".PlaybackActivity" android:screenOrientation="landscape" android:exported="false" />
+        <activity android:name=".MusicActivity" android:screenOrientation="landscape" android:exported="false" />
+        <service android:name=".MusicPlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <activity android:name=".ProxySubscriptionActivity" android:screenOrientation="landscape" android:exported="false" />
         <activity
             android:name=".MainActivity"
