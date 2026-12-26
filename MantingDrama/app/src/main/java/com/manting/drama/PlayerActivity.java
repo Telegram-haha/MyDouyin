@@ -30,8 +30,9 @@ public class PlayerActivity extends Activity {
   private static Cache playbackCache;
   private static synchronized Cache getPlaybackCache(android.content.Context context) {
     if (playbackCache == null) {
-      File dir = new File(context.getCacheDir(), "manting_media_cache");
-      playbackCache = new SimpleCache(dir, new LeastRecentlyUsedCacheEvictor(64L * 1024L * 1024L), new StandaloneDatabaseProvider(context));
+      android.content.Context app = context.getApplicationContext();
+      File dir = new File(app.getCacheDir(), "manting_media_cache");
+      playbackCache = new SimpleCache(dir, new LeastRecentlyUsedCacheEvictor(64L * 1024L * 1024L), new StandaloneDatabaseProvider(app));
     }
     return playbackCache;
   }
