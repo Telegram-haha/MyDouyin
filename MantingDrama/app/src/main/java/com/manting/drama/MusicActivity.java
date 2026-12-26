@@ -158,9 +158,9 @@ public class MusicActivity extends Activity {
                 save.setGravity(Gravity.CENTER); save.setPadding(dp(10), 0, dp(10), 0);
                 save.setBackground(shape(panel2, 10)); save.setFocusable(true); save.setClickable(true);
                 save.setOnClickListener(v -> {
-                    JSONObject source = MusicConfigStore.sourceForTrack(config, track);
+                    JSONObject offlineSource = MusicConfigStore.sourceForTrack(config, track);
                     save.setText("保存中…"); save.setEnabled(false);
-                    MusicOfflineStore.save(this, track, source, (ok, message, local) -> {
+                    MusicOfflineStore.save(this, track, offlineSource, (ok, message, local) -> {
                         status.setText(message);
                         renderTracks();
                     });
