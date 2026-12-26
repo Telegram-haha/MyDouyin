@@ -23,6 +23,7 @@ import java.util.List;
  * - All database operations are short and intended to run off the UI thread.
  */
 public final class ConversationMemoryStore extends SQLiteOpenHelper {
+    private final Context appContext;
     private static final String DB_NAME = "manting_memory.db";
     private static final int DB_VERSION = 1;
     private static final String PREFS = "manting_memory_consent";
@@ -63,6 +64,7 @@ public final class ConversationMemoryStore extends SQLiteOpenHelper {
 
     public ConversationMemoryStore(Context context) {
         super(context.getApplicationContext(), DB_NAME, null, DB_VERSION);
+        appContext = context.getApplicationContext();
         setWriteAheadLoggingEnabled(false);
     }
 
@@ -107,7 +109,7 @@ public final class ConversationMemoryStore extends SQLiteOpenHelper {
     }
 
     public long startConversation(String title) {
-        if (!isEnabled(getContext())) return -1L;
+        if (!isEnabled(appContext)) return -1L;
         long now = System.currentTimeMillis();
         ContentValues values = new ContentValues();
         values.put("title", safe(title, 160));
@@ -252,7 +254,7 @@ public final class ConversationMemoryStore extends SQLiteOpenHelper {
                 preferences.put(row);
             }
         }
-        root.put("memoryEnabled", isEnabled(getContext()));
+        root.put("memoryEnabled", isEnabled(appContext));
         root.put("messages", messages);
         root.put("preferences", preferences);
         return root;
