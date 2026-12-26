@@ -621,10 +621,17 @@ public class MainActivity extends Activity {
       HttpURLConnection c=null;
       try{
         String source = cloudApiBase.isEmpty() ? CATALOG_URL : cloudApiBase + "/api/catalog";
+        if(!source.startsWith("https://"))throw new Exception("Catalog URL must use HTTPS");
         c=(HttpURLConnection)new URL(source).openConnection();c.setRequestMethod("GET");c.setConnectTimeout(9000);c.setReadTimeout(9000);
+        c.setInstanceFollowRedirects(false);
         c.setRequestProperty("Cache-Control","no-cache");int code=c.getResponseCode();if(code<200||code>=300)throw new Exception("HTTP "+code);
-        BufferedReader reader=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));StringBuilder b=new StringBuilder();String line;
-        while((line=reader.readLine())!=null)b.append(line);reader.close();String json=b.toString();
+        int declaredLength=c.getContentLength();
+        if(declaredLength>2*1024*1024)throw new Exception("Catalog too large");
+        java.io.InputStream input=c.getInputStream();
+        java.io.ByteArrayOutputStream output=new java.io.ByteArrayOutputStream();
+        byte[] buffer=new byte[8192];int count;int total=0;
+        while((count=input.read(buffer))!=-1){total+=count;if(total>2*1024*1024)throw new Exception("Catalog too large");output.write(buffer,0,count);}
+        input.close();String json=new String(output.toByteArray(),"UTF-8");
         JSONObject test=new JSONObject(json);getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString(CACHE_KEY,json).apply();
         main.post(()->{parseCatalog(json,true);if(syncLabel!=null)syncLabel.setText("  ✓  已更新  ");if(manual)showInfo("片库更新完成","已获取云端目录。新增经过核验的内容后，会在这里自动显示，无需重新安装。");});
       }catch(Exception e){main.post(()->{if(syncLabel!=null)syncLabel.setText("  ↻  更新片库  ");if(manual)showInfo("暂时无法连接","云端目录暂时无法访问。应用会继续使用上次缓存的目录；请稍后再试。");});}
