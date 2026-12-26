@@ -344,8 +344,13 @@ public class MainActivity extends Activity {
     if(shown==0){
       LinearLayout empty=new LinearLayout(this);empty.setOrientation(LinearLayout.VERTICAL);empty.setGravity(Gravity.CENTER);empty.setPadding(dp(18),dp(22),dp(18),dp(22));empty.setBackground(shape(panel,16));
       TextView icon=label("☾",34,true,Color.rgb(255,224,165));icon.setGravity(Gravity.CENTER);empty.addView(icon,new LinearLayout.LayoutParams(-1,dp(48)));
-      statusTitle=label(query.isEmpty()?"云端片库已连接，正在等待核验内容":"没有找到匹配内容",18,true,fg);statusTitle.setGravity(Gravity.CENTER);empty.addView(statusTitle);
-      statusBody=label(query.isEmpty()?"不会用未经授权或无法播放的链接充数。片库内容可通过云端增加，无需重新安装应用。":"试试其他剧名或关键词。",13,false,muted);statusBody.setGravity(Gravity.CENTER);statusBody.setPadding(0,dp(8),0,0);empty.addView(statusBody);
+      String emptyTitle,emptyMessage;
+      if(!query.isEmpty()){emptyTitle="没有找到匹配内容";emptyMessage="试试其他剧名或关键词。";}
+      else if(currentCategory.equals("收藏")){emptyTitle="暂无收藏";emptyMessage="在影视条目上选择“收藏”，喜欢的内容就会保存在本机。";}
+      else if(currentCategory.equals("观看记录")){emptyTitle="暂无观看记录";emptyMessage="打开官方入口或已核验播放资源后，这里会显示你的观看记录。";}
+      else{emptyTitle="云端片库等待核验内容";emptyMessage="不会用未经授权或无法播放的链接充数。片库内容可通过云端增加，无需重新安装应用。";}
+      statusTitle=label(emptyTitle,18,true,fg);statusTitle.setGravity(Gravity.CENTER);empty.addView(statusTitle);
+      statusBody=label(emptyMessage,13,false,muted);statusBody.setGravity(Gravity.CENTER);statusBody.setPadding(0,dp(8),0,0);empty.addView(statusBody);
       libraryList.addView(empty,new LinearLayout.LayoutParams(-1,dp(170)));
     }
   }
@@ -369,9 +374,29 @@ public class MainActivity extends Activity {
   private void openCatalogItem(JSONObject item,String title,String url,boolean portal){
     String id=item.optString("id",title);recordHistory(id);reportAnalytics("content_open",id);
     try{
-      if(!portal && item.optBoolean("freeVerified",false) && item.optBoolean("licenseVerified",false) && item.optBoolean("playableVerified",false)){
-        Intent play=new Intent(this,PlayerActivity.class);play.putExtra(PlayerActivity.EXTRA_URL,url);play.putExtra(PlayerActivity.EXTRA_TITLE,title);startActivity(play);
-      }else startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));
+      if(!portal){
+        java.util.ArrayList<String> safeRoutes=new java.util.ArrayList<>();
+        JSONArray routes=item.optJSONArray("playbackRoutes");
+        if(routes!=null && routes.length()>0){
+          for(int i=0;i<routes.length();i++){
+            JSONObject route=routes.optJSONObject(i);if(route==null)continue;
+            String routeUrl=route.optString("url","");
+            boolean verified=route.optBoolean("freeVerified",false)&&route.optBoolean("licenseVerified",false)&&route.optBoolean("playableVerified",false);
+            if(verified&&routeUrl.startsWith("https://")&&!safeRoutes.contains(routeUrl))safeRoutes.add(routeUrl);
+          }
+        }else if(item.optBoolean("freeVerified",false)&&item.optBoolean("licenseVerified",false)&&item.optBoolean("playableVerified",false)&&url.startsWith("https://")){
+          safeRoutes.add(url);
+        }
+        if(!safeRoutes.isEmpty()){
+          Intent play=new Intent(this,PlayerActivity.class);
+          play.putExtra(PlayerActivity.EXTRA_URL,safeRoutes.get(0));
+          play.putStringArrayListExtra(PlayerActivity.EXTRA_ROUTES,safeRoutes);
+          play.putExtra(PlayerActivity.EXTRA_TITLE,title);
+          startActivity(play);
+          return;
+        }
+      }
+      startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));
     }catch(Exception e){showInfo("无法打开",portal?"官方播放入口暂时无法打开。":"播放资源暂时无法打开，请稍后重试。");}
   }
 

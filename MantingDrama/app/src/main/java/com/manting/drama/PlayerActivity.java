@@ -7,33 +7,64 @@ import android.widget.Toast;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.ui.PlayerView;
+import java.util.ArrayList;
 
 public class PlayerActivity extends Activity {
   public static final String EXTRA_URL = "manting_player_url";
+  public static final String EXTRA_ROUTES = "manting_player_routes";
   public static final String EXTRA_TITLE = "manting_player_title";
   private ExoPlayer player;
   private PlayerView playerView;
+  private ArrayList<String> routes;
+  private int routeIndex=0;
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-    String url=getIntent().getStringExtra(EXTRA_URL);
-    if(url==null || !url.startsWith("https://")) { Toast.makeText(this,"播放地址无效或不安全",Toast.LENGTH_LONG).show(); finish(); return; }
+    routes=getIntent().getStringArrayListExtra(EXTRA_ROUTES);
+    if(routes==null)routes=new ArrayList<>();
+    if(routes.isEmpty()){
+      String url=getIntent().getStringExtra(EXTRA_URL);
+      if(url!=null)routes.add(url);
+    }
+    for(String route:routes){
+      if(route==null||!route.startsWith("https://")){
+        Toast.makeText(this,"播放地址无效或不安全",Toast.LENGTH_LONG).show();finish();return;
+      }
+    }
+    if(routes.isEmpty()){Toast.makeText(this,"没有经过授权和播放核验的线路",Toast.LENGTH_LONG).show();finish();return;}
     playerView=new PlayerView(this);
     playerView.setUseController(true);
     playerView.setControllerAutoShow(true);
     setContentView(playerView);
-    player=new ExoPlayer.Builder(this).build();
+    DefaultLoadControl loadControl=new DefaultLoadControl.Builder()
+      .setBufferDurationsMs(5000,15000,1500,2500)
+      .setTargetBufferBytes(6*1024*1024)
+      .setPrioritizeTimeOverSizeThresholds(true)
+      .build();
+    player=new ExoPlayer.Builder(this).setLoadControl(loadControl).build();
     playerView.setPlayer(player);
     player.addListener(new Player.Listener(){
       @Override public void onPlayerError(PlaybackException error) {
-        Toast.makeText(PlayerActivity.this,"播放失败：请检查资源是否仍有效、是否有播放授权或地区限制。",Toast.LENGTH_LONG).show();
+        if(routeIndex+1<routes.size()){
+          routeIndex++;
+          Toast.makeText(PlayerActivity.this,"当前线路失败，正在切换已核验备用线路 "+(routeIndex+1)+"/"+routes.size(),Toast.LENGTH_LONG).show();
+          playCurrentRoute();
+        }else{
+          Toast.makeText(PlayerActivity.this,"播放失败：请检查线路是否仍有效、授权状态或地区限制。",Toast.LENGTH_LONG).show();
+        }
       }
     });
     setTitle(getIntent().getStringExtra(EXTRA_TITLE));
-    player.setMediaItem(MediaItem.fromUri(url));
+    playerView.requestFocus();
+    playCurrentRoute();
+  }
+  private void playCurrentRoute(){
+    if(player==null||routeIndex<0||routeIndex>=routes.size())return;
+    player.setMediaItem(MediaItem.fromUri(routes.get(routeIndex)));
     player.prepare();
     player.play();
   }
