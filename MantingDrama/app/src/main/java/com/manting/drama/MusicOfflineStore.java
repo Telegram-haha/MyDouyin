@@ -216,6 +216,18 @@ public final class MusicOfflineStore {
             }
         }
         entries = retained;
+        // Remove abandoned temporary downloads and unindexed audio files.
+        File[] files = dir.listFiles();
+        if (files != null) {
+            for (File file : files) {
+                String name = file.getName();
+                if (name.endsWith(".tmp") && now - file.lastModified() > 24L * 60L * 60L * 1000L) file.delete();
+                else if (name.endsWith(".audio")) {
+                    String id = name.substring(0, name.length() - ".audio".length());
+                    if (!index.has(id)) file.delete();
+                }
+            }
+        }
         StatFs stat = new StatFs(app.getFilesDir().getAbsolutePath());
         boolean lowSpace = stat.getAvailableBytes() < MIN_FREE_BYTES;
         if (!enforceBudget && !lowSpace && total <= MAX_TOTAL_BYTES) {
@@ -231,18 +243,6 @@ public final class MusicOfflineStore {
             long bytes = file.length();
             if (file.delete()) total -= bytes;
             index.remove(id);
-        }
-        // Remove abandoned temporary downloads and unindexed audio files.
-        File[] files = dir.listFiles();
-        if (files != null) {
-            for (File file : files) {
-                String name = file.getName();
-                if (name.endsWith(".tmp") && now - file.lastModified() > 24L * 60L * 60L * 1000L) file.delete();
-                else if (name.endsWith(".audio")) {
-                    String id = name.substring(0, name.length() - ".audio".length());
-                    if (!index.has(id)) file.delete();
-                }
-            }
         }
         writeIndex(app, index);
     }
