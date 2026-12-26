@@ -41,6 +41,9 @@ public class PlaybackActivity extends Activity {
     if(urls.isEmpty()||!valid(urls.get(index))){finish();return;}
 
     // The active movie/live stream has absolute priority over optional background work.
+    String module = getIntent().getStringExtra("module");
+    if (RuntimeModuleManager.LIVE.equals(module) || RuntimeModuleManager.VOD.equals(module))
+      RuntimeModuleManager.activate(this, module);
     ResourceGovernor.get(this).setPlaybackActive(true);
     PreloadScheduler.cancelAll();
 
