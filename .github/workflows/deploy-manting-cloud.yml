@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   deploy:
@@ -99,4 +100,5 @@ jobs:
           else
             git commit -m "chore(manting): configure deployed cloud API"
             git push origin HEAD:manting-hk-drama
+            gh workflow run manting-drama.yml --ref manting-hk-drama
           fi
