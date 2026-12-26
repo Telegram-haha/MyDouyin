@@ -10,7 +10,7 @@ permissions:
   contents: write
 concurrency:
   group: manting-platform-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -38,6 +38,21 @@ jobs:
           gradle-version: '8.7'
       - name: Compile Android TV APK
         run: gradle --no-daemon -p MantingDrama assembleDebug
+      - name: Validate remote music catalog policy
+        run: python3 scripts/validate_music_catalog.py
+      - name: Stage APK for emulator container
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find MantingDrama/app/build/outputs/apk -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK" ] || [ ! -s "$APK" ]; then
+            echo "Gradle completed but no APK was found under MantingDrama/app/build/outputs/apk"
+            find MantingDrama/app/build -maxdepth 6 -type f | sort | tail -n 80 || true
+            exit 1
+          fi
+          cp "$APK" manting-ci-test.apk
+          test -s manting-ci-test.apk
+          ls -lh manting-ci-test.apk
       - name: Smoke test on Android 9 low-memory emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
