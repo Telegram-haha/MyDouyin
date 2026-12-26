@@ -49,10 +49,17 @@ jobs:
       - name: Build Go core, run Android tests, and assemble debug APKs
         run: ./scripts/build-android-tv.sh --test debug
 
-      - name: Upload installable APKs
+      - name: Name universal APK 海外抖音
+        run: |
+          APK_DIR="tv/android/app/build/outputs/apk/debug"
+          UNIVERSAL_APK="$(find "$APK_DIR" -maxdepth 1 -type f -name '*universal*.apk' -print -quit)"
+          test -n "$UNIVERSAL_APK"
+          cp "$UNIVERSAL_APK" "$APK_DIR/海外抖音.apk"
+
+      - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: mydouyin-tv-konka-apks
-          path: tv/android/app/build/outputs/apk/debug/*.apk
+          name: 海外抖音
+          path: tv/android/app/build/outputs/apk/debug/海外抖音.apk
           if-no-files-found: error
           retention-days: 14
