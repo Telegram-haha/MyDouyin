@@ -20,8 +20,8 @@
   "hotRecommendations": [],
   "featuredPanel": {
     "enabled": true,
-    "title": "专属公共信息",
-    "body": "此区域由管理员统一更新，所有用户同步查看。",
+    "title": "使用提示",
+    "body": "只展示经过核验的免费内容；官方网页入口与应用内可播放资源会明确区分。",
     "imageUrl": "",
     "updatedAt": "2026-12-26"
   },
