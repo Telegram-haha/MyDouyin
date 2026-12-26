@@ -369,7 +369,9 @@ public class MainActivity extends Activity {
       String type=item.optString("contentType","");
       if(currentCategory.equals("电视直播") && !"live".equals(type))continue;
       if(currentCategory.equals("节目回放") && (!"replay".equals(type)||!item.optBoolean("replayAvailable",false)))continue;
-      if(currentCategory.equals("首页") && !"vod".equals(type))continue;\n      String itemId=item.optString("id","");\n      if(currentCategory.equals("收藏") && !isFavorite(itemId))continue;\n      if(currentCategory.equals("观看记录") && !isInRecent(itemId))continue;
+      if(currentCategory.equals("首页") && !"vod".equals(type))continue;
+      String itemId=item.optString("id","");\n      if(currentCategory.equals("收藏") && !isFavorite(itemId))continue;
+      if(currentCategory.equals("观看记录") && !isInRecent(itemId))continue;
       if(!currentCategory.equals("首页")&&!currentCategory.equals("电视直播")
           &&!currentCategory.equals("节目回放")&&!currentCategory.equals("收藏")
           &&!currentCategory.equals("观看记录")&&!currentCategory.equals("设置")
@@ -399,6 +401,7 @@ public class MainActivity extends Activity {
       card.setOnFocusChangeListener((v,f)->v.setBackground(shape(f?Color.rgb(35,67,108):panel,10)));
       card.setOnClickListener(v->{
         reportAnalytics("content_open",item.optString("id",title));
+        saveRecent(item.optString("id",title));
         Intent play=new Intent(this,PlaybackActivity.class);
         play.putExtra("url",url);play.putExtra("title",title);
         try{startActivity(play);}catch(Exception e){showInfo("无法播放","此资源暂时无法启动播放器。");}
