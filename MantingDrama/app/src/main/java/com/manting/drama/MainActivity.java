@@ -326,7 +326,8 @@ public class MainActivity extends Activity {
       if(!portal && (!item.optBoolean("freeVerified",false)||!item.optBoolean("licenseVerified",false)||!item.optBoolean("playableVerified",false)))continue;
       String url=item.optString("url",""); if(!url.startsWith("https://"))continue;
       if(currentCategory.equals("首页")&&portal)continue;
-      if(currentCategory.equals("电视直播")&&!portal)continue;
+      // The live-TV shelf must contain verified live streams only, never generic portal links.
+      if(currentCategory.equals("电视直播") && (portal || !item.optBoolean("live",false)))continue;
       if(currentCategory.equals("收藏") && !isSaved(item.optString("id",title)))continue;
       if(currentCategory.equals("观看记录") && !hasHistory(item.optString("id",title)))continue;
       if(!currentCategory.equals("首页")&&!currentCategory.equals("电视直播")&&!currentCategory.equals("收藏")&&!currentCategory.equals("观看记录")&&!currentCategory.equals("设置")&&!category.equals(currentCategory))continue;
