@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "policy": {
+    "metadataOnly": true,
+    "respectRobotsTxt": true,
+    "httpsOnly": true,
+    "sameHostAllowlist": true,
+    "minimumDelaySeconds": 2,
+    "maximumResponseBytes": 2000000,
+    "neverExtractMediaUrls": true,
+    "neverBypassLoginPaywallDrmOrAntiBot": true,
+    "defaultCandidateStatus": "needs_rights_and_playback_review"
+  },
+  "sources": [
+    {
+      "id": "loc-public-film-api",
+      "name": "Library of Congress public film catalogue API",
+      "url": "https://www.loc.gov/film-and-videos/?fo=json&c=20",
+      "allowedHosts": ["www.loc.gov"],
+      "mode": "json_records",
+      "recordsKey": "results",
+      "titleField": "title",
+      "urlField": "url",
+      "descriptionField": "description",
+      "contentType": "film",
+      "maxRecords": 20,
+      "delaySeconds": 3,
+      "rightsReviewRequired": true
+    }
+  ]
+}
