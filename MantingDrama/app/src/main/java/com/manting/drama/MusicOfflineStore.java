@@ -16,6 +16,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Small, permission-gated offline music store with a strict disk budget for low-memory TVs. */
 public final class MusicOfflineStore {
@@ -24,6 +26,7 @@ public final class MusicOfflineStore {
     private static final long MIN_FREE_BYTES = 220L * 1024L * 1024L;
     private static final long MAX_IDLE_AGE_MS = 30L * 24L * 60L * 60L * 1000L;
     private static final String INDEX = "index-v1.json";
+    private static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
     public interface Callback { void onComplete(boolean ok, String message, String localPath); }
     private MusicOfflineStore() { }
@@ -39,7 +42,7 @@ public final class MusicOfflineStore {
         return dir == null ? null : new File(dir, INDEX);
     }
 
-    private static JSONObject readIndex(Context context) {
+    private static synchronized JSONObject readIndex(Context context) {
         File file = indexFile(context);
         if (file == null || !file.isFile() || file.length() > 256 * 1024) return new JSONObject();
         try (FileInputStream in = new FileInputStream(file);
@@ -51,7 +54,7 @@ public final class MusicOfflineStore {
         } catch (Exception ignored) { return new JSONObject(); }
     }
 
-    private static boolean writeIndex(Context context, JSONObject index) {
+    private static synchronized boolean writeIndex(Context context, JSONObject index) {
         File file = indexFile(context);
         if (file == null) return false;
         File temp = new File(file.getParentFile(), INDEX + ".tmp");
@@ -108,7 +111,7 @@ public final class MusicOfflineStore {
 
     public static void save(Context context, JSONObject track, JSONObject source, Callback callback) {
         Context app = context.getApplicationContext();
-        new Thread(() -> {
+        IO.execute(() -> {
             String message = "无法离线保存";
             String path = null;
             boolean ok = false;
@@ -175,7 +178,7 @@ public final class MusicOfflineStore {
             }
             final boolean result = ok; final String note = message; final String local = path;
             new android.os.Handler(app.getMainLooper()).post(() -> callback.onComplete(result, note, local));
-        }, "manting-music-offline").start();
+        });
     }
 
     /** Removes least-recently-used files when cache budget or free-space reserve is crossed. */
