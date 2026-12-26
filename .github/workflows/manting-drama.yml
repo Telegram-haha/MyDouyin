@@ -22,9 +22,9 @@ jobs:
       - name: Build APK
         run: gradle --no-daemon -p MantingDrama assembleDebug
       - name: Publish APK
-        run: cp MantingDrama/app/build/outputs/apk/debug/app-debug.apk '漫庭专享港剧.apk'
+        run: cp MantingDrama/app/build/outputs/apk/debug/app-debug.apk '曼婷专享港剧.apk'
       - uses: actions/upload-artifact@v4
         with:
-          name: 漫庭专享港剧-APK
-          path: 漫庭专享港剧.apk
+          name: 曼婷专享港剧-APK
+          path: 曼婷专享港剧.apk
           retention-days: 14
