@@ -40,7 +40,7 @@ async function decryptSecret(row, env) {
 async function getCatalog(env, baseUrl) {
   const row = await env.DB.prepare("SELECT json FROM catalog WHERE id=1").first();
   if (row?.json) { const saved=JSON.parse(row.json); saved.cloudApiBase=baseUrl; return saved; }
-  return {schemaVersion:2,updatedAt:now(),cloudApiBase:baseUrl,categories:["港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片"],hotRecommendations:[],featuredPanel:{enabled:true,title:"专属公共信息",body:"此区域内容由管理员统一更新。",imageUrl:""},advertising:{enabled:false,mode:"slot",title:"",body:"",clickUrl:""},items:[],recommendationPolicy:{requireVerifiedScore:true,hideUnverifiedRatings:true}};
+  return {schemaVersion:2,updatedAt:now(),cloudApiBase:baseUrl,categories:["港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片","音乐"],hotRecommendations:[],featuredPanel:{enabled:true,title:"专属公共信息",body:"此区域内容由管理员统一更新。",imageUrl:""},advertising:{enabled:false,mode:"slot",title:"",body:"",clickUrl:""},items:[],recommendationPolicy:{requireVerifiedScore:true,hideUnverifiedRatings:true}};
 }
 export default {
  async fetch(request, env) {
@@ -92,7 +92,20 @@ export default {
    }
    if (url.pathname === "/api/admin/login" && request.method === "POST") {
     const body = await request.json();
-    if (!env.ADMIN_PASSWORD || String(body.password||"") !== env.ADMIN_PASSWORD) return json({error:"账号或密码错误"},401);
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    const ipHash = await digest(ip + ":" + env.DEVICE_HASH_SALT);
+    const previous = await env.DB.prepare("SELECT window_started_at,attempts FROM admin_login_attempts WHERE ip_hash=?").bind(ipHash).first();
+    const windowStart = previous ? Date.parse(previous.window_started_at) : 0;
+    const inWindow = Number.isFinite(windowStart) && Date.now()-windowStart < 15*60*1000;
+    if (inWindow && Number(previous.attempts) >= 5) return json({error:"登录尝试过多，请15分钟后再试"},429);
+    if (!env.ADMIN_PASSWORD || String(body.password||"") !== env.ADMIN_PASSWORD) {
+      const stamp = now();
+      const started = inWindow ? previous.window_started_at : stamp;
+      const attempts = inWindow ? Number(previous.attempts)+1 : 1;
+      await env.DB.prepare("INSERT INTO admin_login_attempts(ip_hash,window_started_at,attempts,updated_at) VALUES(?,?,?,?) ON CONFLICT(ip_hash) DO UPDATE SET window_started_at=excluded.window_started_at,attempts=excluded.attempts,updated_at=excluded.updated_at").bind(ipHash,started,attempts,stamp).run();
+      return json({error:"账号或密码错误"},401);
+    }
+    await env.DB.prepare("DELETE FROM admin_login_attempts WHERE ip_hash=?").bind(ipHash).run();
     const expiry = String(Date.now()+12*60*60*1000);
     const token = expiry+"."+await sign(expiry,env.SESSION_SECRET);
     return new Response(JSON.stringify({ok:true}),{headers:{"content-type":"application/json","set-cookie":"manting_session="+token+"; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=43200","cache-control":"no-store","access-control-allow-origin":"*"}});

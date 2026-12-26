@@ -34,7 +34,8 @@
 - [ ] 在 GitHub Actions Secrets 配置 Cloudflare API token、Account ID、D1 database ID 和后台密钥。
 - [ ] 运行云端部署工作流；将 Worker URL 自动写入静态目录，使 APP 能发现云端 API。
 - [ ] 实测管理员登录、目录增删改、APP 同步、统计和备份恢复。
-- [ ] 对管理登录设置速率限制；正式启用代理订阅加密功能前，配置独立的 AES-GCM 32字节密钥。
+- [x] 管理员登录按 IP 哈希限制15分钟内最多5次失败尝试。
+- [ ] 正式启用代理订阅加密功能前，配置独立的 AES-GCM 32字节密钥。
 
 ## P2 — 发布
 

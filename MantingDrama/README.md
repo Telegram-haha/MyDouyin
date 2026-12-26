@@ -17,7 +17,7 @@ Android TV application for a carefully curated Asian-video catalogue. The app ta
 - Music category shell; Media3 can handle audio formats, but no track is shown until its free access, authorization, and playback are verified.
 - Static catalogue fallback and optional Cloudflare Worker/D1 catalogue API.
 - The catalogue currently contains official portal entries only; it does **not** yet contain a verified playable drama/live-stream feed.
-- Cloudflare Worker code and admin UI exist, but production deployment still requires the owner's Cloudflare account, a D1 database, and secrets configured in GitHub Actions.
+- Cloudflare Worker code and admin UI exist, including a 15-minute / 5-failure admin-login limit. Production deployment still requires the owner's Cloudflare account, a D1 database, and secrets configured in GitHub Actions.
 
 ## Verification status
 
