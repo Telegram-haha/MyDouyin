@@ -28,6 +28,7 @@ import java.net.URL;
 
 public class MainActivity extends Activity {
   private static final String CATALOG_URL = "https://raw.githubusercontent.com/Telegram-haha/MyDouyin/manting-hk-drama/MantingDrama/catalog/catalog.json";
+  private String cloudApiBase = "";
   private static final String PREFS = "manting_settings";
   private static final String CACHE_KEY = "catalog_json";
   private static final String WALL_KEY = "wallpaper";
@@ -86,6 +87,8 @@ public class MainActivity extends Activity {
     getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     buildShell();
     refreshCatalog(false);
+    reportAnalytics("open", "");
+    scheduleHeartbeat();
   }
 
   private void buildShell() {
@@ -191,7 +194,7 @@ public class MainActivity extends Activity {
       TextView name=label(title,16,true,fg);card.addView(name);
       TextView meta=label(score,13,true,Color.rgb(255,211,137));LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,dp(30));mp.topMargin=dp(6);card.addView(meta,mp);
       card.addView(label(heat,11,false,muted));
-      String url=o.optString("url","");if(url.startsWith("https://")){card.setFocusable(true);card.setClickable(true);card.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){showInfo("无法打开","官方播放入口暂时无法打开。");}});}
+      String url=o.optString("url","");if(url.startsWith("https://")){card.setFocusable(true);card.setClickable(true);card.setOnClickListener(v->{reportAnalytics("content_open",o.optString("id",title));try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){showInfo("无法打开","官方播放入口暂时无法打开。");}});}
       LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(190),-1);cp.rightMargin=dp(10);hotRow.addView(card,cp);
     }
     if(rows.isEmpty()){
@@ -261,7 +264,7 @@ public class MainActivity extends Activity {
       LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(16),dp(12),dp(16),dp(12));card.setBackground(shape(panel,14));card.setFocusable(true);card.setClickable(true);
       TextView name=label(title,17,true,fg);card.addView(name);TextView desc=label(category+"  ·  "+item.optString("description","官方播放入口"),12,false,muted);card.addView(desc);
       card.setOnFocusChangeListener((v,f)->v.setBackground(shape(f?Color.rgb(35,67,108):panel,14)));
-      card.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){showInfo("无法打开","这个官方播放入口暂时无法打开。");}});
+      card.setOnClickListener(v->{reportAnalytics("content_open",item.optString("id",title));try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){showInfo("无法打开","这个官方播放入口暂时无法打开。");}});
       LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(8);libraryList.addView(card,cp);shown++;
     }
     if(shown==0){
@@ -295,7 +298,8 @@ public class MainActivity extends Activity {
     Thread worker=new Thread(()->{
       HttpURLConnection c=null;
       try{
-        c=(HttpURLConnection)new URL(CATALOG_URL).openConnection();c.setRequestMethod("GET");c.setConnectTimeout(9000);c.setReadTimeout(9000);
+        String source = cloudApiBase.isEmpty() ? CATALOG_URL : cloudApiBase + "/api/catalog";
+        c=(HttpURLConnection)new URL(source).openConnection();c.setRequestMethod("GET");c.setConnectTimeout(9000);c.setReadTimeout(9000);
         c.setRequestProperty("Cache-Control","no-cache");int code=c.getResponseCode();if(code<200||code>=300)throw new Exception("HTTP "+code);
         BufferedReader reader=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));StringBuilder b=new StringBuilder();String line;
         while((line=reader.readLine())!=null)b.append(line);reader.close();String json=b.toString();
@@ -305,10 +309,36 @@ public class MainActivity extends Activity {
       finally{if(c!=null)c.disconnect();}
     });worker.setDaemon(true);worker.start();
   }
+
+  private String deviceId(){
+    android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);
+    String id=p.getString("analytics_device_id","");
+    if(id.isEmpty()){id=java.util.UUID.randomUUID().toString();p.edit().putString("analytics_device_id",id).apply();}
+    return id;
+  }
+  private void reportAnalytics(String event,String contentId){
+    if(cloudApiBase==null||cloudApiBase.isEmpty())return;
+    Thread t=new Thread(()->{
+      HttpURLConnection c=null;
+      try{
+        JSONObject data=new JSONObject();data.put("deviceId",deviceId());data.put("event",event);data.put("contentId",contentId);data.put("version","2.0-cloud");
+        c=(HttpURLConnection)new URL(cloudApiBase+"/api/analytics").openConnection();c.setRequestMethod("POST");c.setDoOutput(true);c.setConnectTimeout(5000);c.setReadTimeout(5000);c.setRequestProperty("Content-Type","application/json; charset=utf-8");
+        c.getOutputStream().write(data.toString().getBytes("UTF-8"));c.getInputStream().close();
+      }catch(Exception ignored){}finally{if(c!=null)c.disconnect();}
+    });t.setDaemon(true);t.start();
+  }
+  private void scheduleHeartbeat(){
+    main.postDelayed(new Runnable(){public void run(){reportAnalytics("heartbeat","");scheduleHeartbeat();}},5*60*1000);
+  }
+
   private void parseCatalog(String raw,boolean refreshUi){
     try{JSONObject root=new JSONObject(raw);JSONArray items=root.optJSONArray("items");JSONArray cats=root.optJSONArray("categories");
       catalogItems=items==null?new JSONArray():items;catalogCategories=cats==null?new JSONArray():cats;
-      if(refreshUi){rebuildCategories();renderLibrary();}
+      hotRecommendations=root.optJSONArray("hotRecommendations")==null?new JSONArray():root.optJSONArray("hotRecommendations");
+      featuredPanel=root.optJSONObject("featuredPanel")==null?new JSONObject():root.optJSONObject("featuredPanel");
+      cloudApiBase=root.optString("cloudApiBase","").replaceAll("/+$","");
+      if(refreshUi){rebuildCategories();renderTrending();renderOwnerPanel();renderLibrary();}
+      if(!cloudApiBase.isEmpty())reportAnalytics("heartbeat","");
     }catch(Exception ignored){}
   }
   @Override public boolean onKeyDown(int keyCode,KeyEvent event){if(keyCode==KeyEvent.KEYCODE_BACK){if(!"首页".equals(currentCategory)){selectNav("首页");return true;}}return super.onKeyDown(keyCode,event);}
