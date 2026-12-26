@@ -112,7 +112,7 @@ public class MainActivity extends Activity {
     sideNav.addView(brand);
     ScrollView navScroll=new ScrollView(this); LinearLayout navList=new LinearLayout(this); navList.setOrientation(LinearLayout.VERTICAL); navScroll.addView(navList);
     sideNav.addView(navScroll,new LinearLayout.LayoutParams(-1,0,1));
-    for(String item:defaultNav){
+    for(String item:navigationItems()){
       if(item.equals("AV")&&!adultCategoryEnabled)continue;
       if(!isFixedNav(item)&&!hasPlayableCategory(item))continue;
       TextView b=label(navGlyph(item)+"   "+item,15,item.equals(currentCategory),fg); b.setPadding(dp(14),0,dp(8),0);
@@ -132,7 +132,7 @@ public class MainActivity extends Activity {
     if(sideNav==null)return;
     for(int i=0;i<sideNav.getChildCount();i++)if(sideNav.getChildAt(i) instanceof ScrollView){
       ScrollView sc=(ScrollView)sideNav.getChildAt(i);LinearLayout list=(LinearLayout)sc.getChildAt(0);list.removeAllViews();selectedNav=null;
-      for(String item:defaultNav){if(item.equals("AV")&&!adultCategoryEnabled)continue;if(!isFixedNav(item)&&!hasPlayableCategory(item))continue;if(!isFixedNav(item)&&!hasPlayableCategory(item))continue;
+      for(String item:navigationItems()){if(item.equals("AV")&&!adultCategoryEnabled)continue;if(!isFixedNav(item)&&!hasPlayableCategory(item))continue;if(!isFixedNav(item)&&!hasPlayableCategory(item))continue;
         TextView b=label(navGlyph(item)+"   "+item,15,item.equals(currentCategory),fg);b.setPadding(dp(14),0,dp(8),0);b.setFocusable(true);b.setClickable(true);focusStyle(b,item.equals(currentCategory));b.setOnClickListener(v->selectNav(item));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(44));lp.bottomMargin=dp(5);list.addView(b,lp);if(item.equals(currentCategory))selectedNav=b;
       }
     }
@@ -314,7 +314,7 @@ public class MainActivity extends Activity {
     renderLibrary();
   }
 
-  private String shortChannelName(JSONObject item){
+  private int regionOrder(String region){String[] regions={"亚洲","欧洲","北美","南美","非洲","大洋洲"};for(int i=0;i<regions.length;i++)if(regions[i].equals(region))return i;return 99;}\n\n  private String shortChannelName(JSONObject item){
     String explicit=item.optString("displayTitle","").trim();
     if(!explicit.isEmpty())return explicit;
     int number=item.optInt("channelNumber",0);
@@ -383,6 +383,11 @@ public class MainActivity extends Activity {
       rows.add(item);
     }
     java.util.Collections.sort(rows,(x,y)->{
+      String[] regions={"亚洲","欧洲","北美","南美","非洲","大洋洲"};
+      int rx=regionOrder(x.optString("region","")), ry=regionOrder(y.optString("region",""));
+      if(rx!=ry)return Integer.compare(rx,ry);
+      int country=x.optString("countryCode","ZZ").compareToIgnoreCase(y.optString("countryCode","ZZ"));
+      if(country!=0)return country;
       int nx=x.optInt("channelNumber",Integer.MAX_VALUE), ny=y.optInt("channelNumber",Integer.MAX_VALUE);
       if(nx!=ny)return Integer.compare(nx,ny);
       return shortChannelName(x).compareToIgnoreCase(shortChannelName(y));
@@ -443,6 +448,15 @@ public class MainActivity extends Activity {
     set.remove(id);set.add(id);
     while(set.size()>60){java.util.Iterator<String> it=set.iterator();if(it.hasNext()){it.next();it.remove();}}
     getSharedPreferences(PREFS,MODE_PRIVATE).edit().putStringSet("recent",set).apply();
+  }
+  private java.util.ArrayList<String> navigationItems(){
+    java.util.ArrayList<String> items=new java.util.ArrayList<>();
+    for(String item:defaultNav)if(!items.contains(item))items.add(item);
+    for(int i=0;i<catalogCategories.length();i++){
+      String category=catalogCategories.optString(i,"");
+      if(!category.isEmpty()&&!items.contains(category)&&hasPlayableCategory(category))items.add(category);
+    }
+    return items;
   }
   private boolean isFixedNav(String item){
     return "首页".equals(item)||"电视直播".equals(item)||"节目回放".equals(item)
