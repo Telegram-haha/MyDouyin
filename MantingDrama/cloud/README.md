@@ -16,7 +16,7 @@
 
 | Secret 名称 | 用途 |
 |---|---|
-| `CLOUDFLARE_API_TOKEN` | Cloudflare API Token，至少有该账户的 Workers Scripts Edit、D1 Edit 和 Account Settings Read 权限 |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare API Token；首次创建 Worker 需要账户范围的 Workers Admin，D1 迁移需要 D1 Edit。部署完成后可将 Worker 权限收窄为该 Worker 的 Editor |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare Account ID |
 | `MANTING_D1_DATABASE_ID` | 已创建的 `manting-drama` D1 数据库 ID |
 | `MANTING_ADMIN_PASSWORD` | 管理后台强密码 |
