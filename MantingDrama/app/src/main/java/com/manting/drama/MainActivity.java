@@ -370,7 +370,8 @@ public class MainActivity extends Activity {
       if(currentCategory.equals("电视直播") && !"live".equals(type))continue;
       if(currentCategory.equals("节目回放") && (!"replay".equals(type)||!item.optBoolean("replayAvailable",false)))continue;
       if(currentCategory.equals("首页") && !"vod".equals(type))continue;
-      String itemId=item.optString("id","");\n      if(currentCategory.equals("收藏") && !isFavorite(itemId))continue;
+      String itemId=item.optString("id","");
+      if(currentCategory.equals("收藏") && !isFavorite(itemId))continue;
       if(currentCategory.equals("观看记录") && !isInRecent(itemId))continue;
       if(!currentCategory.equals("首页")&&!currentCategory.equals("电视直播")
           &&!currentCategory.equals("节目回放")&&!currentCategory.equals("收藏")
