@@ -588,7 +588,8 @@ public class MainActivity extends Activity {
   private void openCategory(String item){
     String targetModule=resolveModuleForCategory(item);
     RuntimeModuleManager.activate(this,targetModule);
-    if(!CatalogCacheStore.isFresh(this,6L*60L*60L*1000L)) refreshCatalog(false);
+    boolean contentPage=!"设置".equals(item)&&!"官方入口".equals(item);
+    if(contentPage&&!CatalogCacheStore.isFresh(this,6L*60L*60L*1000L)) refreshCatalog(false);
     currentCategory=item;
     if(item.equals("设置")){showSettings();return;}
     if(pageTitle!=null)pageTitle.setText("首页".equals(item)?"曼婷专享港剧":item);
