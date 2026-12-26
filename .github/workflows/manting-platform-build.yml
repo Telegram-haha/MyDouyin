@@ -55,6 +55,7 @@ jobs:
           grep -q "package: name='com.manting.drama'" /tmp/apk-badging.txt
           grep -q "sdkVersion:'23'" /tmp/apk-badging.txt
           grep -q "targetSdkVersion:'28'" /tmp/apk-badging.txt
+          if grep -q 'application-debuggable' /tmp/apk-badging.txt; then echo 'APK must not be debuggable'; exit 1; fi
           "$APKSIGNER" verify --verbose --print-certs "$APK"
           mkdir -p dist
           cp "$APK" 'dist/曼婷专享港剧.apk'
@@ -62,6 +63,6 @@ jobs:
           sha256sum 'dist/曼婷专享港剧.apk'
       - uses: actions/upload-artifact@v4
         with:
-          name: 曼婷专享港剧-定版
+          name: 曼婷专享港剧-可安装定版
           path: dist/曼婷专享港剧.apk
           retention-days: 90
