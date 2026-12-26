@@ -90,13 +90,20 @@ public final class MusicOfflineStore {
         if (record == null || !record.optBoolean("offlineCachingAllowed", false)) return null;
         File audio = new File(dir, id + ".audio");
         if (!audio.isFile() || audio.length() <= 0 || audio.length() > MAX_TRACK_BYTES) return null;
+        return audio.getAbsolutePath();
+    }
+
+    public static void markPlayed(Context context, String trackId) {
+        String id = safeId(trackId);
+        if (id == null) return;
+        JSONObject index = readIndex(context);
+        JSONObject record = index.optJSONObject(id);
+        if (record == null) return;
         try {
             record.put("lastPlayedAt", System.currentTimeMillis());
-            JSONObject index = readIndex(context);
             index.put(id, record);
             writeIndex(context, index);
         } catch (Exception ignored) { }
-        return audio.getAbsolutePath();
     }
 
     public static void save(Context context, JSONObject track, JSONObject source, Callback callback) {
