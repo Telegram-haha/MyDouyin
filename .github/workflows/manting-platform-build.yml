@@ -54,7 +54,7 @@ jobs:
           "$AAPT" dump badging "$APK" | tee /tmp/apk-badging.txt
           grep -q "package: name='com.manting.drama'" /tmp/apk-badging.txt
           grep -q "sdkVersion:'23'" /tmp/apk-badging.txt
-          grep -q "targetSdkVersion:'28'" /tmp/apk-badging.txt
+          grep -q "targetSdkVersion:'35'" /tmp/apk-badging.txt
           if grep -q 'application-debuggable' /tmp/apk-badging.txt; then echo 'APK must not be debuggable'; exit 1; fi
           "$APKSIGNER" verify --verbose --print-certs "$APK"
           mkdir -p dist
