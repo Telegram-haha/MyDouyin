@@ -30,6 +30,7 @@ def main():
         require(source.get("licenseStatus") == "verified", f"{sid} 授权未核验")
         require(source.get("inAppPlaybackAllowed") is True, f"{sid} 未允许应用内播放")
         require(source.get("region") and source.get("regionCode"), f"{sid} 缺少来源国家/地区")
+        require(source.get("evidenceUrl", "").startswith("https://"), f"{sid} 缺少授权证据链接")
         if source.get("offlineCachingAllowed") is True:
             require(source.get("licenseStatus") == "verified" and source.get("inAppPlaybackAllowed") is True,
                     f"{sid} 离线许可不能超出播放许可")
@@ -56,6 +57,9 @@ def main():
         require(track.get("membershipRequired") is False, f"曲目 {track.get('id')} 需要会员")
         require(track.get("licenseVerified") is True and track.get("inAppPlaybackAllowed") is True,
                 f"曲目 {track.get('id')} 缺少应用内播放授权")
+        require(track.get("license") and track.get("licenseUrl", "").startswith("https://")
+                and track.get("evidenceUrl", "").startswith("https://"),
+                f"曲目 {track.get('id')} 缺少具体许可或证据链接")
         require(track.get("streamUrl", "").startswith("https://"), f"曲目 {track.get('id')} 音频流必须为 HTTPS")
         source = next(item for item in sources if item["id"] == sid)
         if track.get("offlineCachingAllowed") is True:
