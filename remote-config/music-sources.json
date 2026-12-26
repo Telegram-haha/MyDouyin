@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "configVersion": 1,
+  "generatedAt": "2026-12-27T00:00:00Z",
+  "policy": {
+    "zeroCostOnly": true,
+    "freeAccessRequired": true,
+    "membershipAllowed": false,
+    "paidApiAllowed": false,
+    "paidHostingAllowed": false,
+    "inAppPlaybackAuthorizationRequired": true,
+    "offlineCachingRequiresExplicitPermission": true,
+    "dailyHealthCheck": true,
+    "healthCheckIntervalHours": 24,
+    "fallbackWhenNoFreeSource": "hide_track"
+  },
+  "sourcePriority": ["domestic_direct", "global_free_authorized"],
+  "sources": []
+}
