@@ -68,6 +68,7 @@ const maxDanmakuLines = 12
 type Settings struct {
 	Theme             string   `json:"theme"` // dark oled
 	ProxyURL          string   `json:"proxyUrl"`
+	ProxyURLInitialized bool `json:"proxyUrlInitialized,omitempty"`
 	TVBoxUseProxy     bool     `json:"tvboxUseProxy"`
 	TVBoxLocalT3      bool     `json:"tvboxLocalT3"`
 	SkipLive          bool     `json:"skipLive"`
@@ -173,8 +174,10 @@ func (f DouyinFilter) rejects(v dy.Video) bool {
 	return v.HasKeyword(f.Keywords) || slices.ContainsFunc(f.BlockedAuthors, func(b dy.BlockedAuthor) bool { return b.Matches(v) })
 }
 
+const defaultTVProxyURL = "socks5://192.168.5.23:1082"
+
 var defaultSettings = Settings{
-	Theme: "dark", AutoNext: true, Danmaku: true, DanmakuDensity: 1, DanmakuSize: 1,
+	Theme: "dark", ProxyURL: defaultTVProxyURL, AutoNext: true, Danmaku: true, DanmakuDensity: 1, DanmakuSize: 1,
 	DanmakuOpacity: 0.85, DanmakuArea: 0.35, Subtitles: true, SubtitleBilingual: true,
 	SubtitleSize: 1, ShortVideoScale: VideoScaleFitCenter, SkipIntroOutro: true, LoudnessNorm: true,
 	DefaultSpeed: 1, DefaultMode: ModeTVBox, TikTokRegion: "US",
@@ -202,6 +205,14 @@ func openSettings(path string) *settingsStore {
 		if json.Unmarshal(b, &legacy) == nil && legacy.HideDouyinPicks {
 			st.s.HiddenDouyinChannels = append(st.s.HiddenDouyinChannels, "picks")
 		}
+	}
+	// Seed this fork’s proxy once, including on upgrades from older installs.
+	// The marker lets the owner deliberately clear the proxy later.
+	if !st.s.ProxyURLInitialized {
+		if strings.TrimSpace(st.s.ProxyURL) == "" {
+			st.s.ProxyURL = defaultSettings.ProxyURL
+		}
+		st.s.ProxyURLInitialized = true
 	}
 	st.s.HiddenDouyinChannels, _ = dyHiddenChannels(st.s.HiddenDouyinChannels)
 	st.s.HiddenDouyinPickTabs, _ = dy.NormalizeHiddenTabs(st.s.HiddenDouyinPickTabs)
