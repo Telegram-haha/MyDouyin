@@ -345,10 +345,14 @@ public class MainActivity extends Activity {
     for(int i=0;i<sideNav.getChildCount();i++){View c=sideNav.getChildAt(i);if(c instanceof ScrollView){LinearLayout l=(LinearLayout)((ScrollView)c).getChildAt(0);for(int j=0;j<l.getChildCount();j++){TextView v=(TextView)l.getChildAt(j);boolean active=v.getText().toString().endsWith(item);v.setBackground(shape(active?Color.rgb(27,91,164):panel2,12));v.setTypeface(Typeface.DEFAULT,active?Typeface.BOLD:Typeface.NORMAL);if(active)selectedNav=v;}}}
   }
   private void showSettings(){
-    String[] options=new String[WALL_NAMES.length];for(int i=0;i<WALL_NAMES.length;i++)options[i]=WALL_NAMES[i]+(i==wallpaperIndex?"  ✓":"");
-    new AlertDialog.Builder(this).setTitle("选择应用壁纸").setItems(options,(d,which)->{
-      wallpaperIndex=which;getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(WALL_KEY,which).apply();
-      rootView.setBackgroundColor(bg());applyHeroWallpaper();showInfo("壁纸已切换","当前壁纸："+WALL_NAMES[which]+"。设置会保存在本机，不需要重新安装。");
+    String[] options={"选择应用壁纸","代理订阅设置"};
+    new AlertDialog.Builder(this).setTitle("设置").setItems(options,(d,which)->{
+      if(which==1){try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}return;}
+      String[] walls=new String[WALL_NAMES.length];for(int i=0;i<WALL_NAMES.length;i++)walls[i]=WALL_NAMES[i]+(i==wallpaperIndex?"  ✓":"");
+      new AlertDialog.Builder(this).setTitle("选择应用壁纸").setItems(walls,(wd,index)->{
+        wallpaperIndex=index;getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(WALL_KEY,index).apply();
+        rootView.setBackgroundColor(bg());applyHeroWallpaper();showInfo("壁纸已切换","当前壁纸："+WALL_NAMES[index]+"。设置会保存在本机，不需要重新安装。");
+      }).setNegativeButton("取消",null).show();
     }).setNegativeButton("取消",null).show();
   }
   private void showInfo(String title,String message){new AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("知道了",(d,w)->d.dismiss()).show();}
