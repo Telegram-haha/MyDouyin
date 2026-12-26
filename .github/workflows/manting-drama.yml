@@ -27,6 +27,13 @@ jobs:
           gradle-version: '8.7'
       - name: Build APK
         run: gradle --no-daemon -p MantingDrama assembleDebug
+      - name: Verify APK package
+        run: |
+          APK='MantingDrama/app/build/outputs/apk/debug/app-debug.apk'
+          test -s "$APK"
+          unzip -t "$APK"
+          unzip -l "$APK" | grep -q 'classes.dex'
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/aapt" dump badging "$APK" | grep -E "package: name='com.manting.drama'|application-label:'曼婷专享港剧'"
       - name: Publish APK
         run: cp MantingDrama/app/build/outputs/apk/debug/app-debug.apk '曼婷专享港剧.apk'
       - uses: actions/upload-artifact@v4
