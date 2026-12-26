@@ -149,7 +149,7 @@ public class MusicActivity extends Activity {
                 TextView offline = label("离线播放", 12, true, foreground);
                 offline.setGravity(Gravity.CENTER); offline.setPadding(dp(10), 0, dp(10), 0);
                 offline.setBackground(shape(Color.rgb(30, 82, 75), 10)); offline.setFocusable(true); offline.setClickable(true);
-                offline.setOnClickListener(v -> { MusicOfflineStore.markPlayed(this, track.optString("id", "")); startTrack(track, offlinePath); });
+                offline.setOnClickListener(v -> startTrack(track, offlinePath));
                 LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-2, dp(40)); op.leftMargin = dp(8); row.addView(offline, op);
             } else if (track.optBoolean("offlineCachingAllowed", false)
                 && MusicConfigStore.sourceForTrack(config, track) != null
@@ -225,6 +225,7 @@ public class MusicActivity extends Activity {
     }
 
     private void startTrack(JSONObject track, String localPath) {
+        MusicOfflineStore.markPlayed(this, track.optString("id", ""));
         Intent intent = new Intent(this, MusicPlaybackService.class);
         intent.setAction(MusicPlaybackService.ACTION_PLAY);
         if (localPath != null) intent.putExtra(MusicPlaybackService.EXTRA_LOCAL_PATH, localPath);
