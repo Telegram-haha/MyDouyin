@@ -86,7 +86,21 @@
     "replayUntil": {
       "type": "string",
       "format": "date-time"
+    },
+    "region": {
+      "enum": [
+        "亚洲",
+        "欧洲",
+        "北美",
+        "南美",
+        "非洲",
+        "大洋洲"
+      ]
+    },
+    "channelGroup": {
+      "type": "string",
+      "description": "频道组，例如 CCTV；用于生成 CCTV1 简称"
     }
   },
   "additionalProperties": true
-}\n
+}
