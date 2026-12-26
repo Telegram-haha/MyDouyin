@@ -313,6 +313,35 @@ public class MainActivity extends Activity {
     renderLibrary();
   }
 
+  private String shortChannelName(JSONObject item){
+    String explicit=item.optString("displayTitle","").trim();
+    if(!explicit.isEmpty())return explicit;
+    int number=item.optInt("channelNumber",0);
+    String code=item.optString("countryCode","").toUpperCase();
+    String group=item.optString("channelGroup","");
+    if(number>0 && "live".equals(item.optString("contentType",""))){
+      if("CN".equals(code) && "CCTV".equalsIgnoreCase(group))return "CCTV"+number;
+      String country=""; 
+      if("CN".equals(code))country="中国";
+      else if("GB".equals(code))country="英国";
+      else if("US".equals(code))country="美国";
+      else if("JP".equals(code))country="日本";
+      else if("KR".equals(code))country="韩国";
+      else if("HK".equals(code))country="香港";
+      else if("SG".equals(code))country="新加坡";
+      else if("FR".equals(code))country="法国";
+      else if("DE".equals(code))country="德国";
+      else if("IT".equals(code))country="意大利";
+      else if("ES".equals(code))country="西班牙";
+      else if("AU".equals(code))country="澳大利亚";
+      else if("CA".equals(code))country="加拿大";
+      else if("BR".equals(code))country="巴西";
+      else if("IN".equals(code))country="印度";
+      if(!country.isEmpty())return country+number;
+    }
+    return item.optString("title","");
+  }
+
   private boolean verifiedPlayable(JSONObject item){
     if(item==null)return false;
     String type=item.optString("sourceType","");
@@ -335,7 +364,7 @@ public class MainActivity extends Activity {
       JSONObject item=catalogItems.optJSONObject(i);
       if(!verifiedPlayable(item))continue;
       String title=item.optString("title","");
-      String display=item.optString("displayTitle",title);
+      String display=shortChannelName(item);
       String category=item.optString("category","");
       String type=item.optString("contentType","");
       if(currentCategory.equals("电视直播") && !"live".equals(type))continue;
@@ -352,11 +381,11 @@ public class MainActivity extends Activity {
     java.util.Collections.sort(rows,(x,y)->{
       int nx=x.optInt("channelNumber",Integer.MAX_VALUE), ny=y.optInt("channelNumber",Integer.MAX_VALUE);
       if(nx!=ny)return Integer.compare(nx,ny);
-      return x.optString("displayTitle",x.optString("title","")).compareToIgnoreCase(y.optString("displayTitle",y.optString("title","")));
+      return shortChannelName(x).compareToIgnoreCase(shortChannelName(y));
     });
     int shown=0;
     for(JSONObject item:rows){
-      String title=item.optString("displayTitle",item.optString("title",""));
+      String title=shortChannelName(item);
       String url=item.optString("playbackUrl","");
       LinearLayout card=new LinearLayout(this);
       card.setOrientation(LinearLayout.HORIZONTAL);card.setGravity(Gravity.CENTER_VERTICAL);
