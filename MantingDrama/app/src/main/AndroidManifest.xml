@@ -5,8 +5,8 @@
     <application
         android:allowBackup="false"
         android:label="曼婷专享港剧"
-        android:icon="@drawable/ic_moon_launcher"
-        android:roundIcon="@drawable/ic_moon_launcher"
+        android:icon="@drawable/moon_launcher"
+        android:roundIcon="@drawable/moon_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity
