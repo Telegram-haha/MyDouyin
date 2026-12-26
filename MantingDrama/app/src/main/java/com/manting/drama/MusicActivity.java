@@ -204,6 +204,10 @@ public class MusicActivity extends Activity {
             String statusText;
             if ("official_app_only".equals(state)) statusText = "官方播放器使用 · 不接入直播放";
             else if ("excluded_direct_stream".equals(state)) statusText = "禁止直接热链 · 不接入";
+            else if ("excluded_music_primary_use".equals(state)) statusText = "禁止音乐主内容播放 · 除非获书面许可";
+            else if ("api_integration_candidate".equals(state)) statusText = "开放API候选 · 逐曲许可待核验";
+            else if ("per_file_review".equals(state)) statusText = "逐文件许可核验 · 暂不可播放";
+            else if ("closed".equals(state)) statusText = "平台已关闭 · 不可用";
             else if ("review_required".equals(state) || "permission_review".equals(state)) statusText = "授权待核验 · 暂不可播放";
             else statusText = "待审核";
             LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
