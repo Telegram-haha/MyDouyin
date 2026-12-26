@@ -2,10 +2,14 @@ package com.manting.drama;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -13,322 +17,222 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.*;
 import android.text.TextWatcher;
 import android.text.Editable;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 public class MainActivity extends Activity {
-  private LinearLayout sideNav, page, categoryRow;
+  private static final String CATALOG_URL = "https://raw.githubusercontent.com/Telegram-haha/MyDouyin/manting-hk-drama/MantingDrama/catalog/catalog.json";
+  private static final String PREFS = "manting_settings";
+  private static final String CACHE_KEY = "catalog_json";
+  private static final String WALL_KEY = "wallpaper";
+  private static final String[] WALL_NAMES = {"月夜蓝","星云紫","海湾月光","午夜森林","极光深蓝"};
+  private static final int[][] WALL_COLORS = {
+    {Color.rgb(5,13,29), Color.rgb(17,43,83), Color.rgb(30,42,77)},
+    {Color.rgb(18,10,38), Color.rgb(61,35,104), Color.rgb(35,28,78)},
+    {Color.rgb(4,24,42), Color.rgb(13,68,91), Color.rgb(22,49,79)},
+    {Color.rgb(7,25,25), Color.rgb(20,67,61), Color.rgb(25,48,61)},
+    {Color.rgb(5,18,43), Color.rgb(20,58,105), Color.rgb(39,45,100)}
+  };
+  private LinearLayout sideNav, page, categoryRow, libraryList, rootView, heroView;
   private EditText search;
-  private TextView statusTitle, statusBody, selectedNav;
+  private TextView statusTitle, statusBody, selectedNav, syncLabel;
   private String currentCategory = "首页";
-  private final String[] navItems = {"首页","港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片","收藏","观看记录","设置"};
-  private final String[] categories = {"港剧","日剧","韩剧","泰剧","国产剧","电影","动漫","综艺","短剧"};
-  private final int bg = Color.rgb(5, 13, 29);
+  private JSONArray catalogItems = new JSONArray();
+  private JSONArray catalogCategories = new JSONArray();
+  private final String[] defaultNav = {"首页","港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片","收藏","观看记录","设置"};
+  private final String[] defaultCategories = {"港剧","日剧","韩剧","泰剧","国产剧","电影","动漫","综艺","短剧"};
+  private int wallpaperIndex = 0;
   private final int panel = Color.rgb(13, 27, 50);
   private final int panel2 = Color.rgb(18, 37, 66);
   private final int fg = Color.rgb(244, 247, 255);
   private final int muted = Color.rgb(155, 174, 201);
   private final int accent = Color.rgb(48, 133, 242);
+  private final Handler main = new Handler(Looper.getMainLooper());
 
   private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
-
+  private int bg() { return WALL_COLORS[wallpaperIndex][0]; }
   private GradientDrawable shape(int color, int radius) {
-    GradientDrawable d = new GradientDrawable();
-    d.setColor(color);
-    d.setCornerRadius(dp(radius));
-    return d;
+    GradientDrawable d = new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius)); return d;
   }
-
   private TextView label(String value, int size, boolean bold, int color) {
-    TextView t = new TextView(this);
-    t.setText(value);
-    t.setTextSize(size);
-    t.setTextColor(color);
-    t.setGravity(Gravity.CENTER_VERTICAL);
-    if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-    return t;
+    TextView t = new TextView(this); t.setText(value); t.setTextSize(size); t.setTextColor(color);
+    t.setGravity(Gravity.CENTER_VERTICAL); if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD); return t;
   }
-
   private void focusStyle(View v, boolean selected) {
-    v.setBackground(shape(selected ? Color.rgb(27, 91, 164) : panel2, 12));
+    v.setBackground(shape(selected ? Color.rgb(27,91,164) : panel2, 12));
     v.setOnFocusChangeListener((view, focused) -> {
-      view.setBackground(shape(focused ? Color.rgb(42, 115, 202) : (selected ? Color.rgb(27, 91, 164) : panel2), 12));
-      view.setScaleX(focused ? 1.035f : 1f);
-      view.setScaleY(focused ? 1.035f : 1f);
+      view.setBackground(shape(focused ? Color.rgb(42,115,202) : (selected ? Color.rgb(27,91,164) : panel2), 12));
+      view.setScaleX(focused ? 1.035f : 1f); view.setScaleY(focused ? 1.035f : 1f);
     });
   }
 
   @Override public void onCreate(Bundle state) {
     super.onCreate(state);
-    getWindow().getDecorView().setSystemUiVisibility(
-      View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
-      View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+    wallpaperIndex = getSharedPreferences(PREFS, MODE_PRIVATE).getInt(WALL_KEY, 0);
+    if (wallpaperIndex < 0 || wallpaperIndex >= WALL_COLORS.length) wallpaperIndex = 0;
+    String cached = getSharedPreferences(PREFS, MODE_PRIVATE).getString(CACHE_KEY, "");
+    if (!cached.isEmpty()) parseCatalog(cached, false);
+    getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     buildShell();
+    refreshCatalog(false);
   }
 
   private void buildShell() {
-    LinearLayout root = new LinearLayout(this);
-    root.setOrientation(LinearLayout.HORIZONTAL);
-    root.setBackgroundColor(bg);
-    root.setPadding(dp(18), dp(14), dp(18), dp(14));
-
-    sideNav = new LinearLayout(this);
-    sideNav.setOrientation(LinearLayout.VERTICAL);
-    sideNav.setPadding(dp(8), dp(8), dp(8), dp(8));
-    sideNav.setBackground(shape(panel, 18));
-    root.addView(sideNav, new LinearLayout.LayoutParams(dp(178), -1));
-
-    LinearLayout brand = new LinearLayout(this);
-    brand.setOrientation(LinearLayout.VERTICAL);
-    brand.setGravity(Gravity.CENTER);
-    brand.setPadding(dp(8), dp(8), dp(8), dp(18));
-    ImageView moon = new ImageView(this);
-    moon.setImageResource(R.drawable.moon_launcher);
-    moon.setScaleType(ImageView.ScaleType.CENTER_CROP);
-    moon.setBackground(shape(panel2, 18));
-    moon.setClipToOutline(true);
-    LinearLayout.LayoutParams moonLp = new LinearLayout.LayoutParams(dp(62), dp(62));
-    moonLp.bottomMargin = dp(8);
-    brand.addView(moon, moonLp);
-    TextView brandName = label("曼婷专享港剧", 18, true, fg);
-    brandName.setGravity(Gravity.CENTER);
-    brand.addView(brandName);
-    TextView brandSub = label("亚洲影视 · 月光相伴", 10, false, muted);
-    brandSub.setGravity(Gravity.CENTER);
-    brand.addView(brandSub);
+    rootView = new LinearLayout(this); rootView.setOrientation(LinearLayout.HORIZONTAL);
+    rootView.setBackgroundColor(bg()); rootView.setPadding(dp(18),dp(14),dp(18),dp(14));
+    sideNav = new LinearLayout(this); sideNav.setOrientation(LinearLayout.VERTICAL);
+    sideNav.setPadding(dp(8),dp(8),dp(8),dp(8)); sideNav.setBackground(shape(panel,18));
+    rootView.addView(sideNav,new LinearLayout.LayoutParams(dp(178),-1));
+    LinearLayout brand = new LinearLayout(this); brand.setOrientation(LinearLayout.VERTICAL); brand.setGravity(Gravity.CENTER);
+    brand.setPadding(dp(8),dp(8),dp(8),dp(18));
+    ImageView moon = new ImageView(this); moon.setImageResource(R.drawable.moon_launcher); moon.setScaleType(ImageView.ScaleType.CENTER_CROP);
+    moon.setBackground(shape(panel2,18)); moon.setClipToOutline(true);
+    LinearLayout.LayoutParams moonLp = new LinearLayout.LayoutParams(dp(62),dp(62)); moonLp.bottomMargin=dp(8); brand.addView(moon,moonLp);
+    TextView brandName=label("曼婷专享港剧",18,true,fg); brandName.setGravity(Gravity.CENTER); brand.addView(brandName);
+    TextView brandSub=label("亚洲影视 · 月光相伴",10,false,muted); brandSub.setGravity(Gravity.CENTER); brand.addView(brandSub);
     sideNav.addView(brand);
-
-    ScrollView navScroll = new ScrollView(this);
-    LinearLayout navList = new LinearLayout(this);
-    navList.setOrientation(LinearLayout.VERTICAL);
-    navScroll.addView(navList);
-    sideNav.addView(navScroll, new LinearLayout.LayoutParams(-1, 0, 1));
-    for (String item : navItems) {
-      TextView button = label(navGlyph(item) + "   " + item, 15, item.equals(currentCategory), fg);
-      button.setPadding(dp(14), 0, dp(8), 0);
-      button.setFocusable(true);
-      button.setClickable(true);
-      focusStyle(button, item.equals(currentCategory));
-      button.setOnClickListener(v -> selectNav(item));
-      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(44));
-      lp.bottomMargin = dp(5);
-      navList.addView(button, lp);
-      if (item.equals(currentCategory)) selectedNav = button;
+    ScrollView navScroll=new ScrollView(this); LinearLayout navList=new LinearLayout(this); navList.setOrientation(LinearLayout.VERTICAL); navScroll.addView(navList);
+    sideNav.addView(navScroll,new LinearLayout.LayoutParams(-1,0,1));
+    for(String item:defaultNav){
+      TextView b=label(navGlyph(item)+"   "+item,15,item.equals(currentCategory),fg); b.setPadding(dp(14),0,dp(8),0);
+      b.setFocusable(true); b.setClickable(true); focusStyle(b,item.equals(currentCategory)); b.setOnClickListener(v->selectNav(item));
+      LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(44)); lp.bottomMargin=dp(5); navList.addView(b,lp);
+      if(item.equals(currentCategory)) selectedNav=b;
     }
-
-    page = new LinearLayout(this);
-    page.setOrientation(LinearLayout.VERTICAL);
-    page.setPadding(dp(20), dp(4), dp(4), dp(4));
-    root.addView(page, new LinearLayout.LayoutParams(0, -1, 1));
-
+    page=new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL); page.setPadding(dp(20),dp(4),dp(4),dp(4));
+    rootView.addView(page,new LinearLayout.LayoutParams(0,-1,1));
     buildTopBar();
-    ScrollView scroll = new ScrollView(this);
-    scroll.setFillViewport(false);
-    LinearLayout body = new LinearLayout(this);
-    body.setOrientation(LinearLayout.VERTICAL);
-    body.setPadding(0, dp(10), 0, dp(18));
-    scroll.addView(body);
-    page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+    ScrollView scroll=new ScrollView(this); LinearLayout body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(0,dp(10),0,dp(18)); scroll.addView(body);
+    page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+    buildHero(body); buildCategorySection(body); buildLibrarySection(body);
+    setContentView(rootView); if(selectedNav!=null) selectedNav.requestFocus();
+  }
+  private String navGlyph(String s){ if(s.equals("首页"))return "⌂"; if(s.equals("收藏"))return "☆"; if(s.equals("观看记录"))return "◷"; if(s.equals("设置"))return "⚙"; if(s.equals("电影"))return "▶"; if(s.equals("动漫"))return "✦"; return "▣"; }
 
-    buildHero(body);
-    buildCategorySection(body);
-    buildLibrarySection(body);
-
-    setContentView(root);
-    if (selectedNav != null) selectedNav.requestFocus();
+  private void buildTopBar(){
+    LinearLayout top=new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL);
+    TextView title=label("发现好剧",23,true,fg); top.addView(title,new LinearLayout.LayoutParams(0,dp(52),1));
+    search=new EditText(this); search.setSingleLine(true); search.setTextSize(14); search.setTextColor(fg); search.setHintTextColor(muted);
+    search.setHint("搜索剧名、演员或关键词"); search.setImeOptions(EditorInfo.IME_ACTION_SEARCH); search.setPadding(dp(14),0,dp(14),0); search.setBackground(shape(panel2,22));
+    top.addView(search,new LinearLayout.LayoutParams(dp(250),dp(42)));
+    syncLabel=label("  ↻  更新片库  ",14,true,fg); syncLabel.setGravity(Gravity.CENTER); syncLabel.setFocusable(true); syncLabel.setClickable(true);
+    focusStyle(syncLabel,false); syncLabel.setOnClickListener(v->refreshCatalog(true));
+    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(42)); lp.leftMargin=dp(10); top.addView(syncLabel,lp); page.addView(top);
+    search.addTextChangedListener(new TextWatcher(){ public void beforeTextChanged(CharSequence s,int st,int c,int a){} public void onTextChanged(CharSequence s,int st,int before,int count){renderLibrary();} public void afterTextChanged(Editable e){} });
   }
 
-  private String navGlyph(String item) {
-    if (item.equals("首页")) return "⌂";
-    if (item.equals("收藏")) return "☆";
-    if (item.equals("观看记录")) return "◷";
-    if (item.equals("设置")) return "⚙";
-    if (item.equals("电影")) return "▶";
-    if (item.equals("动漫")) return "✦";
-    return "▣";
+  private void buildHero(LinearLayout body){
+    heroView=new LinearLayout(this); heroView.setOrientation(LinearLayout.HORIZONTAL); heroView.setGravity(Gravity.CENTER_VERTICAL);
+    heroView.setPadding(dp(28),dp(18),dp(28),dp(18)); applyHeroWallpaper();
+    LinearLayout copy=new LinearLayout(this); copy.setOrientation(LinearLayout.VERTICAL);
+    copy.addView(label("MOONLIGHT  ·  ASIAN CINEMA",11,true,Color.rgb(169,199,241)));
+    TextView heading=label("好故事，\n在月光下相遇",27,true,fg); heading.setPadding(0,dp(8),0,dp(6)); copy.addView(heading);
+    copy.addView(label("港剧 · 日剧 · 韩剧 · 泰剧 · 电影 · 短剧",13,false,muted));
+    TextView badge=label("  云端片库 · 内容持续更新  ",12,true,Color.WHITE); badge.setGravity(Gravity.CENTER); badge.setBackground(shape(accent,16));
+    LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,dp(30)); bp.topMargin=dp(12); copy.addView(badge,bp);
+    heroView.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+    TextView moon=label("🌕",78,true,Color.WHITE); moon.setGravity(Gravity.CENTER); heroView.addView(moon,new LinearLayout.LayoutParams(dp(160),dp(150)));
+    LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(190)); hp.bottomMargin=dp(18); body.addView(heroView,hp);
+  }
+  private void applyHeroWallpaper(){
+    GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{WALL_COLORS[wallpaperIndex][1],WALL_COLORS[wallpaperIndex][2],WALL_COLORS[wallpaperIndex][0]});
+    g.setCornerRadius(dp(18)); if(heroView!=null)heroView.setBackground(g);
+  }
+  private void buildCategorySection(LinearLayout body){
+    TextView h=label("分类浏览",19,true,fg); LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(34)); hp.bottomMargin=dp(8); body.addView(h,hp);
+    HorizontalScrollView hs=new HorizontalScrollView(this); hs.setHorizontalScrollBarEnabled(false); categoryRow=new LinearLayout(this); categoryRow.setOrientation(LinearLayout.HORIZONTAL); hs.addView(categoryRow);
+    rebuildCategories(); LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(80)); rp.bottomMargin=dp(20); body.addView(hs,rp);
+  }
+  private void rebuildCategories(){
+    if(categoryRow==null)return; categoryRow.removeAllViews();
+    JSONArray cats= catalogCategories.length()>0?catalogCategories:null;
+    if(cats!=null){ for(int i=0;i<cats.length();i++) addCategory(cats.optString(i)); }
+    else for(String s:defaultCategories)addCategory(s);
+  }
+  private void addCategory(String item){
+    if(item==null||item.trim().isEmpty())return;
+    TextView t=label(categoryGlyph(item)+"\n"+item,15,true,fg); t.setGravity(Gravity.CENTER); t.setFocusable(true); t.setClickable(true);
+    t.setBackground(shape(categoryColor(item),13)); t.setOnFocusChangeListener((v,f)->{v.setBackground(shape(f?Color.rgb(49,113,191):categoryColor(item),13));v.setScaleX(f?1.04f:1f);v.setScaleY(f?1.04f:1f);});
+    t.setOnClickListener(v->selectNav(item)); LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(112),dp(76));lp.rightMargin=dp(10);categoryRow.addView(t,lp);
+  }
+  private String categoryGlyph(String s){if(s.contains("港"))return "港";if(s.contains("日"))return "桜";if(s.contains("韩"))return "한";if(s.contains("泰"))return "ไทย";if(s.contains("国"))return "中";if(s.equals("电影"))return "◉";if(s.equals("动漫"))return "✦";if(s.equals("综艺"))return "★";return "短";}
+  private int categoryColor(String s){if(s.contains("港"))return Color.rgb(29,91,157);if(s.contains("日"))return Color.rgb(104,66,151);if(s.contains("韩"))return Color.rgb(151,53,91);if(s.contains("泰"))return Color.rgb(39,118,91);if(s.contains("国"))return Color.rgb(154,91,39);if(s.equals("电影"))return Color.rgb(37,86,141);if(s.equals("动漫"))return Color.rgb(55,79,155);return Color.rgb(36,115,122);}
+
+  private void buildLibrarySection(LinearLayout body){
+    LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+    TextView h=label("为你精选",19,true,fg);row.addView(h,new LinearLayout.LayoutParams(0,dp(36),1));
+    row.addView(label("仅展示核验通过的免费授权资源",12,false,muted));body.addView(row);
+    libraryList=new LinearLayout(this);libraryList.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(10);body.addView(libraryList,lp);
+    renderLibrary();
   }
 
-  private void buildTopBar() {
-    LinearLayout top = new LinearLayout(this);
-    top.setGravity(Gravity.CENTER_VERTICAL);
-    TextView pageTitle = label("发现好剧", 23, true, fg);
-    top.addView(pageTitle, new LinearLayout.LayoutParams(0, dp(52), 1));
-    search = new EditText(this);
-    search.setSingleLine(true);
-    search.setTextSize(14);
-    search.setTextColor(fg);
-    search.setHintTextColor(muted);
-    search.setHint("搜索剧名、演员或关键词");
-    search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-    search.setPadding(dp(14), 0, dp(14), 0);
-    search.setBackground(shape(panel2, 22));
-    top.addView(search, new LinearLayout.LayoutParams(dp(270), dp(42)));
-    TextView sync = label("  ↻  更新片库  ", 14, true, fg);
-    sync.setGravity(Gravity.CENTER);
-    sync.setFocusable(true);
-    sync.setClickable(true);
-    focusStyle(sync, false);
-    sync.setOnClickListener(v -> showInfo("片库更新", "在线片库服务正在搭建。接入经过授权且实际可播放的目录后，这里就可以检查更新；更新目录不需要重新安装 APK。"));
-    LinearLayout.LayoutParams syncLp = new LinearLayout.LayoutParams(-2, dp(42));
-    syncLp.leftMargin = dp(12);
-    top.addView(sync, syncLp);
-    page.addView(top);
-  }
-
-  private void buildHero(LinearLayout body) {
-    LinearLayout hero = new LinearLayout(this);
-    hero.setOrientation(LinearLayout.HORIZONTAL);
-    hero.setGravity(Gravity.CENTER_VERTICAL);
-    hero.setPadding(dp(28), dp(18), dp(28), dp(18));
-    GradientDrawable gradient = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-      new int[]{Color.rgb(17, 43, 83), Color.rgb(18, 37, 70), Color.rgb(30, 42, 77)});
-    gradient.setCornerRadius(dp(18));
-    hero.setBackground(gradient);
-
-    LinearLayout copy = new LinearLayout(this);
-    copy.setOrientation(LinearLayout.VERTICAL);
-    TextView eyebrow = label("MOONLIGHT  ·  ASIAN CINEMA", 11, true, Color.rgb(169, 199, 241));
-    copy.addView(eyebrow);
-    TextView heading = label("好故事，\n在月光下相遇", 27, true, fg);
-    heading.setPadding(0, dp(8), 0, dp(6));
-    copy.addView(heading);
-    TextView desc = label("港剧 · 日剧 · 韩剧 · 泰剧 · 电影 · 短剧", 13, false, muted);
-    copy.addView(desc);
-    TextView badge = label("  片库持续扩充中  ", 12, true, Color.WHITE);
-    badge.setGravity(Gravity.CENTER);
-    badge.setBackground(shape(accent, 16));
-    LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(-2, dp(30));
-    badgeLp.topMargin = dp(12);
-    copy.addView(badge, badgeLp);
-    hero.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
-
-    TextView moon = label("🌕", 78, true, Color.WHITE);
-    moon.setGravity(Gravity.CENTER);
-    hero.addView(moon, new LinearLayout.LayoutParams(dp(160), dp(150)));
-    LinearLayout.LayoutParams heroLp = new LinearLayout.LayoutParams(-1, dp(190));
-    heroLp.bottomMargin = dp(18);
-    body.addView(hero, heroLp);
-  }
-
-  private void buildCategorySection(LinearLayout body) {
-    TextView heading = label("分类浏览", 19, true, fg);
-    LinearLayout.LayoutParams h = new LinearLayout.LayoutParams(-1, dp(34));
-    h.bottomMargin = dp(8);
-    body.addView(heading, h);
-    HorizontalScrollView horizontal = new HorizontalScrollView(this);
-    horizontal.setHorizontalScrollBarEnabled(false);
-    categoryRow = new LinearLayout(this);
-    categoryRow.setOrientation(LinearLayout.HORIZONTAL);
-    horizontal.addView(categoryRow);
-    for (String item : categories) {
-      TextView tile = label(categoryGlyph(item) + "\n" + item, 15, true, fg);
-      tile.setGravity(Gravity.CENTER);
-      tile.setFocusable(true);
-      tile.setClickable(true);
-      tile.setBackground(shape(categoryColor(item), 13));
-      tile.setOnFocusChangeListener((v, focused) -> {
-        v.setBackground(shape(focused ? Color.rgb(49, 113, 191) : categoryColor(item), 13));
-        v.setScaleX(focused ? 1.04f : 1f);
-        v.setScaleY(focused ? 1.04f : 1f);
-      });
-      tile.setOnClickListener(v -> selectNav(item));
-      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(112), dp(76));
-      lp.rightMargin = dp(10);
-      categoryRow.addView(tile, lp);
+  private void renderLibrary(){
+    if(libraryList==null)return; libraryList.removeAllViews();
+    String query=search==null?"":search.getText().toString().trim().toLowerCase();
+    int shown=0;
+    for(int i=0;i<catalogItems.length();i++){
+      JSONObject item=catalogItems.optJSONObject(i); if(item==null)continue;
+      if(!item.optBoolean("freeVerified",false)||!item.optBoolean("licenseVerified",false)||!item.optBoolean("playableVerified",false))continue;
+      String url=item.optString("url",""); if(!url.startsWith("https://"))continue;
+      String title=item.optString("title","");String category=item.optString("category","");
+      if(!currentCategory.equals("首页")&&!currentCategory.equals("收藏")&&!currentCategory.equals("观看记录")&&!currentCategory.equals("设置")&&!category.equals(currentCategory))continue;
+      String hay=(title+" "+category+" "+item.optString("description","")).toLowerCase();if(!query.isEmpty()&&!hay.contains(query))continue;
+      LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(16),dp(12),dp(16),dp(12));card.setBackground(shape(panel,14));card.setFocusable(true);card.setClickable(true);
+      TextView name=label(title,17,true,fg);card.addView(name);TextView desc=label(category+"  ·  "+item.optString("description","官方播放入口"),12,false,muted);card.addView(desc);
+      card.setOnFocusChangeListener((v,f)->v.setBackground(shape(f?Color.rgb(35,67,108):panel,14)));
+      card.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){showInfo("无法打开","这个官方播放入口暂时无法打开。");}});
+      LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(8);libraryList.addView(card,cp);shown++;
     }
-    LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, dp(80));
-    rowLp.bottomMargin = dp(20);
-    body.addView(horizontal, rowLp);
-  }
-
-  private String categoryGlyph(String item) {
-    if (item.equals("港剧")) return "港";
-    if (item.equals("日剧")) return "桜";
-    if (item.equals("韩剧")) return "한";
-    if (item.equals("泰剧")) return "ไทย";
-    if (item.equals("国产剧")) return "中";
-    if (item.equals("电影")) return "◉";
-    if (item.equals("动漫")) return "✦";
-    if (item.equals("综艺")) return "★";
-    return "短";
-  }
-
-  private int categoryColor(String item) {
-    if (item.equals("港剧")) return Color.rgb(29, 91, 157);
-    if (item.equals("日剧")) return Color.rgb(104, 66, 151);
-    if (item.equals("韩剧")) return Color.rgb(151, 53, 91);
-    if (item.equals("泰剧")) return Color.rgb(39, 118, 91);
-    if (item.equals("国产剧")) return Color.rgb(154, 91, 39);
-    if (item.equals("电影")) return Color.rgb(37, 86, 141);
-    if (item.equals("动漫")) return Color.rgb(55, 79, 155);
-    return Color.rgb(36, 115, 122);
-  }
-
-  private void buildLibrarySection(LinearLayout body) {
-    LinearLayout headingRow = new LinearLayout(this);
-    headingRow.setGravity(Gravity.CENTER_VERTICAL);
-    TextView heading = label("为你精选", 19, true, fg);
-    headingRow.addView(heading, new LinearLayout.LayoutParams(0, dp(36), 1));
-    TextView count = label("只展示已验证可播放内容", 12, false, muted);
-    headingRow.addView(count);
-    body.addView(headingRow);
-
-    LinearLayout empty = new LinearLayout(this);
-    empty.setOrientation(LinearLayout.VERTICAL);
-    empty.setGravity(Gravity.CENTER);
-    empty.setPadding(dp(18), dp(22), dp(18), dp(22));
-    empty.setBackground(shape(panel, 16));
-    TextView icon = label("☾", 34, true, Color.rgb(255, 224, 165));
-    icon.setGravity(Gravity.CENTER);
-    empty.addView(icon, new LinearLayout.LayoutParams(-1, dp(48)));
-    statusTitle = label("正在搭建在线片库", 18, true, fg);
-    statusTitle.setGravity(Gravity.CENTER);
-    empty.addView(statusTitle);
-    statusBody = label("当前还没有通过实际播放验证的免费授权资源。\n片库接通后，新内容会在线增加，不必重新安装这个盒子。", 13, false, muted);
-    statusBody.setGravity(Gravity.CENTER);
-    statusBody.setPadding(0, dp(8), 0, 0);
-    empty.addView(statusBody);
-    LinearLayout.LayoutParams emptyLp = new LinearLayout.LayoutParams(-1, dp(170));
-    emptyLp.topMargin = dp(10);
-    body.addView(empty, emptyLp);
-  }
-
-  private void selectNav(String item) {
-    currentCategory = item;
-    if (item.equals("设置")) {
-      showInfo("设置", "当前版本先完成 TVBox 风格的固定外壳。在线片库地址、线路检测、播放器和自动更新将在后续阶段接入。");
-      return;
-    }
-    if (item.equals("收藏") || item.equals("观看记录")) {
-      showInfo(item, "这里会显示你的" + item + "。当前版本尚未接入真实片库和播放记录。");
-      return;
-    }
-    statusTitle.setText(item.equals("首页") ? "正在搭建在线片库" : item + "片库正在准备中");
-    statusBody.setText("当前分类暂时没有通过实际播放验证的免费授权资源。\n不会用失效链接、会员内容或虚假影视条目填充片库。");
-    for (int i = 0; i < sideNav.getChildCount(); i++) {
-      View child = sideNav.getChildAt(i);
-      if (child instanceof ScrollView) {
-        LinearLayout list = (LinearLayout)((ScrollView)child).getChildAt(0);
-        for (int j = 0; j < list.getChildCount(); j++) {
-          TextView v = (TextView)list.getChildAt(j);
-          boolean active = v.getText().toString().endsWith(item);
-          v.setBackground(shape(active ? Color.rgb(27, 91, 164) : panel2, 12));
-          v.setTypeface(Typeface.DEFAULT, active ? Typeface.BOLD : Typeface.NORMAL);
-        }
-      }
+    if(shown==0){
+      LinearLayout empty=new LinearLayout(this);empty.setOrientation(LinearLayout.VERTICAL);empty.setGravity(Gravity.CENTER);empty.setPadding(dp(18),dp(22),dp(18),dp(22));empty.setBackground(shape(panel,16));
+      TextView icon=label("☾",34,true,Color.rgb(255,224,165));icon.setGravity(Gravity.CENTER);empty.addView(icon,new LinearLayout.LayoutParams(-1,dp(48)));
+      statusTitle=label(query.isEmpty()?"云端片库已连接，正在等待核验内容":"没有找到匹配内容",18,true,fg);statusTitle.setGravity(Gravity.CENTER);empty.addView(statusTitle);
+      statusBody=label(query.isEmpty()?"不会用未经授权或无法播放的链接充数。片库内容可通过云端增加，无需重新安装应用。":"试试其他剧名或关键词。",13,false,muted);statusBody.setGravity(Gravity.CENTER);statusBody.setPadding(0,dp(8),0,0);empty.addView(statusBody);
+      libraryList.addView(empty,new LinearLayout.LayoutParams(-1,dp(170)));
     }
   }
 
-  private void showInfo(String title, String message) {
-    new AlertDialog.Builder(this).setTitle(title).setMessage(message)
-      .setPositiveButton("知道了", (dialog, which) -> dialog.dismiss()).show();
+  private void selectNav(String item){
+    currentCategory=item;
+    if(item.equals("设置")){showSettings();return;}
+    if(item.equals("收藏")||item.equals("观看记录")){showInfo(item,"此版本先保留固定入口；收藏和观看记录功能将在后续功能完善时接入。");return;}
+    renderLibrary();
+    if(selectedNav!=null)selectedNav.setTypeface(Typeface.DEFAULT,Typeface.NORMAL);
+    for(int i=0;i<sideNav.getChildCount();i++){View c=sideNav.getChildAt(i);if(c instanceof ScrollView){LinearLayout l=(LinearLayout)((ScrollView)c).getChildAt(0);for(int j=0;j<l.getChildCount();j++){TextView v=(TextView)l.getChildAt(j);boolean active=v.getText().toString().endsWith(item);v.setBackground(shape(active?Color.rgb(27,91,164):panel2,12));v.setTypeface(Typeface.DEFAULT,active?Typeface.BOLD:Typeface.NORMAL);if(active)selectedNav=v;}}}
   }
+  private void showSettings(){
+    String[] options=new String[WALL_NAMES.length];for(int i=0;i<WALL_NAMES.length;i++)options[i]=WALL_NAMES[i]+(i==wallpaperIndex?"  ✓":"");
+    new AlertDialog.Builder(this).setTitle("选择应用壁纸").setItems(options,(d,which)->{
+      wallpaperIndex=which;getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(WALL_KEY,which).apply();
+      rootView.setBackgroundColor(bg());applyHeroWallpaper();showInfo("壁纸已切换","当前壁纸："+WALL_NAMES[which]+"。设置会保存在本机，不需要重新安装。");
+    }).setNegativeButton("取消",null).show();
+  }
+  private void showInfo(String title,String message){new AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("知道了",(d,w)->d.dismiss()).show();}
 
-  @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
-    if (keyCode == KeyEvent.KEYCODE_BACK) {
-      if (!"首页".equals(currentCategory)) {
-        selectNav("首页");
-        return true;
-      }
-    }
-    return super.onKeyDown(keyCode, event);
+  private void refreshCatalog(boolean manual){
+    if(syncLabel!=null)syncLabel.setText("  …  正在更新  ");
+    Thread worker=new Thread(()->{
+      HttpURLConnection c=null;
+      try{
+        c=(HttpURLConnection)new URL(CATALOG_URL).openConnection();c.setRequestMethod("GET");c.setConnectTimeout(9000);c.setReadTimeout(9000);
+        c.setRequestProperty("Cache-Control","no-cache");int code=c.getResponseCode();if(code<200||code>=300)throw new Exception("HTTP "+code);
+        BufferedReader reader=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));StringBuilder b=new StringBuilder();String line;
+        while((line=reader.readLine())!=null)b.append(line);reader.close();String json=b.toString();
+        JSONObject test=new JSONObject(json);getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString(CACHE_KEY,json).apply();
+        main.post(()->{parseCatalog(json,true);if(syncLabel!=null)syncLabel.setText("  ✓  已更新  ");if(manual)showInfo("片库更新完成","已获取云端目录。新增经过核验的内容后，会在这里自动显示，无需重新安装。");});
+      }catch(Exception e){main.post(()->{if(syncLabel!=null)syncLabel.setText("  ↻  更新片库  ");if(manual)showInfo("暂时无法连接","云端目录暂时无法访问。应用会继续使用上次缓存的目录；请稍后再试。");});}
+      finally{if(c!=null)c.disconnect();}
+    });worker.setDaemon(true);worker.start();
   }
+  private void parseCatalog(String raw,boolean refreshUi){
+    try{JSONObject root=new JSONObject(raw);JSONArray items=root.optJSONArray("items");JSONArray cats=root.optJSONArray("categories");
+      catalogItems=items==null?new JSONArray():items;catalogCategories=cats==null?new JSONArray():cats;
+      if(refreshUi){rebuildCategories();renderLibrary();}
+    }catch(Exception ignored){}
+  }
+  @Override public boolean onKeyDown(int keyCode,KeyEvent event){if(keyCode==KeyEvent.KEYCODE_BACK){if(!"首页".equals(currentCategory)){selectNav("首页");return true;}}return super.onKeyDown(keyCode,event);}
 }
