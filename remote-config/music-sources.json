@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "configVersion": 2,
+  "configVersion": 3,
   "generatedAt": "2026-12-27T00:00:00Z",
   "policy": {
     "zeroCostOnly": true,
@@ -35,7 +35,7 @@
       "offlineCachingAllowed": false,
       "homepage": "https://y.qq.com/",
       "evidenceUrl": "https://play.google.com/store/apps/details?id=com.tencent.qqmusic",
-      "note": "部分内容可免费试听/播放，但存在会员曲目及地区版权限制；未找到允许本应用调用曲库或直连音频的授权。仅列为官方播放器入口，不接入直播放。"
+      "note": "部分曲目免费、部分需要会员，且在线播放受地区版权限制；未找到允许本应用调用曲库或直连音频的授权。仅列为官方播放器入口，不接入直播放。"
     },
     {
       "id": "global-jamendo",
@@ -51,7 +51,7 @@
       "offlineCachingAllowed": false,
       "homepage": "https://www.jamendo.com/",
       "evidenceUrl": "https://devportal.jamendo.com/api_terms_of_use",
-      "note": "API内容采用逐曲Creative Commons许可，API免费使用限非商业；条款禁止专门提供离线访问，需先逐曲核对许可及应用场景，未获确认前不直播放、不离线保存。"
+      "note": "API内容逐曲采用Creative Commons许可，API免费使用限非商业；条款禁止专门提供离线访问，需逐曲核对许可及应用场景，未获确认前不直播放、不离线保存。"
     },
     {
       "id": "global-fma",
@@ -66,7 +66,7 @@
       "inAppPlaybackAllowed": false,
       "offlineCachingAllowed": false,
       "homepage": "https://freemusicarchive.org/",
-      "evidenceUrl": "https://freemusicarchive.org/app-developers",
+      "evidenceUrl": "https://freemusicarchive.org/app-developers/",
       "note": "官方明确禁止直接热链播放其服务器上的音乐；即使个别曲目有开放许可，也不能直接作为本应用音频流。"
     },
     {
@@ -75,31 +75,79 @@
       "region": "日本",
       "regionCode": "JP",
       "category": "open_music_candidate",
-      "status": "permission_review",
+      "status": "excluded_music_primary_use",
       "freeStatus": "free_for_creator_use",
       "membershipRequired": false,
-      "licenseStatus": "track_and_platform_terms_review_required",
+      "licenseStatus": "music_primary_use_prohibited_without_permission",
       "inAppPlaybackAllowed": false,
       "offlineCachingAllowed": false,
-      "homepage": "https://www.tracks.co.jp/en/dovasyndrome.html",
-      "evidenceUrl": "https://www.tracks.co.jp/en/dovasyndrome.html",
-      "note": "日本免费BGM平台，创作者可按平台规则免费使用；尚未核实允许第三方通用音乐播放器直接串流及离线缓存，暂不接入。"
+      "homepage": "https://cn.opentracks.com/",
+      "evidenceUrl": "https://cn.opentracks.com/help/articles/license/",
+      "note": "日本免费BGM素材平台，但官方许可禁止以让用户聆听音乐为主要目的的应用/产品，也禁止未经许可将音源作为主要内容；独立音乐播放器不符合常规许可，必须先取得运营方书面许可。"
     },
     {
       "id": "global-dogmazic",
       "name": "Dogmazic",
-      "region": "法国 / 全球开放音乐",
+      "region": "法国",
       "regionCode": "FR",
       "category": "open_music_candidate",
-      "status": "permission_review",
-      "freeStatus": "open_license_catalog",
+      "status": "api_integration_candidate",
+      "freeStatus": "free_open_license_catalog",
       "membershipRequired": false,
       "licenseStatus": "track_level_license_review_required",
       "inAppPlaybackAllowed": false,
       "offlineCachingAllowed": false,
-      "homepage": "https://www.sup.musique-libre.org/?lang=en",
-      "evidenceUrl": "https://www.sup.musique-libre.org/?lang=en",
-      "note": "曲目采用创作者选择的开放许可，许可类型因曲目而异；需逐曲检查许可及平台对第三方客户端串流的规则后才能启用。"
+      "homepage": "https://www.dogmazic.net/?lang=en",
+      "evidenceUrl": "https://website.musique-libre.org/?lang=en",
+      "note": "法国非营利开放音乐档案，官方支持Subsonic/Ampache兼容播放器，部分客户端可无账号收听；每首歌的许可不同，需实现API并逐曲筛选CC BY/CC0等允许条件的曲目后再启用。"
+    },
+    {
+      "id": "cn-heiyao",
+      "name": "黑耀耀的素材小屋",
+      "region": "中国大陆",
+      "regionCode": "CN",
+      "category": "independent_creator_library",
+      "status": "permission_review",
+      "freeStatus": "free_cc_by_4",
+      "membershipRequired": false,
+      "licenseStatus": "cc_by_4_app_allowed_but_music_first_app_needs_confirmation",
+      "inAppPlaybackAllowed": false,
+      "offlineCachingAllowed": false,
+      "homepage": "https://www.heiyaoyao.cn/",
+      "evidenceUrl": "https://www.heiyaoyao.cn/announcements/import-notice/",
+      "note": "创作者公开规则采用CC BY 4.0，允许APP开发用途且免费，但同时限制单独再分发MP3；本项目是独立音乐播放功能，需向作者确认是否允许作为音乐主内容及直接播放/离线缓存后再启用。"
+    },
+    {
+      "id": "global-wikimedia",
+      "name": "Wikimedia Commons 音频",
+      "region": "全球开放媒体库",
+      "regionCode": "GLOBAL",
+      "category": "open_media_archive",
+      "status": "per_file_review",
+      "freeStatus": "freely_licensed_or_public_domain",
+      "membershipRequired": false,
+      "licenseStatus": "per_file_license_and_attribution_required",
+      "inAppPlaybackAllowed": false,
+      "offlineCachingAllowed": false,
+      "homepage": "https://commons.wikimedia.org/wiki/Commons:Audio/en",
+      "evidenceUrl": "https://commons.wikimedia.org/wiki/Commons:First_steps/Reuse",
+      "note": "只收录自由许可或公有领域音频，允许第三方复用但每个文件的许可与署名要求不同；需要逐文件校验作者、许可、来源和音频格式后才能播放。"
+    },
+    {
+      "id": "global-freepd",
+      "name": "FreePD",
+      "region": "美国 / 全球",
+      "regionCode": "US",
+      "category": "public_domain_music_archive",
+      "status": "closed",
+      "freeStatus": "formerly_free_public_domain",
+      "membershipRequired": false,
+      "licenseStatus": "service_closed",
+      "inAppPlaybackAllowed": false,
+      "offlineCachingAllowed": false,
+      "homepage": "https://freepd.com/",
+      "evidenceUrl": "https://freepd.com/",
+      "note": "官网公告服务已于2025年永久关闭，不能作为当前可用音乐源。"
     }
   ]
 }
