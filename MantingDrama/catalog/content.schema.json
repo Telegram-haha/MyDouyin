@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Manting verified content item",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "contentType",
+    "category",
+    "sourceType",
+    "playbackUrl",
+    "freeVerified",
+    "licenseVerified",
+    "regionVerified",
+    "regionAllowed",
+    "playableVerified",
+    "sourceAttribution",
+    "lastVerifiedAt"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "displayTitle": {
+      "type": "string",
+      "description": "简短展示名，例如 CCTV1、英国1"
+    },
+    "contentType": {
+      "enum": [
+        "live",
+        "vod",
+        "replay"
+      ]
+    },
+    "category": {
+      "type": "string"
+    },
+    "countryCode": {
+      "type": "string"
+    },
+    "channelNumber": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sourceType": {
+      "enum": [
+        "direct_stream",
+        "authorized_stream"
+      ]
+    },
+    "playbackUrl": {
+      "type": "string",
+      "format": "uri"
+    },
+    "sourceAttribution": {
+      "type": "string"
+    },
+    "freeVerified": {
+      "type": "boolean"
+    },
+    "licenseVerified": {
+      "type": "boolean"
+    },
+    "regionVerified": {
+      "type": "boolean"
+    },
+    "regionAllowed": {
+      "type": "boolean"
+    },
+    "playableVerified": {
+      "type": "boolean"
+    },
+    "lastVerifiedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "verificationMethod": {
+      "type": "string"
+    },
+    "replayAvailable": {
+      "type": "boolean"
+    },
+    "replayUntil": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": true
+}\n
