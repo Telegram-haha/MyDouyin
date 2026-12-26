@@ -135,7 +135,9 @@ public class MusicActivity extends Activity {
             row.addView(icon, new LinearLayout.LayoutParams(dp(54), dp(54)));
             LinearLayout text = new LinearLayout(this); text.setOrientation(LinearLayout.VERTICAL);
             text.addView(label(title, 16, true, foreground));
-            text.addView(label(artist + "  ·  免费授权播放", 12, false, muted));
+            String region = source == null ? "地区待核验" : source.optString("region", "地区待核验");
+            String license = track.optString("license", "开放许可");
+            text.addView(label(artist + "  ·  " + region + "  ·  " + license, 12, false, muted));
             row.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
             TextView play = label("▶ 播放", 14, true, foreground); play.setGravity(Gravity.CENTER);
             play.setPadding(dp(14), 0, dp(14), 0); play.setBackground(shape(panel2, 10));
