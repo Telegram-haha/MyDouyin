@@ -82,9 +82,10 @@ public final class CatalogCacheStore {
 
     public static boolean isFresh(Context context, long maxAgeMillis) {
         long saved = savedAt(context);
+        File file = cacheFile(context);
         return saved > 0 && System.currentTimeMillis() - saved >= 0
                 && System.currentTimeMillis() - saved < maxAgeMillis
-                && !load(context).isEmpty();
+                && file != null && file.isFile() && file.length() > 0 && file.length() <= MAX_BYTES;
     }
 
     public static void touch(Context context) {
