@@ -42,6 +42,8 @@ jobs:
         run: gradle --no-daemon -p MantingDrama assembleDebug
       - name: Validate remote music catalog policy
         run: python3 scripts/validate_music_catalog.py
+      - name: Validate public catalogue crawler configuration
+        run: python3 scripts/crawl_public_catalog.py --check
       - name: Enforce Manting content quality exclusions
         run: python3 scripts/validate_manting_content.py
       - name: Smoke test on Android 9 low-memory emulator
