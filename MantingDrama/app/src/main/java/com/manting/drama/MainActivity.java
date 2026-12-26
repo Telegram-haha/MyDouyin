@@ -66,6 +66,8 @@ public class MainActivity extends Activity {
   private final Handler main = new Handler(Looper.getMainLooper());
   private Runnable searchUploadTask;
   private volatile boolean catalogRefreshInFlight = false;
+  private static final int LIBRARY_PAGE_SIZE = 40;
+  private int libraryVisibleLimit = LIBRARY_PAGE_SIZE;
 
   private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
   private int bg() { return WALL_COLORS[wallpaperIndex][0]; }
@@ -151,7 +153,7 @@ public class MainActivity extends Activity {
     syncLabel=label("  ↻  更新片库  ",14,true,fg); syncLabel.setGravity(Gravity.CENTER); syncLabel.setFocusable(true); syncLabel.setClickable(true);
     focusStyle(syncLabel,false); syncLabel.setOnClickListener(v->refreshCatalog(true));
     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(42)); lp.leftMargin=dp(10); top.addView(syncLabel,lp); page.addView(top);
-    search.addTextChangedListener(new TextWatcher(){ public void beforeTextChanged(CharSequence s,int st,int c,int a){} public void onTextChanged(CharSequence s,int st,int before,int count){renderLibrary();if(searchUploadTask!=null)main.removeCallbacks(searchUploadTask);final String term=s.toString().trim();if(term.length()>=2){searchUploadTask=()->reportSearch(term);main.postDelayed(searchUploadTask,1200);}} public void afterTextChanged(Editable e){} });
+    search.addTextChangedListener(new TextWatcher(){ public void beforeTextChanged(CharSequence s,int st,int c,int a){} public void onTextChanged(CharSequence s,int st,int before,int count){libraryVisibleLimit=LIBRARY_PAGE_SIZE;renderLibrary();if(searchUploadTask!=null)main.removeCallbacks(searchUploadTask);final String term=s.toString().trim();if(term.length()>=2){searchUploadTask=()->reportSearch(term);main.postDelayed(searchUploadTask,1200);}} public void afterTextChanged(Editable e){} });
   }
 
   private void buildHero(LinearLayout body){
@@ -410,7 +412,7 @@ public class MainActivity extends Activity {
       visibleTitles.add(title);
     }
     int shown=0;
-    for(int rowIndex=0;rowIndex<rows.size();rowIndex++){
+    for(int rowIndex=0;rowIndex<rows.size()&&rowIndex<libraryVisibleLimit;rowIndex++){
       JSONObject item=rows.get(rowIndex);
       String title=visibleTitles.get(rowIndex);
       String url=item.optString("playbackUrl","");
@@ -453,6 +455,14 @@ public class MainActivity extends Activity {
         try{startActivity(play);}catch(Exception e){showInfo("无法播放","此资源暂时无法启动播放器。");}
       });
       LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(5);libraryList.addView(card,cp);shown++;
+    }
+    if(shown>0 && rows.size()>shown){
+      TextView more=label("加载更多（剩余 "+(rows.size()-shown)+" 条）",14,true,Color.rgb(169,199,241));
+      more.setGravity(Gravity.CENTER);
+      more.setFocusable(true);more.setClickable(true);more.setBackground(shape(panel2,12));
+      more.setOnFocusChangeListener((v,focused)->v.setBackground(shape(focused?Color.rgb(35,67,108):panel2,12)));
+      more.setOnClickListener(v->{libraryVisibleLimit+=LIBRARY_PAGE_SIZE;renderLibrary();more.requestFocus();});
+      LinearLayout.LayoutParams moreLp=new LinearLayout.LayoutParams(-1,dp(48));moreLp.topMargin=dp(8);libraryList.addView(more,moreLp);
     }
     if(shown==0){
       LinearLayout empty=new LinearLayout(this);empty.setOrientation(LinearLayout.VERTICAL);
@@ -600,6 +610,7 @@ public class MainActivity extends Activity {
     boolean contentPage=!"设置".equals(item)&&!"官方入口".equals(item);
     if(contentPage&&!CatalogCacheStore.isFresh(this,6L*60L*60L*1000L)) refreshCatalog(false);
     currentCategory=item;
+    libraryVisibleLimit=LIBRARY_PAGE_SIZE;
     if(item.equals("设置")){showSettings();return;}
     if(pageTitle!=null)pageTitle.setText("首页".equals(item)?"曼婷专享港剧":item);
     if(libraryHeading!=null)libraryHeading.setText("首页".equals(item)?"为你精选":item);
