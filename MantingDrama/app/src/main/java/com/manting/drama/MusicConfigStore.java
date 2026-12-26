@@ -1,0 +1,190 @@
+package com.manting.drama;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Bounded, fail-closed remote music configuration. It downloads data only, never code. */
+public final class MusicConfigStore {
+    private static final String CONFIG_URL =
+        "https://raw.githubusercontent.com/Telegram-haha/MyDouyin/manting-platform-foundation/remote-config/music-sources.json";
+    private static final String PREFS = "manting_music_config";
+    private static final String FILE_NAME = "music-config-v1.json";
+    private static final int MAX_BYTES = 512 * 1024;
+    private static final ExecutorService IO = Executors.newSingleThreadExecutor();
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    public interface Callback { void onComplete(JSONObject config, boolean fromNetwork, String message); }
+
+    private MusicConfigStore() { }
+
+    private static SharedPreferences prefs(Context c) {
+        return c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    private static File cacheFile(Context c) {
+        File dir = new File(c.getApplicationContext().getFilesDir(), "music-config");
+        if (!dir.exists() && !dir.mkdirs()) return null;
+        return new File(dir, FILE_NAME);
+    }
+
+    public static JSONObject loadCached(Context c) {
+        File file = cacheFile(c);
+        if (file == null || !file.isFile() || file.length() <= 0 || file.length() > MAX_BYTES) return null;
+        try (FileInputStream in = new FileInputStream(file);
+             ByteArrayOutputStream out = new ByteArrayOutputStream((int) file.length())) {
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = in.read(buffer)) != -1) {
+                if (out.size() + count > MAX_BYTES) return null;
+                out.write(buffer, 0, count);
+            }
+            JSONObject value = new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8));
+            return validate(value) ? value : null;
+        } catch (Exception ignored) { return null; }
+    }
+
+    public static void refresh(Context context, Callback callback) {
+        Context app = context.getApplicationContext();
+        IO.execute(() -> {
+            JSONObject result = null;
+            boolean network = false;
+            String message = "使用本地音乐配置";
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL(CONFIG_URL).openConnection();
+                connection.setConnectTimeout(7000);
+                connection.setReadTimeout(7000);
+                connection.setInstanceFollowRedirects(false);
+                connection.setRequestProperty("Accept", "application/json");
+                connection.setRequestProperty("User-Agent", "MantingDrama-AndroidTV/1.0");
+                String etag = prefs(app).getString("etag", "");
+                String modified = prefs(app).getString("last_modified", "");
+                if (!etag.isEmpty()) connection.setRequestProperty("If-None-Match", etag);
+                if (!modified.isEmpty()) connection.setRequestProperty("If-Modified-Since", modified);
+                int status = connection.getResponseCode();
+                if (status == HttpURLConnection.HTTP_NOT_MODIFIED) {
+                    result = loadCached(app);
+                    if (result == null) throw new IllegalStateException("服务器返回304，但本地缓存不可用");
+                    prefs(app).edit().putLong("saved_at", System.currentTimeMillis()).apply();
+                    network = true;
+                    message = "音乐配置已是最新";
+                } else if (status == HttpURLConnection.HTTP_OK) {
+                    String type = connection.getContentType();
+                    if (type != null && !type.toLowerCase().contains("json") && !type.toLowerCase().contains("text/plain"))
+                        throw new IllegalStateException("配置服务器返回了非 JSON 内容");
+                    int declared = connection.getContentLength();
+                    if (declared > MAX_BYTES) throw new IllegalStateException("音乐配置超过大小限制");
+                    try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                        byte[] buffer = new byte[8192];
+                        int count;
+                        while ((count = connection.getInputStream().read(buffer)) != -1) {
+                            if (out.size() + count > MAX_BYTES) throw new IllegalStateException("音乐配置超过大小限制");
+                            out.write(buffer, 0, count);
+                        }
+                        JSONObject parsed = new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8));
+                        if (!validate(parsed)) throw new IllegalStateException("音乐配置未通过安全校验");
+                        File target = cacheFile(app);
+                        if (target == null) throw new IllegalStateException("无法创建音乐配置缓存");
+                        File temp = new File(target.getParentFile(), FILE_NAME + ".tmp");
+                        try (FileOutputStream fileOut = new FileOutputStream(temp)) {
+                            fileOut.write(out.toByteArray());
+                            fileOut.getFD().sync();
+                        }
+                        if (!temp.renameTo(target)) {
+                            temp.delete();
+                            throw new IllegalStateException("无法保存音乐配置");
+                        }
+                        prefs(app).edit()
+                            .putString("etag", connection.getHeaderField("ETag") == null ? "" : connection.getHeaderField("ETag"))
+                            .putString("last_modified", connection.getHeaderField("Last-Modified") == null ? "" : connection.getHeaderField("Last-Modified"))
+                            .putLong("saved_at", System.currentTimeMillis()).apply();
+                        result = parsed;
+                        network = true;
+                        message = "音乐配置更新成功";
+                    }
+                } else {
+                    throw new IllegalStateException("配置服务器 HTTP " + status);
+                }
+            } catch (Exception error) {
+                result = loadCached(app);
+                message = result == null ? "暂时无法连接音乐配置中心" : "网络暂不可用，已使用上次有效配置";
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+            final JSONObject delivered = result;
+            final boolean fromNetwork = network;
+            final String note = message;
+            MAIN.post(() -> callback.onComplete(delivered, fromNetwork, note));
+        });
+    }
+
+    private static boolean validate(JSONObject root) {
+        if (root == null || root.optInt("schemaVersion", -1) != 1) return false;
+        JSONArray sources = root.optJSONArray("sources");
+        JSONArray tracks = root.optJSONArray("tracks");
+        if (sources == null || sources.length() > 100 || (tracks != null && tracks.length() > 1000)) return false;
+        java.util.HashMap<String, JSONObject> approved = new java.util.HashMap<>();
+        for (int i = 0; i < sources.length(); i++) {
+            JSONObject source = sources.optJSONObject(i);
+            if (source == null) return false;
+            String id = source.optString("id", "");
+            if (id.isEmpty()) return false;
+            boolean allowed = source.optBoolean("enabled", false)
+                && "free".equals(source.optString("freeStatus", ""))
+                && !source.optBoolean("membershipRequired", true)
+                && "verified".equals(source.optString("licenseStatus", ""))
+                && source.optBoolean("inAppPlaybackAllowed", false)
+                && isHttps(source.optString("homepage", ""));
+            if (allowed) approved.put(id, source);
+        }
+        if (tracks == null) return true;
+        for (int i = 0; i < tracks.length(); i++) {
+            JSONObject track = tracks.optJSONObject(i);
+            if (track == null) return false;
+            String sourceId = track.optString("sourceId", "");
+            String stream = track.optString("streamUrl", "");
+            if (track.optString("id", "").isEmpty() || track.optString("title", "").isEmpty()) return false;
+            if (!isHttps(stream)) return false;
+            if (!approved.containsKey(sourceId)) return false;
+            if (!track.optBoolean("freeVerified", false)
+                || !track.optBoolean("licenseVerified", false)
+                || !track.optBoolean("inAppPlaybackAllowed", false)
+                || track.optBoolean("membershipRequired", true)) return false;
+        }
+        return true;
+    }
+
+    private static boolean isHttps(String value) {
+        return value != null && value.startsWith("https://") && value.length() <= 2048;
+    }
+
+    public static ArrayList<JSONObject> approvedTracks(JSONObject config) {
+        ArrayList<JSONObject> result = new ArrayList<>();
+        if (config == null || !validate(config)) return result;
+        JSONArray tracks = config.optJSONArray("tracks");
+        if (tracks == null) return result;
+        for (int i = 0; i < tracks.length(); i++) {
+            JSONObject track = tracks.optJSONObject(i);
+            if (track != null) result.add(track);
+        }
+        return result;
+    }
+
+    public static long lastUpdated(Context c) { return prefs(c).getLong("saved_at", 0L); }
+}
