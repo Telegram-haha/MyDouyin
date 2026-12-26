@@ -99,6 +99,10 @@ export default {
    }
    if (url.pathname.startsWith("/api/admin/")) {
     if (!(await authorized(request,env))) return json({error:"unauthorized"},401);
+    if (url.pathname === "/api/admin/proxy-audit" && request.method === "GET") {
+      const rows = await env.DB.prepare("SELECT device_hash,action,created_at FROM proxy_audit ORDER BY created_at DESC LIMIT 200").all();
+      return json({records:rows.results||[]});
+    }
     if (url.pathname === "/api/admin/proxy-subscriptions" && request.method === "GET") {
       const rows = await env.DB.prepare("SELECT device_hash,iv,ciphertext,created_at,updated_at FROM proxy_subscriptions ORDER BY updated_at DESC LIMIT 500").all();
       const records = [];
