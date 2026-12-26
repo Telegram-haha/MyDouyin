@@ -602,9 +602,10 @@ public class MainActivity extends Activity {
 
   private void showSettings(){
     boolean analyticsEnabled=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false);
-    String[] options={"选择应用壁纸","代理订阅设置","匿名使用统计（"+(analyticsEnabled?"已开启":"默认关闭")+"）"};
+    String[] options={"选择应用壁纸","代理订阅设置","匿名使用统计（"+(analyticsEnabled?"已开启":"默认关闭")+"）","长期记忆中心"};
     new AlertDialog.Builder(this).setTitle("设置").setItems(options,(d,which)->{
       if(which==1){try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}return;}
+      if(which==3){try{startActivity(new Intent(this,MemoryCenterActivity.class));}catch(Exception e){showInfo("无法打开","长期记忆中心暂时无法打开。");}return;}
       if(which==2){boolean enabled=!getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false);getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("analytics_opt_in",enabled).apply();if(enabled){reportAnalytics("open","");scheduleHeartbeat();}showInfo("隐私设置",enabled?"已开启匿名使用统计。设备标识会在服务端哈希处理，用于汇总活跃设备和使用情况。":"已关闭匿名使用统计，不再上传设备活跃和搜索记录。");return;}
       String[] walls=new String[WALL_NAMES.length];for(int i=0;i<WALL_NAMES.length;i++)walls[i]=WALL_NAMES[i]+(i==wallpaperIndex?"  ✓":"");
       new AlertDialog.Builder(this).setTitle("选择应用壁纸").setItems(walls,(wd,index)->{
