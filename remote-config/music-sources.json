@@ -14,6 +14,10 @@
     "healthCheckIntervalHours": 24,
     "fallbackWhenNoFreeSource": "hide_track"
   },
-  "sourcePriority": ["domestic_direct", "global_free_authorized"],
-  "sources": []
+  "sourcePriority": [
+    "domestic_direct",
+    "global_free_authorized"
+  ],
+  "sources": [],
+  "tracks": []
 }
