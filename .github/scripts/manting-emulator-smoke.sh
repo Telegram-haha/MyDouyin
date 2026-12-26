@@ -9,12 +9,12 @@ fi
 test -s "$APK"
 
 adb_cmd() {
-  timeout 25s adb "$@"
+  timeout 120s adb "$@"
 }
 
-echo "Installing Manting TV APK..."
+echo "Installing Manting TV APK (up to 120 seconds; non-streaming mode for older emulator compatibility)..."
 adb_cmd wait-for-device
-adb_cmd install -r "$APK"
+adb_cmd install -r --no-streaming "$APK"
 adb_cmd logcat -c
 
 echo "Cold-starting the app..."
