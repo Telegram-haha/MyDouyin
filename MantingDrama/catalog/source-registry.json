@@ -136,6 +136,37 @@
         "Check target region including Singapore and mainland China separately",
         "Test stream stability and codec on Android 9 / ARMv7"
       ]
+    },
+    {
+      "id": "loc-public-domain-film-registry",
+      "name": "Library of Congress public-domain films from National Film Registry",
+      "contentTypes": [
+        "film",
+        "documentary",
+        "animation",
+        "short_film"
+      ],
+      "region": "US public domain; target-country status to be checked per title",
+      "url": "https://www.loc.gov/free-to-use/public-domain-films-from-the-national-film-registry",
+      "status": "item_candidates_identified",
+      "access": "Officially curated public-domain selection; exact media asset and country-specific rights still require validation",
+      "integration": "Portal added; no direct stream is enabled yet",
+      "evidence": [
+        "https://www.loc.gov/free-to-use/public-domain-films-from-the-national-film-registry",
+        "https://blogs.loc.gov/loc/2017/12/free-to-use-selections-from-the-national-film-registry/"
+      ],
+      "candidateTitles": [
+        "The Great Train Robbery (1903)",
+        "St. Louis Blues (1929)",
+        "The Memphis Belle: A Story of a Flying Fortress (1944)",
+        "The Hitch-Hiker (1953)",
+        "Popeye the Sailor Meets Sindbad the Sailor (1936)"
+      ],
+      "nextChecks": [
+        "Resolve exact downloadable MP4 from each item record",
+        "Verify that the full film and soundtrack are included in the public-domain designation",
+        "Test target-region access and Android 9 hardware decode"
+      ]
     }
   ]
 }
