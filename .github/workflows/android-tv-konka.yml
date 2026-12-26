@@ -72,3 +72,11 @@ jobs:
           path: tv/android/app/build/outputs/apk/debug/delivery/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload ARM32 only download
+        uses: actions/upload-artifact@v4
+        with:
+          name: 海外抖音-ARM32-单独下载
+          path: tv/android/app/build/outputs/apk/debug/delivery/海外抖音-ARM32.apk
+          if-no-files-found: error
+          retention-days: 14
