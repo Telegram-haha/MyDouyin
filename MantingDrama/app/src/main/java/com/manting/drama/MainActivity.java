@@ -80,9 +80,14 @@ public class MainActivity extends Activity {
     brand.setOrientation(LinearLayout.VERTICAL);
     brand.setGravity(Gravity.CENTER);
     brand.setPadding(dp(8), dp(8), dp(8), dp(18));
-    TextView moon = label("☾", 38, true, Color.rgb(255, 232, 183));
-    moon.setGravity(Gravity.CENTER);
-    brand.addView(moon, new LinearLayout.LayoutParams(-1, dp(58)));
+    ImageView moon = new ImageView(this);
+    moon.setImageResource(R.drawable.moon_launcher);
+    moon.setScaleType(ImageView.ScaleType.CENTER_CROP);
+    moon.setBackground(shape(panel2, 18));
+    moon.setClipToOutline(true);
+    LinearLayout.LayoutParams moonLp = new LinearLayout.LayoutParams(dp(62), dp(62));
+    moonLp.bottomMargin = dp(8);
+    brand.addView(moon, moonLp);
     TextView brandName = label("曼婷专享港剧", 18, true, fg);
     brandName.setGravity(Gravity.CENTER);
     brand.addView(brandName);
