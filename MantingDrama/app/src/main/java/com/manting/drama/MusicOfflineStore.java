@@ -179,7 +179,9 @@ public final class MusicOfflineStore {
                 }
             }
             final boolean result = ok; final String note = message; final String local = path;
-            if (callback != null) {\n                new android.os.Handler(app.getMainLooper()).post(() -> callback.onComplete(result, note, local));\n            }
+            if (callback != null) {
+                new android.os.Handler(app.getMainLooper()).post(() -> callback.onComplete(result, note, local));
+            }
         });
     }
 
