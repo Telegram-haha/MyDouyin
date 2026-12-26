@@ -12,8 +12,9 @@ Android TV application for a carefully curated Asian-video catalogue. The app ta
 ## Current implementation
 
 - Android TV landscape interface with category navigation and search.
-- Media3/ExoPlayer playback activity with HLS, DASH, and progressive MP4 modules.
+- Media3/ExoPlayer playback activity with HLS, DASH, progressive MP4, and audio playback modules.
 - Local favorites and up to 100 recent viewing-history entries.
+- Music category shell; Media3 can handle audio formats, but no track is shown until its free access, authorization, and playback are verified.
 - Static catalogue fallback and optional Cloudflare Worker/D1 catalogue API.
 - The catalogue currently contains official portal entries only; it does **not** yet contain a verified playable drama/live-stream feed.
 - Cloudflare Worker code and admin UI exist, but production deployment still requires the owner's Cloudflare account, a D1 database, and secrets configured in GitHub Actions.

@@ -55,8 +55,8 @@ public class MainActivity extends Activity {
   private LinearLayout hotRow;
   private ImageView featuredImageView;
   private TextView featuredTitleView, featuredBodyView;
-  private final String[] defaultNav = {"首页","电视直播","CCTV中央台","香港频道","地方台","港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片","AV","收藏","观看记录","设置"};
-  private final String[] defaultCategories = {"港剧","日剧","韩剧","泰剧","国产剧","电影","动漫","综艺","短剧"};
+  private final String[] defaultNav = {"首页","电视直播","CCTV中央台","香港频道","地方台","港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片","音乐","AV","收藏","观看记录","设置"};
+  private final String[] defaultCategories = {"港剧","日剧","韩剧","泰剧","国产剧","电影","动漫","综艺","短剧","音乐"};
   private int wallpaperIndex = 0;
   private final int panel = Color.rgb(13, 27, 50);
   private final int panel2 = Color.rgb(18, 37, 66);
@@ -184,8 +184,8 @@ public class MainActivity extends Activity {
     t.setBackground(shape(categoryColor(item),13)); t.setOnFocusChangeListener((v,f)->{v.setBackground(shape(f?Color.rgb(49,113,191):categoryColor(item),13));v.setScaleX(f?1.04f:1f);v.setScaleY(f?1.04f:1f);});
     t.setOnClickListener(v->selectNav(item)); LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(112),dp(76));lp.rightMargin=dp(10);categoryRow.addView(t,lp);
   }
-  private String categoryGlyph(String s){if(s.contains("港"))return "港";if(s.contains("日"))return "桜";if(s.contains("韩"))return "한";if(s.contains("泰"))return "ไทย";if(s.contains("国"))return "中";if(s.equals("电影"))return "◉";if(s.equals("动漫"))return "✦";if(s.equals("综艺"))return "★";return "短";}
-  private int categoryColor(String s){if(s.contains("港"))return Color.rgb(29,91,157);if(s.contains("日"))return Color.rgb(104,66,151);if(s.contains("韩"))return Color.rgb(151,53,91);if(s.contains("泰"))return Color.rgb(39,118,91);if(s.contains("国"))return Color.rgb(154,91,39);if(s.equals("电影"))return Color.rgb(37,86,141);if(s.equals("动漫"))return Color.rgb(55,79,155);return Color.rgb(36,115,122);}
+  private String categoryGlyph(String s){if(s.equals("音乐"))return "♪";if(s.contains("港"))return "港";if(s.contains("日"))return "桜";if(s.contains("韩"))return "한";if(s.contains("泰"))return "ไทย";if(s.contains("国"))return "中";if(s.equals("电影"))return "◉";if(s.equals("动漫"))return "✦";if(s.equals("综艺"))return "★";return "短";}
+  private int categoryColor(String s){if(s.equals("音乐"))return Color.rgb(67,105,155);if(s.contains("港"))return Color.rgb(29,91,157);if(s.contains("日"))return Color.rgb(104,66,151);if(s.contains("韩"))return Color.rgb(151,53,91);if(s.contains("泰"))return Color.rgb(39,118,91);if(s.contains("国"))return Color.rgb(154,91,39);if(s.equals("电影"))return Color.rgb(37,86,141);if(s.equals("动漫"))return Color.rgb(55,79,155);return Color.rgb(36,115,122);}
 
 
   // Optional ad placement; disabled by default and remotely configurable.
@@ -348,6 +348,7 @@ public class MainActivity extends Activity {
       if(!query.isEmpty()){emptyTitle="没有找到匹配内容";emptyMessage="试试其他剧名或关键词。";}
       else if(currentCategory.equals("收藏")){emptyTitle="暂无收藏";emptyMessage="在影视条目上选择“收藏”，喜欢的内容就会保存在本机。";}
       else if(currentCategory.equals("观看记录")){emptyTitle="暂无观看记录";emptyMessage="打开官方入口或已核验播放资源后，这里会显示你的观看记录。";}
+      else if(currentCategory.equals("音乐")){emptyTitle="暂无已核验的免费音乐";emptyMessage="只收录无需付费、具有合法播放授权且线路稳定的音乐；未核验的歌曲不会展示。";}
       else{emptyTitle="云端片库等待核验内容";emptyMessage="不会用未经授权或无法播放的链接充数。片库内容可通过云端增加，无需重新安装应用。";}
       statusTitle=label(emptyTitle,18,true,fg);statusTitle.setGravity(Gravity.CENTER);empty.addView(statusTitle);
       statusBody=label(emptyMessage,13,false,muted);statusBody.setGravity(Gravity.CENTER);statusBody.setPadding(0,dp(8),0,0);empty.addView(statusBody);
