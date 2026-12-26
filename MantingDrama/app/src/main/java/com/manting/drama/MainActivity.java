@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
     if(sideNav==null)return;
     for(int i=0;i<sideNav.getChildCount();i++)if(sideNav.getChildAt(i) instanceof ScrollView){
       ScrollView sc=(ScrollView)sideNav.getChildAt(i);LinearLayout list=(LinearLayout)sc.getChildAt(0);list.removeAllViews();selectedNav=null;
-      for(String item:defaultNav){if(item.equals("AV")&&!adultCategoryEnabled)continue;
+      for(String item:defaultNav){if(item.equals("AV")&&!adultCategoryEnabled)continue;if(!isFixedNav(item)&&!hasPlayableCategory(item))continue;
         TextView b=label(navGlyph(item)+"   "+item,15,item.equals(currentCategory),fg);b.setPadding(dp(14),0,dp(8),0);b.setFocusable(true);b.setClickable(true);focusStyle(b,item.equals(currentCategory));b.setOnClickListener(v->selectNav(item));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(44));lp.bottomMargin=dp(5);list.addView(b,lp);if(item.equals(currentCategory))selectedNav=b;
       }
     }
@@ -175,7 +175,7 @@ public class MainActivity extends Activity {
   private void rebuildCategories(){
     if(categoryRow==null)return; categoryRow.removeAllViews();
     JSONArray cats= catalogCategories.length()>0?catalogCategories:null;
-    if(cats!=null){ for(int i=0;i<cats.length();i++){String name=cats.optString(i);if(name.equals("AV")&&!adultCategoryEnabled)continue;addCategory(name);} }
+    if(cats!=null){ for(int i=0;i<cats.length();i++){String name=cats.optString(i);if(name.equals("AV")&&!adultCategoryEnabled)continue;if(!hasPlayableCategory(name))continue;addCategory(name);} }
     else for(String s:defaultCategories)addCategory(s);
   }
   private void addCategory(String item){
@@ -339,8 +339,8 @@ public class MainActivity extends Activity {
       String category=item.optString("category","");
       String type=item.optString("contentType","");
       if(currentCategory.equals("电视直播") && !"live".equals(type))continue;
-      if(currentCategory.equals("节目回放") && !"replay".equals(type))continue;
-      if(currentCategory.equals("首页") && !"vod".equals(type))continue;
+      if(currentCategory.equals("节目回放") && (!"replay".equals(type)||!item.optBoolean("replayAvailable",false)))continue;
+      if(currentCategory.equals("首页") && !"vod".equals(type))continue;\n      String itemId=item.optString("id","");\n      if(currentCategory.equals("收藏") && !isFavorite(itemId))continue;\n      if(currentCategory.equals("观看记录") && !isInRecent(itemId))continue;
       if(!currentCategory.equals("首页")&&!currentCategory.equals("电视直播")
           &&!currentCategory.equals("节目回放")&&!currentCategory.equals("收藏")
           &&!currentCategory.equals("观看记录")&&!currentCategory.equals("设置")
@@ -386,6 +386,38 @@ public class MainActivity extends Activity {
     }
   }
 
+  private java.util.Set<String> savedSet(String key){
+    java.util.Set<String> value=getSharedPreferences(PREFS,MODE_PRIVATE).getStringSet(key,new java.util.HashSet<>());
+    return new java.util.HashSet<>(value);
+  }
+  private boolean isFavorite(String id){return !id.isEmpty()&&savedSet("favorites").contains(id);}
+  private boolean isInRecent(String id){return !id.isEmpty()&&savedSet("recent").contains(id);}
+  private void toggleFavorite(String id){
+    if(id.isEmpty())return;
+    java.util.Set<String> set=savedSet("favorites");
+    if(set.contains(id))set.remove(id);else set.add(id);
+    getSharedPreferences(PREFS,MODE_PRIVATE).edit().putStringSet("favorites",set).apply();
+    if("收藏".equals(currentCategory))renderLibrary();
+  }
+  private void saveRecent(String id){
+    if(id.isEmpty())return;
+    java.util.Set<String> set=savedSet("recent");
+    set.remove(id);set.add(id);
+    while(set.size()>60){java.util.Iterator<String> it=set.iterator();if(it.hasNext()){it.next();it.remove();}}
+    getSharedPreferences(PREFS,MODE_PRIVATE).edit().putStringSet("recent",set).apply();
+  }
+  private boolean isFixedNav(String item){
+    return "首页".equals(item)||"电视直播".equals(item)||"节目回放".equals(item)
+      ||"收藏".equals(item)||"观看记录".equals(item)||"设置".equals(item)||"AV".equals(item);
+  }
+  private boolean hasPlayableCategory(String category){
+    for(int i=0;i<catalogItems.length();i++){
+      JSONObject item=catalogItems.optJSONObject(i);
+      if(verifiedPlayable(item)&&category.equals(item.optString("category","")))return true;
+    }
+    return false;
+  }
+
   private void selectNav(String item){
     if(item.equals("AV")){
       if(!adultCategoryEnabled){showInfo("分类暂未开放","AV 分类默认隐藏，待管理员在云端开启后显示。");return;}
@@ -397,7 +429,7 @@ public class MainActivity extends Activity {
   private void openCategory(String item){
     currentCategory=item;
     if(item.equals("设置")){showSettings();return;}
-    if(item.equals("收藏")||item.equals("观看记录")){showInfo(item,"此版本先保留固定入口；收藏和观看记录功能将在后续功能完善时接入。");return;}
+    if(item.equals("收藏")||item.equals("观看记录")){renderLibrary();return;}
     renderLibrary();
     if(selectedNav!=null)selectedNav.setTypeface(Typeface.DEFAULT,Typeface.NORMAL);
     for(int i=0;i<sideNav.getChildCount();i++){View c=sideNav.getChildAt(i);if(c instanceof ScrollView){LinearLayout l=(LinearLayout)((ScrollView)c).getChildAt(0);for(int j=0;j<l.getChildCount();j++){TextView v=(TextView)l.getChildAt(j);boolean active=v.getText().toString().endsWith(item);v.setBackground(shape(active?Color.rgb(27,91,164):panel2,12));v.setTypeface(Typeface.DEFAULT,active?Typeface.BOLD:Typeface.NORMAL);if(active)selectedNav=v;}}}
