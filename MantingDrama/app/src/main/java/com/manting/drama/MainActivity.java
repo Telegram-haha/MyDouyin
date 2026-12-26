@@ -357,6 +357,7 @@ public class MainActivity extends Activity {
     if(libraryList==null)return;
     libraryList.removeAllViews();
     if("官方入口".equals(currentCategory)){renderOfficialPortals();return;}
+    String activeModule=RuntimeModuleManager.activeModule();
     String query=search==null?"":search.getText().toString().trim().toLowerCase();
     java.util.ArrayList<JSONObject> rows=new java.util.ArrayList<>();
     for(int i=0;i<catalogItems.length();i++){
@@ -366,6 +367,8 @@ public class MainActivity extends Activity {
       String display=shortChannelName(item);
       String category=item.optString("category","");
       String type=item.optString("contentType","");
+      if(RuntimeModuleManager.LIVE.equals(activeModule) && !"live".equals(type))continue;
+      if(RuntimeModuleManager.VOD.equals(activeModule) && "live".equals(type))continue;
       if(currentCategory.equals("电视直播") && !"live".equals(type))continue;
       if(currentCategory.equals("节目回放") && (!"replay".equals(type)||!item.optBoolean("replayAvailable",false)))continue;
       if(currentCategory.equals("首页") && !"vod".equals(type))continue;
@@ -719,6 +722,10 @@ public class MainActivity extends Activity {
       renderAdConfig();
       if(!cloudApiBase.isEmpty())reportAnalytics("heartbeat","");
     }catch(Exception ignored){}
+  }
+  @Override protected void onResume(){
+    super.onResume();
+    ResourceGovernor.get(this).onAppForeground();
   }
   @Override public boolean onKeyDown(int keyCode,KeyEvent event){if(keyCode==KeyEvent.KEYCODE_VOICE_ASSIST||keyCode==KeyEvent.KEYCODE_ASSIST){try{startActivity(new Intent(this,ChatAssistantActivity.class));return true;}catch(Exception ignored){}}if(keyCode==KeyEvent.KEYCODE_BACK){if(!"首页".equals(currentCategory)){selectNav("首页");return true;}}return super.onKeyDown(keyCode,event);}
 }
