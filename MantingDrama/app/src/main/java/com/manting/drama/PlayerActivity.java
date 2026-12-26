@@ -9,6 +9,13 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.database.StandaloneDatabaseProvider;
+import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.datasource.cache.Cache;
+import androidx.media3.datasource.cache.CacheDataSource;
+import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor;
+import androidx.media3.datasource.cache.SimpleCache;
+import java.io.File;
 import androidx.media3.ui.PlayerView;
 import java.util.ArrayList;
 
@@ -20,6 +27,14 @@ public class PlayerActivity extends Activity {
   private PlayerView playerView;
   private ArrayList<String> routes;
   private int routeIndex=0;
+  private static Cache playbackCache;
+  private static synchronized Cache getPlaybackCache(android.content.Context context) {
+    if (playbackCache == null) {
+      File dir = new File(context.getCacheDir(), "manting_media_cache");
+      playbackCache = new SimpleCache(dir, new LeastRecentlyUsedCacheEvictor(64L * 1024L * 1024L), new StandaloneDatabaseProvider(context));
+    }
+    return playbackCache;
+  }
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
@@ -45,7 +60,17 @@ public class PlayerActivity extends Activity {
       .setTargetBufferBytes(6*1024*1024)
       .setPrioritizeTimeOverSizeThresholds(true)
       .build();
-    player=new ExoPlayer.Builder(this).setLoadControl(loadControl).build();
+    DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
+      .setConnectTimeoutMs(10000).setReadTimeoutMs(15000)
+      .setAllowCrossProtocolRedirects(true);
+    CacheDataSource.Factory cacheFactory = new CacheDataSource.Factory()
+      .setCache(getPlaybackCache(this))
+      .setUpstreamDataSourceFactory(httpFactory)
+      .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
+    player=new ExoPlayer.Builder(this)
+      .setLoadControl(loadControl)
+      .setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this).setDataSourceFactory(cacheFactory))
+      .build();
     playerView.setPlayer(player);
     player.addListener(new Player.Listener(){
       @Override public void onPlayerError(PlaybackException error) {
