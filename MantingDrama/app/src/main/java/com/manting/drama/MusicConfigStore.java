@@ -204,7 +204,12 @@ public final class MusicConfigStore {
             JSONObject source = sources.optJSONObject(i);
             if (source == null) return false;
             String id = source.optString("id", "");
-            if (id.isEmpty()) return false;
+            if (id.isEmpty() || source.optString("region", "").isEmpty()
+                || source.optString("regionCode", "").isEmpty()
+                || !isHttps(source.optString("evidenceUrl", ""))) return false;
+            if (source.optBoolean("offlineCachingAllowed", false)
+                && (!"verified".equals(source.optString("licenseStatus", ""))
+                    || !source.optBoolean("inAppPlaybackAllowed", false))) return false;
             boolean allowed = source.optBoolean("enabled", false)
                 && "free".equals(source.optString("freeStatus", ""))
                 && !source.optBoolean("membershipRequired", true)
@@ -219,13 +224,17 @@ public final class MusicConfigStore {
             if (track == null) return false;
             String sourceId = track.optString("sourceId", "");
             String stream = track.optString("streamUrl", "");
-            if (track.optString("id", "").isEmpty() || track.optString("title", "").isEmpty()) return false;
-            if (!isHttps(stream)) return false;
+            if (track.optString("id", "").isEmpty() || track.optString("title", "").isEmpty()
+                || track.optString("license", "").isEmpty()) return false;
+            if (!isHttps(stream) || !isHttps(track.optString("licenseUrl", ""))
+                || !isHttps(track.optString("evidenceUrl", ""))) return false;
             if (!approved.containsKey(sourceId)) return false;
             if (!track.optBoolean("freeVerified", false)
                 || !track.optBoolean("licenseVerified", false)
                 || !track.optBoolean("inAppPlaybackAllowed", false)
                 || track.optBoolean("membershipRequired", true)) return false;
+            if (track.optBoolean("offlineCachingAllowed", false)
+                && !approved.get(sourceId).optBoolean("offlineCachingAllowed", false)) return false;
         }
         return true;
     }
