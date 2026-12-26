@@ -5,7 +5,7 @@ on:
     paths: ['KonkaLite/**', '.github/workflows/konka-lite.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -21,10 +21,13 @@ jobs:
           gradle-version: '8.7'
       - name: Build APK
         run: gradle --no-daemon -p KonkaLite assembleDebug
-      - name: Publish APK
+      - name: Prepare APK
         run: cp KonkaLite/app/build/outputs/apk/debug/app-debug.apk '康佳轻量桌面.apk'
-      - uses: actions/upload-artifact@v4
+      - name: Publish stable update asset
+        uses: softprops/action-gh-release@v2
         with:
-          name: 康佳轻量桌面-APK
-          path: 康佳轻量桌面.apk
-          retention-days: 14
+          tag_name: konka-latest
+          name: 康佳轻量桌面稳定更新
+          body: 康佳轻量桌面自动更新安装包。请通过应用内检查更新获取。
+          files: 康佳轻量桌面.apk
+          make_latest: true
