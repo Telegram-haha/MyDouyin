@@ -22,6 +22,7 @@ public final class MusicOfflineStore {
     private static final long MAX_TRACK_BYTES = 25L * 1024L * 1024L;
     private static final long MAX_TOTAL_BYTES = 80L * 1024L * 1024L;
     private static final long MIN_FREE_BYTES = 220L * 1024L * 1024L;
+    private static final long MAX_IDLE_AGE_MS = 30L * 24L * 60L * 60L * 1000L;
     private static final String INDEX = "index-v1.json";
 
     public interface Callback { void onComplete(boolean ok, String message, String localPath); }
@@ -199,10 +200,24 @@ public final class MusicOfflineStore {
             entries.add(entry);
         }
         for (String id : removeIds) index.remove(id);
+        long now = System.currentTimeMillis();
+        ArrayList<JSONObject> retained = new ArrayList<>();
+        for (JSONObject entry : entries) {
+            if (now - entry.optLong("lastPlayedAt", now) > MAX_IDLE_AGE_MS) {
+                String id = entry.optString("id", "");
+                File file = new File(dir, id + ".audio");
+                long bytes = file.length();
+                if (file.delete()) total -= bytes;
+                index.remove(id);
+            } else {
+                retained.add(entry);
+            }
+        }
+        entries = retained;
         StatFs stat = new StatFs(app.getFilesDir().getAbsolutePath());
         boolean lowSpace = stat.getAvailableBytes() < MIN_FREE_BYTES;
         if (!enforceBudget && !lowSpace && total <= MAX_TOTAL_BYTES) {
-            if (!removeIds.isEmpty()) writeIndex(app, index);
+            if (!removeIds.isEmpty() || entries.size() < retained.size()) writeIndex(app, index);
             return;
         }
         Collections.sort(entries, Comparator.comparingLong(e -> e.optLong("lastPlayedAt", 0)));
@@ -214,6 +229,18 @@ public final class MusicOfflineStore {
             long bytes = file.length();
             if (file.delete()) total -= bytes;
             index.remove(id);
+        }
+        // Remove abandoned temporary downloads and unindexed audio files.
+        File[] files = dir.listFiles();
+        if (files != null) {
+            for (File file : files) {
+                String name = file.getName();
+                if (name.endsWith(".tmp") && now - file.lastModified() > 24L * 60L * 60L * 1000L) file.delete();
+                else if (name.endsWith(".audio")) {
+                    String id = name.substring(0, name.length() - ".audio".length());
+                    if (!index.has(id)) file.delete();
+                }
+            }
         }
         writeIndex(app, index);
     }
