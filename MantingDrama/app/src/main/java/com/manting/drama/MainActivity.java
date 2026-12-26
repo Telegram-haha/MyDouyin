@@ -65,6 +65,7 @@ public class MainActivity extends Activity {
   private final int accent = Color.rgb(48, 133, 242);
   private final Handler main = new Handler(Looper.getMainLooper());
   private Runnable searchUploadTask;
+  private volatile boolean catalogRefreshInFlight = false;
 
   private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
   private int bg() { return WALL_COLORS[wallpaperIndex][0]; }
@@ -640,6 +641,8 @@ public class MainActivity extends Activity {
 
   private void refreshCatalog(boolean manual){
     if(!manual && CatalogCacheStore.isFresh(this,6L*60L*60L*1000L)) return;
+    if(catalogRefreshInFlight)return;
+    catalogRefreshInFlight=true;
     if(syncLabel!=null)syncLabel.setText("  …  正在更新  ");
     Thread worker=new Thread(()->{
       HttpURLConnection c=null;
@@ -670,7 +673,7 @@ public class MainActivity extends Activity {
         CatalogCacheStore.save(this,json,c.getHeaderField("ETag"),c.getHeaderField("Last-Modified"));
         main.post(()->{parseCatalog(json,true);if(syncLabel!=null)syncLabel.setText("  ✓  已更新  ");if(manual)showInfo("片库更新完成","目录已保存到本机；下次进入时优先复用缓存，只有内容过期或变化时才更新。");});
       }catch(Exception e){main.post(()->{if(syncLabel!=null)syncLabel.setText("  ↻  使用本地片库  ");if(manual)showInfo("暂时无法连接","云端目录暂时无法访问。应用继续使用本机上次成功保存的目录；请稍后再试。");});}
-      finally{if(c!=null)c.disconnect();}
+      finally{if(c!=null)c.disconnect();catalogRefreshInFlight=false;}
     },"Manting-Catalog-Refresh");worker.setDaemon(true);worker.setPriority(Thread.MIN_PRIORITY);worker.start();
   }
 
