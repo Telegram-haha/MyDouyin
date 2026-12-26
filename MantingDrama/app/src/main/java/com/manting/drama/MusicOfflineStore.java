@@ -201,6 +201,7 @@ public final class MusicOfflineStore {
         }
         for (String id : removeIds) index.remove(id);
         long now = System.currentTimeMillis();
+        boolean removedIdle = false;
         ArrayList<JSONObject> retained = new ArrayList<>();
         for (JSONObject entry : entries) {
             if (now - entry.optLong("lastPlayedAt", now) > MAX_IDLE_AGE_MS) {
@@ -209,6 +210,7 @@ public final class MusicOfflineStore {
                 long bytes = file.length();
                 if (file.delete()) total -= bytes;
                 index.remove(id);
+                removedIdle = true;
             } else {
                 retained.add(entry);
             }
@@ -217,7 +219,7 @@ public final class MusicOfflineStore {
         StatFs stat = new StatFs(app.getFilesDir().getAbsolutePath());
         boolean lowSpace = stat.getAvailableBytes() < MIN_FREE_BYTES;
         if (!enforceBudget && !lowSpace && total <= MAX_TOTAL_BYTES) {
-            if (!removeIds.isEmpty() || entries.size() < retained.size()) writeIndex(app, index);
+            if (!removeIds.isEmpty() || removedIdle) writeIndex(app, index);
             return;
         }
         Collections.sort(entries, Comparator.comparingLong(e -> e.optLong("lastPlayedAt", 0)));
