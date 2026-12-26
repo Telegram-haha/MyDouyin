@@ -19,10 +19,10 @@ async function authorized(request, env) {
   if (parts.length !== 2 || Number(parts[0]) < Date.now()) return false;
   return (await sign(parts[0], env.SESSION_SECRET)) === parts[1];
 }
-async function getCatalog(env) {
+async function getCatalog(env, baseUrl) {
   const row = await env.DB.prepare("SELECT json FROM catalog WHERE id=1").first();
-  if (row?.json) return JSON.parse(row.json);
-  return {schemaVersion:2,updatedAt:now(),categories:["港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片"],hotRecommendations:[],featuredPanel:{enabled:true,title:"专属公共信息",body:"此区域内容由管理员统一更新。",imageUrl:""},items:[],recommendationPolicy:{requireVerifiedScore:true,hideUnverifiedRatings:true}};
+  if (row?.json) { const saved=JSON.parse(row.json); saved.cloudApiBase=baseUrl; return saved; }
+  return {schemaVersion:2,updatedAt:now(),cloudApiBase:baseUrl,categories:["港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片"],hotRecommendations:[],featuredPanel:{enabled:true,title:"专属公共信息",body:"此区域内容由管理员统一更新。",imageUrl:""},items:[],recommendationPolicy:{requireVerifiedScore:true,hideUnverifiedRatings:true}};
 }
 export default {
  async fetch(request, env) {
@@ -30,7 +30,7 @@ export default {
   if (request.method === "OPTIONS") return new Response(null,{headers:{"access-control-allow-origin":"*","access-control-allow-headers":"content-type","access-control-allow-methods":"GET,POST,PUT,OPTIONS"}});
   try {
    if (url.pathname === "/api/health") return json({ok:true,service:"曼婷专享港剧云端服务"});
-   if (url.pathname === "/api/catalog" && request.method === "GET") return json(await getCatalog(env));
+   if (url.pathname === "/api/catalog" && request.method === "GET") return json(await getCatalog(env,url.origin));
    if (url.pathname === "/api/analytics" && request.method === "POST") {
     const body = await request.json();
     const id = String(body.deviceId || "").slice(0,128);
