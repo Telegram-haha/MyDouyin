@@ -119,7 +119,7 @@ public final class ConversationMemoryStore extends SQLiteOpenHelper {
     }
 
     public boolean appendMessage(long conversationId, String role, String text) {
-        if (!isEnabled(getContext()) || conversationId <= 0) return false;
+        if (!isEnabled(appContext) || conversationId <= 0) return false;
         if (!("user".equals(role) || "assistant".equals(role) || "system".equals(role))) return false;
         String body = safe(text, 12000);
         if (body.trim().isEmpty()) return false;
@@ -143,7 +143,7 @@ public final class ConversationMemoryStore extends SQLiteOpenHelper {
 
     public List<Message> searchMessages(String query, int limit) {
         ArrayList<Message> result = new ArrayList<>();
-        if (!isEnabled(getContext())) return result;
+        if (!isEnabled(appContext)) return result;
         String term = query == null ? "" : query.trim();
         if (term.isEmpty()) return result;
         int safeLimit = Math.max(1, Math.min(limit, 100));
@@ -160,7 +160,7 @@ public final class ConversationMemoryStore extends SQLiteOpenHelper {
 
     public List<Message> getRecentMessages(long conversationId, int limit) {
         ArrayList<Message> result = new ArrayList<>();
-        if (!isEnabled(getContext()) || conversationId <= 0) return result;
+        if (!isEnabled(appContext) || conversationId <= 0) return result;
         int safeLimit = Math.max(1, Math.min(limit, 100));
         Cursor c = getReadableDatabase().rawQuery(
                 "SELECT _id,conversation_id,role,body,created_at FROM messages " +
@@ -176,7 +176,7 @@ public final class ConversationMemoryStore extends SQLiteOpenHelper {
 
     /** Stores an explicit or inferred preference; inferred values must be labelled as such. */
     public boolean putPreference(String category, String value, boolean userConfirmed) {
-        if (!isEnabled(getContext())) return false;
+        if (!isEnabled(appContext)) return false;
         String c = safe(category, 80).trim();
         String v = safe(value, 240).trim();
         if (c.isEmpty() || v.isEmpty()) return false;
@@ -192,7 +192,7 @@ public final class ConversationMemoryStore extends SQLiteOpenHelper {
 
     public List<Preference> getPreferences() {
         ArrayList<Preference> result = new ArrayList<>();
-        if (!isEnabled(getContext())) return result;
+        if (!isEnabled(appContext)) return result;
         Cursor c = getReadableDatabase().rawQuery(
                 "SELECT _id,category,value,source,updated_at FROM preferences ORDER BY updated_at DESC",
                 null);
@@ -204,13 +204,13 @@ public final class ConversationMemoryStore extends SQLiteOpenHelper {
     }
 
     public boolean deleteMessage(long messageId) {
-        if (!isEnabled(getContext()) || messageId <= 0) return false;
+        if (!isEnabled(appContext) || messageId <= 0) return false;
         return getWritableDatabase().delete("messages", "_id=?",
                 new String[]{String.valueOf(messageId)}) > 0;
     }
 
     public boolean deletePreference(long preferenceId) {
-        if (!isEnabled(getContext()) || preferenceId <= 0) return false;
+        if (!isEnabled(appContext) || preferenceId <= 0) return false;
         return getWritableDatabase().delete("preferences", "_id=?",
                 new String[]{String.valueOf(preferenceId)}) > 0;
     }
@@ -232,7 +232,7 @@ public final class ConversationMemoryStore extends SQLiteOpenHelper {
         JSONObject root = new JSONObject();
         JSONArray messages = new JSONArray();
         JSONArray preferences = new JSONArray();
-        if (isEnabled(getContext())) {
+        if (isEnabled(appContext)) {
             Cursor m = getReadableDatabase().rawQuery(
                     "SELECT conversation_id,role,body,created_at FROM messages ORDER BY created_at ASC", null);
             try {
