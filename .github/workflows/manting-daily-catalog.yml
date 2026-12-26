@@ -1,0 +1,31 @@
+name: Manting daily public catalogue refresh
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Discover public metadata (rights remain unverified)
+        run: bash .github/scripts/retry.sh 2 python3 scripts/crawl_public_catalog.py
+      - name: Validate import and export policy
+        run: |
+          python3 -m unittest discover -s tests -p 'test_*.py'
+          python3 scripts/export_manting_catalog.py
+      - name: Preserve quarantined discovery report
+        uses: actions/upload-artifact@v4
+        with:
+          name: manting-daily-catalog-candidates
+          path: |
+            MantingDrama/catalog/crawl-candidates.json
+            MantingDrama/catalog/exports/
+          if-no-files-found: error
+          retention-days: 7
