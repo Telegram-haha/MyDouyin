@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
   private LinearLayout hotRow;
   private ImageView featuredImageView;
   private TextView featuredTitleView, featuredBodyView;
-  private final String[] defaultNav = {"首页","电视直播","节目回放","CCTV中央台","香港频道","地方台","港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片","AV","收藏","观看记录","设置"};
+  private final String[] defaultNav = {"首页","电视直播","节目回放","CCTV中央台","香港频道","地方台","港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片","AV","收藏","观看记录","软件中心","设置"};
   private final String[] defaultCategories = {"港剧","日剧","韩剧","泰剧","国产剧","电影","动漫","综艺","短剧"};
   private int wallpaperIndex = 0;
   private final int panel = Color.rgb(13, 27, 50);
@@ -482,7 +482,7 @@ public class MainActivity extends Activity {
   }
   private boolean isFixedNav(String item){
     return "首页".equals(item)||"电视直播".equals(item)||"节目回放".equals(item)
-      ||"收藏".equals(item)||"观看记录".equals(item)||"设置".equals(item)||"AV".equals(item);
+      ||"收藏".equals(item)||"观看记录".equals(item)||"软件中心".equals(item)||"设置".equals(item)||"AV".equals(item);
   }
   private boolean hasPlayableCategory(String category){
     for(int i=0;i<catalogItems.length();i++){
@@ -493,6 +493,7 @@ public class MainActivity extends Activity {
   }
 
   private void selectNav(String item){
+    if(item.equals("软件中心")){try{startActivity(new Intent(this,AppCenterActivity.class));}catch(Exception e){showInfo("无法打开","软件中心暂时无法打开。");}return;}
     if(item.equals("AV")){
       if(!adultCategoryEnabled){showInfo("分类暂未开放","AV 分类默认隐藏，待管理员在云端开启后显示。");return;}
       new AlertDialog.Builder(this).setTitle("成年人内容提示").setMessage("此分类仅供达到所在地法定成年年龄的用户访问。请确认你已达到法定成年年龄，并遵守当地法律及内容平台规则。当前版本仅预留分类入口，尚未配置内容源。")
