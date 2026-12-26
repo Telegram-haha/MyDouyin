@@ -29,6 +29,7 @@ import java.net.URL;
 public class MainActivity extends Activity {
   private static final String CATALOG_URL = "https://raw.githubusercontent.com/Telegram-haha/MyDouyin/manting-hk-drama/MantingDrama/catalog/catalog.json";
   private String cloudApiBase = "";
+  private boolean adultCategoryEnabled = false;
   private static final String PREFS = "manting_settings";
   private static final String CACHE_KEY = "catalog_json";
   private static final String WALL_KEY = "wallpaper";
@@ -54,7 +55,7 @@ public class MainActivity extends Activity {
   private LinearLayout hotRow;
   private ImageView featuredImageView;
   private TextView featuredTitleView, featuredBodyView;
-  private final String[] defaultNav = {"首页","电视直播","CCTV中央台","香港频道","地方台","港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片","收藏","观看记录","设置"};
+  private final String[] defaultNav = {"首页","电视直播","CCTV中央台","香港频道","地方台","港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片","AV","收藏","观看记录","设置"};
   private final String[] defaultCategories = {"港剧","日剧","韩剧","泰剧","国产剧","电影","动漫","综艺","短剧"};
   private int wallpaperIndex = 0;
   private final int panel = Color.rgb(13, 27, 50);
@@ -112,6 +113,7 @@ public class MainActivity extends Activity {
     ScrollView navScroll=new ScrollView(this); LinearLayout navList=new LinearLayout(this); navList.setOrientation(LinearLayout.VERTICAL); navScroll.addView(navList);
     sideNav.addView(navScroll,new LinearLayout.LayoutParams(-1,0,1));
     for(String item:defaultNav){
+      if(item.equals("AV")&&!adultCategoryEnabled)continue;
       TextView b=label(navGlyph(item)+"   "+item,15,item.equals(currentCategory),fg); b.setPadding(dp(14),0,dp(8),0);
       b.setFocusable(true); b.setClickable(true); focusStyle(b,item.equals(currentCategory)); b.setOnClickListener(v->selectNav(item));
       LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(44)); lp.bottomMargin=dp(5); navList.addView(b,lp);
@@ -124,6 +126,15 @@ public class MainActivity extends Activity {
     page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
     buildHero(body); buildAdSlot(body); buildTrendingSection(body); buildOwnerPanel(body); buildCategorySection(body); buildLibrarySection(body);
     setContentView(rootView); if(selectedNav!=null) selectedNav.requestFocus();
+  }
+  private void rebuildNavigation(){
+    if(sideNav==null)return;
+    for(int i=0;i<sideNav.getChildCount();i++)if(sideNav.getChildAt(i) instanceof ScrollView){
+      ScrollView sc=(ScrollView)sideNav.getChildAt(i);LinearLayout list=(LinearLayout)sc.getChildAt(0);list.removeAllViews();selectedNav=null;
+      for(String item:defaultNav){if(item.equals("AV")&&!adultCategoryEnabled)continue;
+        TextView b=label(navGlyph(item)+"   "+item,15,item.equals(currentCategory),fg);b.setPadding(dp(14),0,dp(8),0);b.setFocusable(true);b.setClickable(true);focusStyle(b,item.equals(currentCategory));b.setOnClickListener(v->selectNav(item));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(44));lp.bottomMargin=dp(5);list.addView(b,lp);if(item.equals(currentCategory))selectedNav=b;
+      }
+    }
   }
   private String navGlyph(String s){ if(s.equals("首页"))return "⌂"; if(s.equals("收藏"))return "☆"; if(s.equals("观看记录"))return "◷"; if(s.equals("设置"))return "⚙"; if(s.equals("电影"))return "▶"; if(s.equals("动漫"))return "✦"; return "▣"; }
 
@@ -164,7 +175,7 @@ public class MainActivity extends Activity {
   private void rebuildCategories(){
     if(categoryRow==null)return; categoryRow.removeAllViews();
     JSONArray cats= catalogCategories.length()>0?catalogCategories:null;
-    if(cats!=null){ for(int i=0;i<cats.length();i++) addCategory(cats.optString(i)); }
+    if(cats!=null){ for(int i=0;i<cats.length();i++){String name=cats.optString(i);if(name.equals("AV")&&!adultCategoryEnabled)continue;addCategory(name);} }
     else for(String s:defaultCategories)addCategory(s);
   }
   private void addCategory(String item){
@@ -335,6 +346,14 @@ public class MainActivity extends Activity {
   }
 
   private void selectNav(String item){
+    if(item.equals("AV")){
+      if(!adultCategoryEnabled){showInfo("分类暂未开放","AV 分类默认隐藏，待管理员在云端开启后显示。");return;}
+      new AlertDialog.Builder(this).setTitle("成年人内容提示").setMessage("此分类仅供达到所在地法定成年年龄的用户访问。请确认你已达到法定成年年龄，并遵守当地法律及内容平台规则。当前版本仅预留分类入口，尚未配置内容源。")
+        .setNegativeButton("取消",null).setPositiveButton("我已成年，继续",(d,w)->openCategory("AV")).show();return;
+    }
+    openCategory(item);
+  }
+  private void openCategory(String item){
     currentCategory=item;
     if(item.equals("设置")){showSettings();return;}
     if(item.equals("收藏")||item.equals("观看记录")){showInfo(item,"此版本先保留固定入口；收藏和观看记录功能将在后续功能完善时接入。");return;}
@@ -404,8 +423,9 @@ public class MainActivity extends Activity {
       hotRecommendations=root.optJSONArray("hotRecommendations")==null?new JSONArray():root.optJSONArray("hotRecommendations");
       featuredPanel=root.optJSONObject("featuredPanel")==null?new JSONObject():root.optJSONObject("featuredPanel");
       adConfig=root.optJSONObject("advertising")==null?new JSONObject():root.optJSONObject("advertising");
+      adultCategoryEnabled=root.optBoolean("adultCategoryEnabled",false);
       cloudApiBase=root.optString("cloudApiBase","").replaceAll("/+$","");
-      if(refreshUi){rebuildCategories();renderTrending();renderAdConfig();renderOwnerPanel();renderLibrary();}
+      if(refreshUi){rebuildNavigation();rebuildCategories();renderTrending();renderAdConfig();renderOwnerPanel();renderLibrary();}
       renderAdConfig();
       if(!cloudApiBase.isEmpty())reportAnalytics("heartbeat","");
     }catch(Exception ignored){}
