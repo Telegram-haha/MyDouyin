@@ -1,0 +1,36 @@
+name: Daily Manting Music Source Health Check
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'remote-config/music-sources.json'
+      - 'scripts/check_music_sources.py'
+      - '.github/workflows/music-source-health.yml'
+permissions:
+  contents: write
+concurrency:
+  group: manting-music-source-health
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: manting-platform-foundation
+      - name: Validate config and check approved source endpoints
+        run: python3 scripts/check_music_sources.py
+      - name: Publish health status without rebuilding APK
+        run: |
+          if git diff --quiet -- remote-config/music-health.json; then
+            echo "No health status changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add remote-config/music-health.json
+          git commit -m "Update daily Manting music source health"
+          git push origin HEAD:manting-platform-foundation
