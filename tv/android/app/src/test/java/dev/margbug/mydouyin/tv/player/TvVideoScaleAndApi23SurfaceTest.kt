@@ -113,10 +113,11 @@ class TvVideoScaleAndApi23SurfaceTest {
     }
 
     @Test
-    fun textureIsOnlyNeededBeforeNougat() {
+    fun textureIsPreferredAcrossAndroidVersions() {
         assertTrue(shouldUseTextureViewForTv(22))
         assertTrue(shouldUseTextureViewForTv(23))
-        assertFalse(shouldUseTextureViewForTv(24))
+        assertTrue(shouldUseTextureViewForTv(24))
+        assertTrue(shouldUseTextureViewForTv(35))
     }
 
     @Test
@@ -144,7 +145,7 @@ class TvVideoScaleAndApi23SurfaceTest {
         show(portrait)
         val previous = output()
         show(drama)
-        assertTrue(output() is SurfaceView)
+        assertEquals(Build.VERSION.SDK_INT <= 23, output() is SurfaceView)
         show(drama.copy(videoCodec = "avc1"))
         if (Build.VERSION.SDK_INT <= 23) {
             assertFalse(previous.isAttachedToWindow)
@@ -174,7 +175,7 @@ class TvVideoScaleAndApi23SurfaceTest {
         val output = compose.runMain {
             compose.activity.window.decorView.allViews.single { it is SurfaceView || it is TextureView }
         }
-        assertEquals(Build.VERSION.SDK_INT <= 23, output is TextureView)
+        assertTrue(output is TextureView)
     }
 
     /**
@@ -196,8 +197,8 @@ class TvVideoScaleAndApi23SurfaceTest {
         }
         val live = PlaySession("live", Mode.BILI, "room", streamUrl = "", streamType = "hls", isLive = true)
         val first = outputOf(live)
-        assertTrue(first is SurfaceView)
-        assertTrue("视频输出  SurfaceView" in pb.diagnostics.report(compose.activity))
+        assertEquals(Build.VERSION.SDK_INT <= 23, first is SurfaceView)
+        assertEquals(Build.VERSION.SDK_INT <= 23, "视频输出  SurfaceView" in pb.diagnostics.report(compose.activity))
         // One view for all of them: going from mode to mode never swaps the decoder's output.
         for (s in listOf(drama, drama.copy(videoCodec = "avc1"), portrait)) assertSame(first, outputOf(s))
     }
@@ -261,7 +262,7 @@ class TvVideoScaleAndApi23SurfaceTest {
         val view = compose.runMain {
             compose.activity.window.decorView.allViews.single { it is TextureView || it is SurfaceView }
         }
-        assertTrue(view.javaClass.name, if (Build.VERSION.SDK_INT == 23) view is TextureView else view is SurfaceView)
+        assertTrue(view.javaClass.name, view is TextureView)
         val holder = (view as? SurfaceView)?.holder as? ShadowSurfaceView.FakeSurfaceHolder
         val initialCallbacks = holder?.callbacks.orEmpty().toSet()
         val first = ExoPlayer.Builder(compose.activity).build()
