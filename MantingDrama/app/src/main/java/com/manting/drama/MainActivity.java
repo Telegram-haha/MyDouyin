@@ -142,6 +142,7 @@ public class MainActivity extends Activity {
   private void buildTopBar(){
     LinearLayout top=new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL);
     pageTitle=label("曼婷专享港剧",23,true,fg); top.addView(pageTitle,new LinearLayout.LayoutParams(0,dp(52),1));
+    TextView assistantButton=label("  ✦ 助手  ",14,true,fg); assistantButton.setGravity(Gravity.CENTER); assistantButton.setFocusable(true); assistantButton.setClickable(true); focusStyle(assistantButton,false); assistantButton.setOnClickListener(v->{try{startActivity(new Intent(this,ChatAssistantActivity.class));}catch(Exception e){showInfo("无法打开","智能助手暂时无法打开。");}}); top.addView(assistantButton,new LinearLayout.LayoutParams(-2,dp(42)));
     search=new EditText(this); search.setSingleLine(true); search.setTextSize(14); search.setTextColor(fg); search.setHintTextColor(muted);
     search.setHint("搜索剧名、演员或关键词"); search.setImeOptions(EditorInfo.IME_ACTION_SEARCH); search.setPadding(dp(14),0,dp(14),0); search.setBackground(shape(panel2,22));
     top.addView(search,new LinearLayout.LayoutParams(dp(250),dp(42)));
@@ -685,5 +686,5 @@ public class MainActivity extends Activity {
       if(!cloudApiBase.isEmpty())reportAnalytics("heartbeat","");
     }catch(Exception ignored){}
   }
-  @Override public boolean onKeyDown(int keyCode,KeyEvent event){if(keyCode==KeyEvent.KEYCODE_BACK){if(!"首页".equals(currentCategory)){selectNav("首页");return true;}}return super.onKeyDown(keyCode,event);}
+  @Override public boolean onKeyDown(int keyCode,KeyEvent event){if(keyCode==KeyEvent.KEYCODE_VOICE_ASSIST||keyCode==KeyEvent.KEYCODE_ASSIST){try{startActivity(new Intent(this,ChatAssistantActivity.class));return true;}catch(Exception ignored){}}if(keyCode==KeyEvent.KEYCODE_BACK){if(!"首页".equals(currentCategory)){selectNav("首页");return true;}}return super.onKeyDown(keyCode,event);}
 }
