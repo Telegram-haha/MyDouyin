@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "updatedAt": "2026-12-26",
   "categories": [
     "港剧",
@@ -15,6 +15,24 @@
     "综艺",
     "纪录片"
   ],
+  "hotRecommendations": [],
+  "featuredPanel": {
+    "enabled": true,
+    "title": "专属公共信息",
+    "body": "此区域由管理员统一更新，所有用户同步查看。",
+    "imageUrl": "",
+    "updatedAt": "2026-12-26"
+  },
   "items": [],
-  "notice": "仅收录经过核验、免费且具有合法播放权限的内容。"
+  "recommendationPolicy": {
+    "sortBy": [
+      "doubanScore",
+      "scoreCount",
+      "heatScore",
+      "freshnessScore"
+    ],
+    "requireVerifiedScore": true,
+    "hideUnverifiedRatings": true
+  },
+  "notice": "仅收录经过核验、免费且具有合法播放权限的内容。热门推荐须使用可核验的评分人数与热度数据。"
 }
