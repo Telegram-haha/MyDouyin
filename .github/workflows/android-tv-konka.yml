@@ -54,17 +54,21 @@ jobs:
       - name: Build Go core and assemble debug APKs
         run: ./scripts/build-android-tv.sh debug
 
-      - name: Name universal APK 海外抖音
+      - name: Name split and universal APKs
         run: |
           APK_DIR="tv/android/app/build/outputs/apk/debug"
-          UNIVERSAL_APK="$(find "$APK_DIR" -maxdepth 1 -type f -name '*universal*.apk' -print -quit)"
-          test -n "$UNIVERSAL_APK"
-          cp "$UNIVERSAL_APK" "$APK_DIR/海外抖音.apk"
+          DIST_DIR="$APK_DIR/delivery"
+          mkdir -p "$DIST_DIR"
+          cp "$APK_DIR/app-arm64-v8a-debug.apk" "$DIST_DIR/海外抖音-ARM64.apk"
+          cp "$APK_DIR/app-armeabi-v7a-debug.apk" "$DIST_DIR/海外抖音-ARM32.apk"
+          UNIVERSAL_APK="$APK_DIR/app-universal-debug.apk"
+          test -f "$UNIVERSAL_APK"
+          cp "$UNIVERSAL_APK" "$DIST_DIR/海外抖音-通用版.apk"
 
-      - name: Upload installable APK
+      - name: Upload installable APKs
         uses: actions/upload-artifact@v4
         with:
-          name: 海外抖音
-          path: tv/android/app/build/outputs/apk/debug/海外抖音.apk
+          name: 海外抖音-精简版与通用版
+          path: tv/android/app/build/outputs/apk/debug/delivery/*.apk
           if-no-files-found: error
           retention-days: 14
