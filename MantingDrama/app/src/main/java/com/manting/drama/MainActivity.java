@@ -412,7 +412,7 @@ public class MainActivity extends Activity {
   private void openCategory(String item){
     currentCategory=item;
     if(item.equals("设置")){showSettings();return;}
-    if(item.equals("收藏")||item.equals("观看记录")){showInfo(item,"此版本先保留固定入口；收藏和观看记录功能将在后续功能完善时接入。");return;}
+    // Favorites and viewing history are backed by local SharedPreferences and are rendered by renderLibrary().
     renderLibrary();
     if(selectedNav!=null)selectedNav.setTypeface(Typeface.DEFAULT,Typeface.NORMAL);
     for(int i=0;i<sideNav.getChildCount();i++){View c=sideNav.getChildAt(i);if(c instanceof ScrollView){LinearLayout l=(LinearLayout)((ScrollView)c).getChildAt(0);for(int j=0;j<l.getChildCount();j++){TextView v=(TextView)l.getChildAt(j);boolean active=v.getText().toString().endsWith(item);v.setBackground(shape(active?Color.rgb(27,91,164):panel2,12));v.setTypeface(Typeface.DEFAULT,active?Typeface.BOLD:Typeface.NORMAL);if(active)selectedNav=v;}}}
