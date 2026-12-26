@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-27",
+  "purpose": "Research register for legal free content sources. Entries here are discovery/official-portal records, not playable media streams.",
+  "rules": {
+    "neverTreatPortalAsStream": true,
+    "requirePerTitleRightsReview": true,
+    "requireTargetRegionCheck": true,
+    "requireRealPlaybackTest": true,
+    "requireAttribution": true,
+    "rejectPaywallDrmLoginBypass": true,
+    "hideUnverifiedMedia": true
+  },
+  "sources": [
+    {
+      "id": "cna-live",
+      "name": "CNA Live TV",
+      "contentTypes": [
+        "live"
+      ],
+      "region": "Singapore and CNA's officially served territories",
+      "url": "https://www.channelnewsasia.com/watch",
+      "status": "official_portal_added",
+      "access": "Free official live webpage; native third-party stream/API permission not established",
+      "integration": "OfficialPortalActivity WebView only",
+      "evidence": [
+        "https://www.channelnewsasia.com/watch",
+        "https://www.channelnewsasia.com/watch/cna-livestream-1590771"
+      ],
+      "nextChecks": [
+        "Confirm Android 9 WebView playback on target device",
+        "Confirm territory behavior and terms",
+        "Do not extract protected stream URLs"
+      ]
+    },
+    {
+      "id": "cna-programmes",
+      "name": "CNA Watch programmes",
+      "contentTypes": [
+        "vod",
+        "documentary",
+        "current_affairs"
+      ],
+      "region": "Per programme; official availability varies",
+      "url": "https://www.channelnewsasia.com/watch",
+      "status": "official_portal_added",
+      "access": "Official programme catalogue; individual title rights/region and embed permissions require review",
+      "integration": "OfficialPortalActivity WebView only",
+      "evidence": [
+        "https://www.channelnewsasia.com/watch"
+      ],
+      "nextChecks": [
+        "Review each programme's playback and territory conditions",
+        "Do not treat programme page as a reusable media URL"
+      ]
+    },
+    {
+      "id": "loc-national-screening-room",
+      "name": "Library of Congress National Screening Room",
+      "contentTypes": [
+        "film",
+        "historical_film",
+        "short_film"
+      ],
+      "region": "Worldwide webpage access; rights vary by individual title and jurisdiction",
+      "url": "https://www.loc.gov/collections/national-screening-room/about-this-collection/",
+      "status": "official_portal_added",
+      "access": "Most titles are freely available online; collection also includes copyrighted works and special-permission titles",
+      "integration": "Official portal now; individual media only after item-level rights and playback verification",
+      "evidence": [
+        "https://www.loc.gov/collections/national-screening-room/about-this-collection/",
+        "https://www.loc.gov/collections/national-screening-room/about-this-collection/rights-and-access/"
+      ],
+      "nextChecks": [
+        "Select only items explicitly identified as public domain or with a reuse license broad enough for app playback",
+        "Check soundtrack and underlying work rights",
+        "Test direct MP4 compatibility and target-region access"
+      ]
+    },
+    {
+      "id": "loc-citizen-dj-public-domain",
+      "name": "Library of Congress Citizen DJ public-domain subset",
+      "contentTypes": [
+        "film",
+        "short_film",
+        "archive_film"
+      ],
+      "region": "US public domain; other jurisdictions require review",
+      "url": "https://citizen-dj.labs.loc.gov/loc-national-screening-room/use/",
+      "status": "official_portal_added",
+      "access": "Subset identified as US government-created public-domain works; attribution recommended",
+      "integration": "Official portal now; selected item candidates require exact asset and region verification",
+      "evidence": [
+        "https://citizen-dj.labs.loc.gov/loc-national-screening-room/use/"
+      ],
+      "nextChecks": [
+        "Resolve item metadata to exact media file",
+        "Check full-film rights, not only sampled audio/video excerpts",
+        "Test H.264/AAC or supported MP4 playback on Android 9"
+      ]
+    },
+    {
+      "id": "licensed-serials-global",
+      "name": "Official free serial / drama catalogues",
+      "contentTypes": [
+        "series",
+        "drama",
+        "episode"
+      ],
+      "region": "Per title and territory",
+      "url": "",
+      "status": "research_pending",
+      "access": "No series source is currently approved for in-app playback",
+      "integration": "Do not display as available content until official permission and actual playback are verified",
+      "evidence": [],
+      "nextChecks": [
+        "Prioritize broadcaster-owned full episodes with explicit free viewing and app/embed permission",
+        "Check episode-level region and ad/login requirements",
+        "Do not use scraped unofficial drama sites"
+      ]
+    },
+    {
+      "id": "licensed-global-live",
+      "name": "Official global free-to-watch live channels",
+      "contentTypes": [
+        "live"
+      ],
+      "region": "Per channel and territory",
+      "url": "",
+      "status": "research_pending",
+      "access": "No new third-party direct stream is approved by this register",
+      "integration": "Official portal only until direct stream reuse permission is established",
+      "evidence": [],
+      "nextChecks": [
+        "Prioritize broadcaster-published public player/API terms",
+        "Check target region including Singapore and mainland China separately",
+        "Test stream stability and codec on Android 9 / ARMv7"
+      ]
+    }
+  ]
+}
