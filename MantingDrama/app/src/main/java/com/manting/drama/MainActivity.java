@@ -651,6 +651,8 @@ public class MainActivity extends Activity {
     });t.setDaemon(true);t.start();
   }
   private void reportSearch(String term){
+    // Search terms are diagnostic data: never upload unless the user explicitly opted in.
+    if(!getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false))return;
     if(cloudApiBase==null||cloudApiBase.isEmpty())return;
     String cleaned=term.trim();if(cleaned.length()<2)return;
     Thread t=new Thread(()->{HttpURLConnection c=null;try{JSONObject data=new JSONObject();data.put("query",cleaned);data.put("deviceId",deviceId());c=(HttpURLConnection)new URL(cloudApiBase+"/api/search").openConnection();c.setRequestMethod("POST");c.setDoOutput(true);c.setConnectTimeout(5000);c.setReadTimeout(5000);c.setRequestProperty("Content-Type","application/json; charset=utf-8");c.getOutputStream().write(data.toString().getBytes("UTF-8"));c.getInputStream().close();}catch(Exception ignored){}finally{if(c!=null)c.disconnect();}});t.setDaemon(true);t.start();
