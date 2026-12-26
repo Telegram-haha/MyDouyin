@@ -1023,5 +1023,38 @@
       "纯广告频道",
       "收费频道"
     ]
+  },
+  "contentPolicy": {
+    "excludeGenres": [
+      "抗战神剧",
+      "抗日神剧",
+      "抗战雷剧"
+    ],
+    "excludedLabels": [
+      "抗战神剧",
+      "抗日神剧",
+      "手撕鬼子",
+      "包子雷",
+      "裤裆藏雷"
+    ],
+    "rules": [
+      "Do not ingest, publish, recommend, index, or show sensationalized anti-Japanese-war fantasy dramas (抗战神剧).",
+      "Reject items explicitly labeled as 抗战神剧/抗日神剧/抗战雷剧 or marked rejected_sensationalized.",
+      "Reject well-known sensationalized tropes when they are explicitly described as the content's premise, including 手撕鬼子、包子雷、裤裆藏雷.",
+      "Do not reject serious historically grounded anti-war documentaries or dramas solely because they concern the War of Resistance; they require separate historical-accuracy review.",
+      "Ambiguous anti-war titles remain hidden until historicalAccuracyReview is approved; do not infer approval from popularity or source availability."
+    ],
+    "historicalAccuracyReviewRequiredFor": [
+      "抗战",
+      "抗日",
+      "敌后抗战",
+      "中国抗日战争"
+    ],
+    "acceptedHistoricalAccuracyReview": [
+      "approved"
+    ],
+    "rejectedHistoricalAccuracyReview": [
+      "rejected_sensationalized"
+    ]
   }
 }
