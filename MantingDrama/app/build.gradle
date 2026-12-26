@@ -1,4 +1,18 @@
 plugins { id 'com.android.application' }
+
+def moonAsset = file("src/main/assets/moon_launcher.jpg.b64")
+def moonOutput = file("src/main/res/drawable-nodpi/moon_launcher.jpg")
+
+tasks.register("decodeMoonLauncher") {
+    inputs.file(moonAsset)
+    outputs.file(moonOutput)
+    doLast {
+        moonOutput.parentFile.mkdirs()
+        moonOutput.bytes = java.util.Base64.getDecoder().decode(moonAsset.text.trim())
+    }
+}
+tasks.named("preBuild").configure { dependsOn("decodeMoonLauncher") }
+
 android {
     namespace 'com.manting.drama'
     compileSdk 35
@@ -6,7 +20,7 @@ android {
         applicationId 'com.manting.drama'
         minSdk 23
         targetSdk 28
-        versionCode 2
-        versionName '1.1-shell'
+        versionCode 3
+        versionName '1.2-moon-icon'
     }
 }
