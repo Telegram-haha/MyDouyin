@@ -1,0 +1,79 @@
+const json = (data, status = 200) => new Response(JSON.stringify(data), {
+  status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET,POST,PUT,OPTIONS" }
+});
+const now = () => new Date().toISOString();
+async function digest(value) {
+  const bytes = new TextEncoder().encode(value);
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(hash)].map(x => x.toString(16).padStart(2,"0")).join("");
+}
+async function sign(value, secret) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), {name:"HMAC",hash:"SHA-256"}, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
+  return btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
+}
+async function authorized(request, env) {
+  const token = (request.headers.get("cookie") || "").split(";").map(x=>x.trim()).find(x=>x.startsWith("manting_session="))?.slice(16);
+  if (!token || !env.SESSION_SECRET) return false;
+  const parts = token.split(".");
+  if (parts.length !== 2 || Number(parts[0]) < Date.now()) return false;
+  return (await sign(parts[0], env.SESSION_SECRET)) === parts[1];
+}
+async function getCatalog(env) {
+  const row = await env.DB.prepare("SELECT json FROM catalog WHERE id=1").first();
+  if (row?.json) return JSON.parse(row.json);
+  return {schemaVersion:2,updatedAt:now(),categories:["港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片"],hotRecommendations:[],featuredPanel:{enabled:true,title:"专属公共信息",body:"此区域内容由管理员统一更新。",imageUrl:""},items:[],recommendationPolicy:{requireVerifiedScore:true,hideUnverifiedRatings:true}};
+}
+export default {
+ async fetch(request, env) {
+  const url = new URL(request.url);
+  if (request.method === "OPTIONS") return new Response(null,{headers:{"access-control-allow-origin":"*","access-control-allow-headers":"content-type","access-control-allow-methods":"GET,POST,PUT,OPTIONS"}});
+  try {
+   if (url.pathname === "/api/health") return json({ok:true,service:"曼婷专享港剧云端服务"});
+   if (url.pathname === "/api/catalog" && request.method === "GET") return json(await getCatalog(env));
+   if (url.pathname === "/api/analytics" && request.method === "POST") {
+    const body = await request.json();
+    const id = String(body.deviceId || "").slice(0,128);
+    const type = String(body.event || "open").slice(0,32);
+    if (!id || !["open","heartbeat","content_open"].includes(type)) return json({error:"invalid_event"},400);
+    const hash = await digest(id + ":" + env.DEVICE_HASH_SALT);
+    const stamp = now();
+    await env.DB.prepare("INSERT INTO devices(device_hash,first_seen,last_seen,app_version) VALUES(?,?,?,?) ON CONFLICT(device_hash) DO UPDATE SET last_seen=excluded.last_seen, app_version=excluded.app_version").bind(hash,stamp,stamp,String(body.version||"unknown").slice(0,32)).run();
+    await env.DB.prepare("INSERT INTO events(device_hash,event_type,content_id,created_at) VALUES(?,?,?,?)").bind(hash,type,String(body.contentId||"").slice(0,128),stamp).run();
+    return json({ok:true});
+   }
+   if (url.pathname === "/api/admin/login" && request.method === "POST") {
+    const body = await request.json();
+    if (!env.ADMIN_PASSWORD || String(body.password||"") !== env.ADMIN_PASSWORD) return json({error:"账号或密码错误"},401);
+    const expiry = String(Date.now()+12*60*60*1000);
+    const token = expiry+"."+await sign(expiry,env.SESSION_SECRET);
+    return new Response(JSON.stringify({ok:true}),{headers:{"content-type":"application/json","set-cookie":"manting_session="+token+"; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=43200","cache-control":"no-store","access-control-allow-origin":"*"}});
+   }
+   if (url.pathname.startsWith("/api/admin/")) {
+    if (!(await authorized(request,env))) return json({error:"unauthorized"},401);
+    if (url.pathname === "/api/admin/catalog" && request.method === "GET") return json(await getCatalog(env));
+    if (url.pathname === "/api/admin/catalog" && request.method === "PUT") {
+      const body = await request.json();
+      if (!Array.isArray(body.categories) || !Array.isArray(body.items) || !Array.isArray(body.hotRecommendations) || typeof body.featuredPanel !== "object") return json({error:"目录结构不完整"},400);
+      body.schemaVersion=2; body.updatedAt=now();
+      await env.DB.prepare("INSERT INTO catalog(id,json,updated_at) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET json=excluded.json,updated_at=excluded.updated_at").bind(JSON.stringify(body),body.updatedAt).run();
+      return json({ok:true,updatedAt:body.updatedAt});
+    }
+    if (url.pathname === "/api/admin/stats" && request.method === "GET") {
+      const [total,day,week,month,online,events,hot] = await Promise.all([
+       env.DB.prepare("SELECT COUNT(*) n FROM devices").first(),
+       env.DB.prepare("SELECT COUNT(*) n FROM devices WHERE last_seen >= datetime('now','-1 day')").first(),
+       env.DB.prepare("SELECT COUNT(*) n FROM devices WHERE last_seen >= datetime('now','-7 day')").first(),
+       env.DB.prepare("SELECT COUNT(*) n FROM devices WHERE last_seen >= datetime('now','-30 day')").first(),
+       env.DB.prepare("SELECT COUNT(*) n FROM devices WHERE last_seen >= datetime('now','-5 minute')").first(),
+       env.DB.prepare("SELECT substr(created_at,1,10) day, COUNT(*) n FROM events WHERE created_at >= datetime('now','-14 day') GROUP BY day ORDER BY day DESC").all(),
+       env.DB.prepare("SELECT content_id,COUNT(*) n FROM events WHERE event_type='content_open' AND created_at >= datetime('now','-30 day') GROUP BY content_id ORDER BY n DESC LIMIT 10").all()
+      ]);
+      return json({total:total.n,activeToday:day.n,active7Days:week.n,active30Days:month.n,onlineEstimate:online.n, dailyEvents:events.results||[], popularContent:hot.results||[]});
+    }
+   }
+   if (url.pathname === "/admin" || url.pathname === "/admin/") return env.ASSETS.fetch(new Request(new URL("/admin.html",url),request));
+   return env.ASSETS.fetch(request);
+  } catch (e) { return json({error:"server_error",message:String(e.message||e)},500); }
+ }
+};
