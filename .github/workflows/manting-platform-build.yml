@@ -21,6 +21,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Restore stable debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: manting-debug-keystore-v1
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
@@ -30,10 +35,13 @@ jobs:
         run: |
           APK='MantingDrama/app/build/outputs/apk/debug/app-debug.apk'
           test -s "$APK"
-          ls -lh "$APK"
-          sha256sum "$APK"
+          unzip -t "$APK"
+          mkdir -p dist
+          cp "$APK" 'dist/曼婷专享港剧.apk'
+          ls -lh 'dist/曼婷专享港剧.apk'
+          sha256sum 'dist/曼婷专享港剧.apk'
       - uses: actions/upload-artifact@v4
         with:
           name: 曼婷专享港剧-平台预览版
-          path: MantingDrama/app/build/outputs/apk/debug/app-debug.apk
+          path: dist/曼婷专享港剧.apk
           retention-days: 30

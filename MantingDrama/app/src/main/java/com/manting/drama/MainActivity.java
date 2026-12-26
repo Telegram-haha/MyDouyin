@@ -156,7 +156,8 @@ public class MainActivity extends Activity {
     heroView.setPadding(dp(28),dp(18),dp(28),dp(18)); applyHeroWallpaper();
     LinearLayout copy=new LinearLayout(this); copy.setOrientation(LinearLayout.VERTICAL);
     copy.addView(label("MOONLIGHT  ·  ASIAN CINEMA",11,true,Color.rgb(169,199,241)));
-    TextView heading=label("好故事，\n在月光下相遇",27,true,fg); heading.setPadding(0,dp(8),0,dp(6)); copy.addView(heading);
+    TextView heading=label("好故事，
+在月光下相遇",27,true,fg); heading.setPadding(0,dp(8),0,dp(6)); copy.addView(heading);
     copy.addView(label("港剧 · 日剧 · 韩剧 · 泰剧 · 电影 · 短剧",13,false,muted));
     TextView badge=label("  云端片库 · 内容持续更新  ",12,true,Color.WHITE); badge.setGravity(Gravity.CENTER); badge.setBackground(shape(accent,16));
     LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,dp(30)); bp.topMargin=dp(12); copy.addView(badge,bp);
@@ -181,7 +182,8 @@ public class MainActivity extends Activity {
   }
   private void addCategory(String item){
     if(item==null||item.trim().isEmpty())return;
-    TextView t=label(categoryGlyph(item)+"\n"+item,15,true,fg); t.setGravity(Gravity.CENTER); t.setFocusable(true); t.setClickable(true);
+    TextView t=label(categoryGlyph(item)+"
+"+item,15,true,fg); t.setGravity(Gravity.CENTER); t.setFocusable(true); t.setClickable(true);
     t.setBackground(shape(categoryColor(item),13)); t.setOnFocusChangeListener((v,f)->{v.setBackground(shape(f?Color.rgb(49,113,191):categoryColor(item),13));v.setScaleX(f?1.04f:1f);v.setScaleY(f?1.04f:1f);});
     t.setOnClickListener(v->selectNav(item)); LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(112),dp(76));lp.rightMargin=dp(10);categoryRow.addView(t,lp);
   }
@@ -601,9 +603,11 @@ public class MainActivity extends Activity {
   }
 
   private void showSettings(){
-    boolean analyticsEnabled=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false);\n    String[] options={"选择应用壁纸","代理订阅设置","匿名使用统计（"+(analyticsEnabled?"已开启":"默认关闭")+"）"};
+    boolean analyticsEnabled=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false);
+    String[] options={"选择应用壁纸","代理订阅设置","匿名使用统计（"+(analyticsEnabled?"已开启":"默认关闭")+"）"};
     new AlertDialog.Builder(this).setTitle("设置").setItems(options,(d,which)->{
-      if(which==1){try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}return;}\n      if(which==2){boolean enabled=!getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false);getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("analytics_opt_in",enabled).apply();if(enabled){reportAnalytics("open","");scheduleHeartbeat();}showInfo("隐私设置",enabled?"已开启匿名使用统计。设备标识会在服务端哈希处理，用于汇总活跃设备和使用情况。":"已关闭匿名使用统计，不再上传设备活跃和搜索记录。");return;}
+      if(which==1){try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}return;}
+      if(which==2){boolean enabled=!getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false);getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("analytics_opt_in",enabled).apply();if(enabled){reportAnalytics("open","");scheduleHeartbeat();}showInfo("隐私设置",enabled?"已开启匿名使用统计。设备标识会在服务端哈希处理，用于汇总活跃设备和使用情况。":"已关闭匿名使用统计，不再上传设备活跃和搜索记录。");return;}
       String[] walls=new String[WALL_NAMES.length];for(int i=0;i<WALL_NAMES.length;i++)walls[i]=WALL_NAMES[i]+(i==wallpaperIndex?"  ✓":"");
       new AlertDialog.Builder(this).setTitle("选择应用壁纸").setItems(walls,(wd,index)->{
         wallpaperIndex=index;getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(WALL_KEY,index).apply();
@@ -637,6 +641,7 @@ public class MainActivity extends Activity {
     return id;
   }
   private void reportAnalytics(String event,String contentId){
+    if(!getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false))return;
     if(cloudApiBase==null||cloudApiBase.isEmpty())return;
     Thread t=new Thread(()->{
       HttpURLConnection c=null;
@@ -653,7 +658,8 @@ public class MainActivity extends Activity {
     Thread t=new Thread(()->{HttpURLConnection c=null;try{JSONObject data=new JSONObject();data.put("query",cleaned);data.put("deviceId",deviceId());c=(HttpURLConnection)new URL(cloudApiBase+"/api/search").openConnection();c.setRequestMethod("POST");c.setDoOutput(true);c.setConnectTimeout(5000);c.setReadTimeout(5000);c.setRequestProperty("Content-Type","application/json; charset=utf-8");c.getOutputStream().write(data.toString().getBytes("UTF-8"));c.getInputStream().close();}catch(Exception ignored){}finally{if(c!=null)c.disconnect();}});t.setDaemon(true);t.start();
   }
   private void scheduleHeartbeat(){
-    if(!getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false))return;\n    main.postDelayed(new Runnable(){public void run(){if(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false)){reportAnalytics("heartbeat","");scheduleHeartbeat();}}},5*60*1000);
+    if(!getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false))return;
+    main.postDelayed(new Runnable(){public void run(){if(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false)){reportAnalytics("heartbeat","");scheduleHeartbeat();}}},5*60*1000);
   }
 
   private void parseCatalog(String raw,boolean refreshUi){
