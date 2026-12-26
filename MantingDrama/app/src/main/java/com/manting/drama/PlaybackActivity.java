@@ -40,6 +40,10 @@ public class PlaybackActivity extends Activity {
     if(index<0||index>=urls.size())index=0;
     if(urls.isEmpty()||!valid(urls.get(index))){finish();return;}
 
+    // The active movie/live stream has absolute priority over optional background work.
+    ResourceGovernor.get(this).setPlaybackActive(true);
+    PreloadScheduler.cancelAll();
+
     FrameLayout root=new FrameLayout(this);
     root.setBackgroundColor(Color.BLACK);
     video=new VideoView(this);
@@ -86,5 +90,9 @@ public class PlaybackActivity extends Activity {
     }
     return super.onKeyDown(keyCode,event);
   }
-  @Override protected void onDestroy(){if(video!=null){video.stopPlayback();video=null;}super.onDestroy();}
+  @Override protected void onDestroy(){
+    if(video!=null){video.stopPlayback();video=null;}
+    ResourceGovernor.get(this).setPlaybackActive(false);
+    super.onDestroy();
+  }
 }
