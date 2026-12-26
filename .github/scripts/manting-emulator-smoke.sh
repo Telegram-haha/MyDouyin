@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
-APK="$GITHUB_WORKSPACE/MantingDrama/app/build/outputs/apk/debug/app-debug.apk"
+WORKSPACE="${GITHUB_WORKSPACE:-$PWD}"
+APK="$WORKSPACE/MantingDrama/app/build/outputs/apk/debug/app-debug.apk"
 if [ ! -s "$APK" ]; then
-  APK="$(find "$GITHUB_WORKSPACE/MantingDrama/app/build/outputs/apk" -type f -name '*.apk' -print -quit)"
+  APK="$(find "$WORKSPACE/MantingDrama/app/build/outputs/apk" -type f -name '*.apk' -print -quit 2>/dev/null || true)"
 fi
 test -s "$APK"
-adb wait-for-device
+timeout 180s adb wait-for-device
 adb install -r "$APK"
 adb logcat -c
 timeout 30s adb shell am start -n com.manting.drama/.MainActivity
@@ -14,7 +15,11 @@ pid="$(timeout 10s adb shell pidof com.manting.drama | tr -d '\r' || true)"
 test -n "$pid"
 adb shell input keyevent 22
 adb shell input keyevent 21
-timeout 30s adb shell am start -n com.manting.drama/.MusicActivity
+# Exercise the app-owned navigation path; MusicActivity is intentionally not exported.
+adb shell input keyevent 20
+adb shell input keyevent 20
+adb shell input keyevent 20
+adb shell input keyevent 66
 sleep 5
 music_pid="$(timeout 10s adb shell pidof com.manting.drama | tr -d '\r' || true)"
 test -n "$music_pid"
