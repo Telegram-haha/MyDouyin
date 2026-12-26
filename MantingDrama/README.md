@@ -12,7 +12,7 @@ Android TV application for a carefully curated Asian-video catalogue. The app ta
 ## Current implementation
 
 - Android TV landscape interface with category navigation and search.
-- Media3/ExoPlayer playback activity with HLS, DASH, progressive MP4, and audio playback modules.
+- Media3/ExoPlayer playback activity with HLS, DASH, progressive MP4, and audio playback modules; low-memory buffer limits and verified-route failover.
 - Local favorites and up to 100 recent viewing-history entries.
 - Music category shell; Media3 can handle audio formats, but no track is shown until its free access, authorization, and playback are verified.
 - Static catalogue fallback and optional Cloudflare Worker/D1 catalogue API.
@@ -21,7 +21,7 @@ Android TV application for a carefully curated Asian-video catalogue. The app ta
 
 ## Verification status
 
-GitHub Actions run 67 successfully compiled and packaged the player/favorites/history changes. The APK has not yet been tested on the target projector or against authorized live HLS/DASH/MP4 sources. CI success is not a claim that the product is complete.
+GitHub Actions run 72 successfully compiled and packaged the player, favorites/history, music category shell, low-memory buffering, and verified-route failover. The APK has not yet been tested on the target projector or against authorized live HLS/DASH/MP4/audio sources. CI success is not a claim that the product is complete.
 
 ## Next gates
 
