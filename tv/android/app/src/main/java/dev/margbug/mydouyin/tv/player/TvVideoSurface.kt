@@ -17,9 +17,10 @@ import androidx.media3.common.VideoSize
 import dev.margbug.mydouyin.tv.core.PlaySession
 import dev.margbug.mydouyin.tv.core.VideoScaleMode
 
-// Pre-N TV overlays can keep the decoder buffer width when the portrait view shrinks (#615).
+// TextureView avoids washed-out video output on some modern TV decoders.
+// PlayerSurface retains the legacy MStar and Amlogic HEVC SurfaceView exceptions.
 internal fun shouldUseTextureViewForTv(sdkInt: Int = Build.VERSION.SDK_INT): Boolean =
-    sdkInt <= Build.VERSION_CODES.M
+    true
 
 internal fun resolveMeasuredVideoAspect(size: VideoSize, session: PlaySession?): Float? {
     if (size.width <= 0 || size.height <= 0) return null
