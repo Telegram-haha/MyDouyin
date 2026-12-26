@@ -983,6 +983,20 @@
       "sourceType": "official_portal",
       "portalVerified": true,
       "verificationLevel": "official_portal"
+    },
+    {
+      "id": "portal-loc-public-domain-films",
+      "title": "国会图书馆公有领域电影精选",
+      "category": "免费历史电影官方入口",
+      "description": "国会图书馆明确标示的公有领域国家电影登记处影片精选；该页面列出可免费使用与重用的作品。进入具体影片前仍需核对作品页面、文件版本和地区权利。",
+      "url": "https://www.loc.gov/free-to-use/public-domain-films-from-the-national-film-registry",
+      "imageUrl": "",
+      "freeVerified": false,
+      "licenseVerified": false,
+      "playableVerified": false,
+      "sourceType": "official_portal",
+      "portalVerified": true,
+      "verificationLevel": "official_portal"
     }
   ],
   "recommendationPolicy": {
