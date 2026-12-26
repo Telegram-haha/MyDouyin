@@ -124,7 +124,7 @@ public class MainActivity extends Activity {
     buildTopBar();
     ScrollView scroll=new ScrollView(this); LinearLayout body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(0,dp(10),0,dp(18)); scroll.addView(body);
     page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-    buildMusicAndTrending(body); buildLibrarySection(body); buildSourceManager(body);
+    buildMusicAndTrending(body); buildLibrarySection(body); buildRecentSection(body); buildSourceManager(body);
     setContentView(rootView); if(selectedNav!=null) selectedNav.requestFocus();
   }
   private void rebuildNavigation(){
@@ -191,20 +191,53 @@ public class MainActivity extends Activity {
     GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));d.setStroke(dp(1),0x55FFFFFF);return d;
   }
   private void buildSourceManager(LinearLayout body){
-    TextView h=label("数据源与接口",19,true,fg);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(38));hp.topMargin=dp(22);body.addView(h,hp);
-    TextView desc=label("管理 TVBox JSON 影视配置、M3U 直播源和 EPG 节目单。",12,false,muted);body.addView(desc);
-    LinearLayout bar=new LinearLayout(this);bar.setOrientation(LinearLayout.HORIZONTAL);
-    TextView tv=label("影视数据源",14,true,fg);tv.setGravity(Gravity.CENTER);tv.setBackground(glassShape(0xCC172A46,14));tv.setFocusable(true);tv.setClickable(true);tv.setOnClickListener(v->showSourceManagerDialog());
-    TextView live=label("直播源 / EPG",14,true,fg);live.setGravity(Gravity.CENTER);live.setBackground(glassShape(0xCC172A46,14));live.setFocusable(true);live.setClickable(true);live.setOnClickListener(v->showSourceManagerDialog());
-    LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,dp(48),1);bp.rightMargin=dp(8);bar.addView(tv,bp);bar.addView(live,bp);body.addView(bar);
+    TextView h=label("接口管理",19,true,fg);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(38));hp.topMargin=dp(24);body.addView(h,hp);
+    body.addView(label("三个地址直接放在首页底部，可编辑、保存并单独测试。",12,false,muted));
+    String[] names={"影视数据源接口（TVBox JSON）","电视直播源接口（M3U）","EPG 电子节目单接口（XMLTV）"};
+    String[] keys={"source_vod","source_live","source_epg"};
+    for(int i=0;i<names.length;i++){
+      final String key=keys[i];LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(14),dp(8),dp(12),dp(8));card.setBackground(glassShape(0xD9233555,14));
+      TextView name=label(names[i],14,true,fg);card.addView(name,new LinearLayout.LayoutParams(0,dp(42),1));
+      TextView edit=label("编辑 / 测试",12,true,Color.WHITE);edit.setGravity(Gravity.CENTER);edit.setPadding(dp(12),dp(8),dp(12),dp(8));edit.setBackground(glassShape(0xCC397DBB,12));edit.setFocusable(true);edit.setClickable(true);edit.setOnClickListener(v->showSingleSourceDialog(key,names[key.equals("source_vod")?0:key.equals("source_live")?1:2]));card.addView(edit);
+      LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(58));cp.topMargin=dp(8);body.addView(card,cp);
+      String saved=getSharedPreferences(PREFS,MODE_PRIVATE).getString(key,"");
+      if(!saved.isEmpty()){TextView value=label(saved,10,false,muted);value.setSingleLine(true);value.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);body.addView(value);}
+    }
   }
-  private void showSourceManagerDialog(){
+  private void showSourceManagerDialog(){showSingleSourceDialog("source_vod","影视数据源接口（TVBox JSON）");}
+  private void showSingleSourceDialog(String key,String title){
     android.content.SharedPreferences prefs=getSharedPreferences(PREFS,MODE_PRIVATE);
-    String existing=prefs.getString("tvbox_sources","");
-    EditText input=new EditText(this);input.setText(existing);input.setHint("每行一个 HTTPS 数据源地址（JSON / M3U / EPG）");input.setMinLines(5);input.setGravity(Gravity.TOP);input.setTextSize(14);
-    new AlertDialog.Builder(this).setTitle("影视数据源与直播源").setMessage("可保存多个数据源地址。当前版本先保存配置；解析、测速和自动切换仍需完成接入。")
-      .setView(input).setNegativeButton("取消",null).setNeutralButton("清空",(d,w)->prefs.edit().remove("tvbox_sources").apply())
-      .setPositiveButton("保存",(d,w)->{String value=input.getText().toString().trim();prefs.edit().putString("tvbox_sources",value).apply();showInfo("已保存","数据源地址已保存在本机。完整解析功能尚未接通。");}).show();
+    EditText input=new EditText(this);input.setSingleLine(true);input.setText(prefs.getString(key,""));input.setHint("https://…");input.setTextSize(14);
+    new AlertDialog.Builder(this).setTitle(title).setMessage("请输入你有权使用的 HTTPS 地址。保存后可进行格式和连通性检查。")
+      .setView(input).setNegativeButton("取消",null)
+      .setNeutralButton("测试",(d,w)->testSource(key,input.getText().toString().trim()))
+      .setPositiveButton("保存",(d,w)->{String value=input.getText().toString().trim();if(!value.isEmpty()&&!value.startsWith("https://")){showInfo("地址格式不正确","目前只接受 HTTPS 地址。");return;}prefs.edit().putString(key,value).apply();showInfo("已保存","接口地址已保存在本机。可再次点击“编辑 / 测试”检查格式。");}).show();
+  }
+  private void testSource(String key,String address){
+    if(!address.startsWith("https://")){showInfo("地址无效","请填写 HTTPS 地址。");return;}
+    new Thread(()->{HttpURLConnection c=null;try{
+      c=(HttpURLConnection)new URL(address).openConnection();c.setConnectTimeout(7000);c.setReadTimeout(9000);c.setRequestProperty("User-Agent","MantingDrama/2.3");int code=c.getResponseCode();if(code<200||code>=300)throw new Exception("HTTP "+code);
+      BufferedReader br=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));StringBuilder data=new StringBuilder();String line;while((line=br.readLine())!=null&&data.length()<1500000)data.append(line).append("\n");br.close();
+      String body=data.toString();int count=0;String kind;
+      if("source_live".equals(key)){java.util.regex.Matcher m=java.util.regex.Pattern.compile("#EXTINF",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);while(m.find())count++;kind="M3U 频道";}
+      else if("source_epg".equals(key)){java.util.regex.Matcher m=java.util.regex.Pattern.compile("<programme\\b",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);while(m.find())count++;kind="EPG 节目";}
+      else{JSONObject json=new JSONObject(body);JSONArray sites=json.optJSONArray("sites");count=sites==null?0:sites.length();kind="TVBox 站点配置";}
+      final int total=count;final String label=kind;main.post(()->showInfo("接口测试通过","HTTP "+code+"；识别到 "+total+" 个"+label+"。配置识别不等于已取得播放授权，内容和播放线路仍需核验。"));
+    }catch(Exception e){main.post(()->showInfo("接口测试失败","无法连接或格式不符合预期："+e.getMessage()));}finally{if(c!=null)c.disconnect();}}).start();
+  }
+  private LinearLayout recentRow;
+  private void buildRecentSection(LinearLayout body){
+    TextView h=label("最近观看",19,true,fg);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(36));hp.topMargin=dp(22);body.addView(h,hp);
+    recentRow=new LinearLayout(this);recentRow.setOrientation(LinearLayout.HORIZONTAL);
+    HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setHorizontalScrollBarEnabled(false);scroll.addView(recentRow);body.addView(scroll,new LinearLayout.LayoutParams(-1,dp(82)));renderRecent();
+  }
+  private void renderRecent(){
+    if(recentRow==null)return;recentRow.removeAllViews();java.util.LinkedHashSet<String> ids=storedIds("history");int shown=0;
+    java.util.ArrayList<String> reverse=new java.util.ArrayList<>(ids);java.util.Collections.reverse(reverse);
+    for(String id:reverse){for(int i=0;i<catalogItems.length();i++){JSONObject item=catalogItems.optJSONObject(i);if(item==null)continue;String itemId=item.optString("id",item.optString("title",""));if(!id.equals(itemId))continue;
+      String title=item.optString("title","");TextView chip=label("▶  "+title,13,true,fg);chip.setPadding(dp(16),dp(10),dp(16),dp(10));chip.setBackground(glassShape(0xD9233555,14));chip.setFocusable(true);chip.setClickable(true);chip.setOnClickListener(v->{String url=item.optString("url","");boolean portal="official_portal".equals(item.optString("sourceType",""))||item.optBoolean("portalVerified",false);openCatalogItem(item,title,url,portal);});LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(220),-1);cp.rightMargin=dp(8);recentRow.addView(chip,cp);shown++;break;
+    }}
+    if(shown==0){TextView empty=label("还没有观看记录，播放过的内容会显示在这里。",12,false,muted);empty.setGravity(Gravity.CENTER);recentRow.addView(empty,new LinearLayout.LayoutParams(-1,dp(64)));}
   }
 
   private void buildCategorySection(LinearLayout body){
@@ -411,6 +444,7 @@ public class MainActivity extends Activity {
     java.util.LinkedHashSet<String> ids=storedIds("history");ids.remove(id);ids.add(id);
     while(ids.size()>100)ids.remove(ids.iterator().next());
     getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("history",new JSONArray(ids).toString()).apply();
+    renderRecent();
   }
   private void openCatalogItem(JSONObject item,String title,String url,boolean portal){
     String id=item.optString("id",title);recordHistory(id);reportAnalytics("content_open",id);
