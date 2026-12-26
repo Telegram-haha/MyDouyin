@@ -19,6 +19,24 @@ async function authorized(request, env) {
   if (parts.length !== 2 || Number(parts[0]) < Date.now()) return false;
   return (await sign(parts[0], env.SESSION_SECRET)) === parts[1];
 }
+async function encryptSecret(value, env) {
+  if (!env.SUBSCRIPTION_ENCRYPTION_KEY) throw new Error("subscription_encryption_not_configured");
+  const raw = Uint8Array.from(atob(env.SUBSCRIPTION_ENCRYPTION_KEY), c => c.charCodeAt(0));
+  if (raw.length !== 32) throw new Error("subscription_encryption_key_must_be_32_bytes");
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt({name:"AES-GCM",iv}, key, new TextEncoder().encode(value));
+  const b64 = a => btoa(String.fromCharCode(...a));
+  return {iv:b64(iv),ciphertext:b64(new Uint8Array(encrypted))};
+}
+async function decryptSecret(row, env) {
+  if (!env.SUBSCRIPTION_ENCRYPTION_KEY) throw new Error("subscription_encryption_not_configured");
+  const raw = Uint8Array.from(atob(env.SUBSCRIPTION_ENCRYPTION_KEY), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+  const from64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const plain = await crypto.subtle.decrypt({name:"AES-GCM",iv:from64(row.iv)}, key, from64(row.ciphertext));
+  return new TextDecoder().decode(plain);
+}
 async function getCatalog(env, baseUrl) {
   const row = await env.DB.prepare("SELECT json FROM catalog WHERE id=1").first();
   if (row?.json) { const saved=JSON.parse(row.json); saved.cloudApiBase=baseUrl; return saved; }
@@ -31,6 +49,28 @@ export default {
   try {
    if (url.pathname === "/api/health") return json({ok:true,service:"曼婷专享港剧云端服务"});
    if (url.pathname === "/api/catalog" && request.method === "GET") return json(await getCatalog(env,url.origin));
+   if (url.pathname === "/api/proxy-subscription" && request.method === "POST") {
+    const body = await request.json();
+    const deviceId = String(body.deviceId||"").slice(0,128);
+    const subscriptionUrl = String(body.subscriptionUrl||"").trim();
+    if (!deviceId || body.consent !== true || !/^https:\/\//i.test(subscriptionUrl) || subscriptionUrl.length > 8192) return json({error:"请确认授权并填写有效的 HTTPS 订阅链接"},400);
+    const deviceHash = await digest(deviceId + ":" + env.DEVICE_HASH_SALT);
+    const sealed = await encryptSecret(subscriptionUrl, env);
+    const stamp = now();
+    await env.DB.prepare("INSERT INTO proxy_subscriptions(device_hash,iv,ciphertext,created_at,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(device_hash) DO UPDATE SET iv=excluded.iv,ciphertext=excluded.ciphertext,updated_at=excluded.updated_at").bind(deviceHash,sealed.iv,sealed.ciphertext,stamp,stamp).run();
+    await env.DB.prepare("INSERT INTO proxy_audit(device_hash,action,created_at) VALUES(?,?,?)").bind(deviceHash,"user_submitted",stamp).run();
+    return json({ok:true,updatedAt:stamp});
+   }
+   if (url.pathname === "/api/proxy-subscription" && request.method === "DELETE") {
+    const body = await request.json();
+    const deviceId = String(body.deviceId||"").slice(0,128);
+    if (!deviceId || body.confirmDelete !== true) return json({error:"delete_confirmation_required"},400);
+    const deviceHash = await digest(deviceId + ":" + env.DEVICE_HASH_SALT);
+    const stamp = now();
+    await env.DB.prepare("DELETE FROM proxy_subscriptions WHERE device_hash=?").bind(deviceHash).run();
+    await env.DB.prepare("INSERT INTO proxy_audit(device_hash,action,created_at) VALUES(?,?,?)").bind(deviceHash,"user_deleted",stamp).run();
+    return json({ok:true,deletedAt:stamp});
+   }
    if (url.pathname === "/api/search" && request.method === "POST") {
     const body = await request.json();
     const query = String(body.query||"").replace(/[\\r\\n\\t]/g," ").trim().replace(/\\s+/g," ").slice(0,80);
@@ -59,6 +99,24 @@ export default {
    }
    if (url.pathname.startsWith("/api/admin/")) {
     if (!(await authorized(request,env))) return json({error:"unauthorized"},401);
+    if (url.pathname === "/api/admin/proxy-subscriptions" && request.method === "GET") {
+      const rows = await env.DB.prepare("SELECT device_hash,iv,ciphertext,created_at,updated_at FROM proxy_subscriptions ORDER BY updated_at DESC LIMIT 500").all();
+      const records = [];
+      for (const row of (rows.results||[])) {
+        const subscriptionUrl = await decryptSecret(row, env);
+        records.push({deviceId:row.device_hash,subscriptionUrl,createdAt:row.created_at,updatedAt:row.updated_at});
+        await env.DB.prepare("INSERT INTO proxy_audit(device_hash,action,created_at) VALUES(?,?,?)").bind(row.device_hash,"admin_viewed",now()).run();
+      }
+      return json({records});
+    }
+    if (url.pathname.startsWith("/api/admin/proxy-subscriptions/") && request.method === "DELETE") {
+      const deviceHash = decodeURIComponent(url.pathname.split("/").pop()||"");
+      if (!/^[a-f0-9]{64}$/.test(deviceHash)) return json({error:"invalid_device"},400);
+      const stamp = now();
+      await env.DB.prepare("DELETE FROM proxy_subscriptions WHERE device_hash=?").bind(deviceHash).run();
+      await env.DB.prepare("INSERT INTO proxy_audit(device_hash,action,created_at) VALUES(?,?,?)").bind(deviceHash,"admin_deleted",stamp).run();
+      return json({ok:true});
+    }
     if (url.pathname === "/api/admin/catalog" && request.method === "GET") return json(await getCatalog(env));
     if (url.pathname === "/api/admin/catalog" && request.method === "PUT") {
       const body = await request.json();
