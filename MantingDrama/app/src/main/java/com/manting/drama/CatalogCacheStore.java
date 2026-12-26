@@ -60,10 +60,7 @@ public final class CatalogCacheStore {
                 out.write(bytes);
                 out.getFD().sync();
             }
-            if (target.exists() && !target.delete()) {
-                temp.delete();
-                return false;
-            }
+            // Rename over the previous file so a failed write does not erase the last good cache.
             if (!temp.renameTo(target)) {
                 temp.delete();
                 return false;
