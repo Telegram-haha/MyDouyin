@@ -14,7 +14,6 @@ import android.media.session.PlaybackState;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
-import android.support.v4.media.session.MediaSessionCompat;
 import android.util.Log;
 
 import java.io.IOException;
@@ -72,6 +71,7 @@ public class MusicPlaybackService extends Service {
             currentTitle = safeText(intent.getStringExtra(EXTRA_TITLE), "曼婷音乐");
             currentArtist = safeText(intent.getStringExtra(EXTRA_ARTIST), "");
             currentTrackId = safeText(intent.getStringExtra(EXTRA_TRACK_ID), "");
+            if (session != null) session.setActive(true);
             startForeground(NOTIFICATION_ID, buildNotification(false));
             requestAudioFocus();
             prepareTrack();
@@ -237,7 +237,7 @@ public class MusicPlaybackService extends Service {
         PendingIntent content = PendingIntent.getActivity(this, 6202, open,
             Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE : PendingIntent.FLAG_UPDATE_CURRENT);
         Intent control = new Intent(this, MusicPlaybackService.class);
-        control.setAction(playing ? ACTION_PAUSE : ACTION_PLAY);
+        control.setAction(ACTION_TOGGLE);
         PendingIntent toggle = PendingIntent.getService(this, 6203, control,
             Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE : PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
