@@ -327,13 +327,18 @@ public class MainActivity extends Activity {
       String url=item.optString("url",""); if(!url.startsWith("https://"))continue;
       if(currentCategory.equals("首页")&&portal)continue;
       if(currentCategory.equals("电视直播")&&!portal)continue;
+      if(currentCategory.equals("收藏") && !isSaved(item.optString("id",title)))continue;
+      if(currentCategory.equals("观看记录") && !hasHistory(item.optString("id",title)))continue;
       if(!currentCategory.equals("首页")&&!currentCategory.equals("电视直播")&&!currentCategory.equals("收藏")&&!currentCategory.equals("观看记录")&&!currentCategory.equals("设置")&&!category.equals(currentCategory))continue;
       if(!query.isEmpty()&&!hay.contains(query))continue;
       LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(16),dp(12),dp(16),dp(12));card.setBackground(shape(panel,14));card.setFocusable(true);card.setClickable(true);
       TextView name=label(title,17,true,fg);card.addView(name);String kind=portal?"官方平台入口（非直播放流）":"已核验播放资源";
       TextView desc=label(kind+"  ·  "+item.optString("description","官方播放入口"),12,false,muted);card.addView(desc);
       card.setOnFocusChangeListener((v,f)->v.setBackground(shape(f?Color.rgb(35,67,108):panel,14)));
-      card.setOnClickListener(v->{reportAnalytics("content_open",item.optString("id",title));try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){showInfo("无法打开","这个官方播放入口暂时无法打开。");}});
+      card.setOnClickListener(v->openCatalogItem(item,title,url,portal));
+      LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+      TextView favorite=label(isSaved(item.optString("id",title))?"★ 已收藏":"☆ 收藏",12,true,Color.rgb(255,211,137));favorite.setGravity(Gravity.CENTER);favorite.setPadding(dp(14),dp(7),dp(14),dp(7));favorite.setFocusable(true);favorite.setClickable(true);favorite.setOnClickListener(v->{toggleFavorite(item.optString("id",title));renderLibrary();});
+      actions.addView(favorite);card.addView(actions);
       LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(8);libraryList.addView(card,cp);shown++;
     }
     if(shown==0){
@@ -343,6 +348,31 @@ public class MainActivity extends Activity {
       statusBody=label(query.isEmpty()?"不会用未经授权或无法播放的链接充数。片库内容可通过云端增加，无需重新安装应用。":"试试其他剧名或关键词。",13,false,muted);statusBody.setGravity(Gravity.CENTER);statusBody.setPadding(0,dp(8),0,0);empty.addView(statusBody);
       libraryList.addView(empty,new LinearLayout.LayoutParams(-1,dp(170)));
     }
+  }
+
+  private java.util.LinkedHashSet<String> storedIds(String key){
+    java.util.LinkedHashSet<String> ids=new java.util.LinkedHashSet<>();
+    try{JSONArray a=new JSONArray(getSharedPreferences(PREFS,MODE_PRIVATE).getString(key,"[]"));for(int i=0;i<a.length();i++){String id=a.optString(i,"");if(!id.isEmpty())ids.add(id);}}catch(Exception ignored){}
+    return ids;
+  }
+  private boolean isSaved(String id){return storedIds("favorites").contains(id);}
+  private boolean hasHistory(String id){return storedIds("history").contains(id);}
+  private void toggleFavorite(String id){
+    java.util.LinkedHashSet<String> ids=storedIds("favorites");if(ids.contains(id))ids.remove(id);else ids.add(id);
+    getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("favorites",new JSONArray(ids).toString()).apply();
+  }
+  private void recordHistory(String id){
+    java.util.LinkedHashSet<String> ids=storedIds("history");ids.remove(id);ids.add(id);
+    while(ids.size()>100)ids.remove(ids.iterator().next());
+    getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("history",new JSONArray(ids).toString()).apply();
+  }
+  private void openCatalogItem(JSONObject item,String title,String url,boolean portal){
+    String id=item.optString("id",title);recordHistory(id);reportAnalytics("content_open",id);
+    try{
+      if(!portal && item.optBoolean("freeVerified",false) && item.optBoolean("licenseVerified",false) && item.optBoolean("playableVerified",false)){
+        Intent play=new Intent(this,PlayerActivity.class);play.putExtra(PlayerActivity.EXTRA_URL,url);play.putExtra(PlayerActivity.EXTRA_TITLE,title);startActivity(play);
+      }else startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));
+    }catch(Exception e){showInfo("无法打开",portal?"官方播放入口暂时无法打开。":"播放资源暂时无法打开，请稍后重试。");}
   }
 
   private void selectNav(String item){
