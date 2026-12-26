@@ -29,6 +29,28 @@ func TestLoudnessNormDefaultsOnAndPersistsOptOut(t *testing.T) {
 	}
 }
 
+
+func TestPersonalProxyDefaultMigratesOnceAndCanBeCleared(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "tv-settings.json")
+	if got := openSettings(path).Get().ProxyURL; got != defaultTVProxyURL {
+		t.Fatalf("fresh proxy URL = %q, want configured default", got)
+	}
+	if err := os.WriteFile(path, []byte(`{"theme":"dark","proxyUrl":""}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store := openSettings(path)
+	if got := store.Get().ProxyURL; got != defaultTVProxyURL {
+		t.Fatalf("legacy empty proxy URL = %q, want configured default", got)
+	}
+	if _, _, err := store.Patch([]byte(`{"proxyUrl":""}`)); err != nil {
+		t.Fatal(err)
+	}
+	if got := openSettings(path).Get().ProxyURL; got != "" {
+		t.Fatalf("explicitly cleared proxy URL = %q, want empty", got)
+	}
+}
+
 func TestDefaultSpeedMigrationAndValidation(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "tv-settings.json")
