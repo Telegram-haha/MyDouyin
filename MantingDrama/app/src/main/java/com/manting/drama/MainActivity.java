@@ -386,8 +386,8 @@ public class MainActivity extends Activity {
       if(nx!=ny)return Integer.compare(nx,ny);
       return shortChannelName(x).compareToIgnoreCase(shortChannelName(y));
     });
-    int shown=0;
     java.util.HashMap<String,Integer> visibleChannelNumbers=new java.util.HashMap<>();
+    java.util.ArrayList<String> visibleTitles=new java.util.ArrayList<>();
     for(JSONObject item:rows){
       String title=shortChannelName(item);
       if("live".equals(item.optString("contentType","")) && item.optString("displayTitle","").trim().isEmpty()){
@@ -399,6 +399,12 @@ public class MainActivity extends Activity {
         if("CN".equals(code)&&"CCTV".equalsIgnoreCase(group))title="CCTV"+visibleNo;
         else {String country=countryShortName(code);if(!country.isEmpty())title=country+visibleNo;}
       }
+      visibleTitles.add(title);
+    }
+    int shown=0;
+    for(int rowIndex=0;rowIndex<rows.size();rowIndex++){
+      JSONObject item=rows.get(rowIndex);
+      String title=visibleTitles.get(rowIndex);
       String url=item.optString("playbackUrl","");
       LinearLayout card=new LinearLayout(this);
       card.setOrientation(LinearLayout.HORIZONTAL);card.setGravity(Gravity.CENTER_VERTICAL);
@@ -420,7 +426,7 @@ public class MainActivity extends Activity {
         for(int n=0;n<rows.size();n++){
           JSONObject entry=rows.get(n);
           urls.add(entry.optString("playbackUrl",""));
-          titles.add(shortChannelName(entry));
+          titles.add(visibleTitles.get(n));
           if(entry==item)selected=n;
         }
         play.putStringArrayListExtra("urls",urls);
