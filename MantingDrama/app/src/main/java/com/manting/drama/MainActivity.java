@@ -418,7 +418,8 @@ public class MainActivity extends Activity {
       card.setOrientation(LinearLayout.HORIZONTAL);card.setGravity(Gravity.CENTER_VERTICAL);
       card.setPadding(dp(18),dp(7),dp(18),dp(7));card.setBackground(shape(panel,10));
       card.setFocusable(true);card.setClickable(true);
-      TextView name=label(title,18,true,fg);card.addView(name,new LinearLayout.LayoutParams(0,dp(42),1));
+      int resumeMs="live".equals(item.optString("contentType",""))?0:getSharedPreferences("manting_playback",MODE_PRIVATE).getInt("position_"+item.optString("id",""),0);
+      TextView name=label(resumeMs>5000?title+"   · 继续观看":title,18,true,fg);card.addView(name,new LinearLayout.LayoutParams(0,dp(42),1));
       TextView star=label(isFavorite(item.optString("id",""))?"★":"☆",22,true,Color.rgb(255,211,137));
       star.setGravity(Gravity.CENTER);star.setFocusable(true);star.setClickable(true);star.setPadding(dp(12),0,dp(12),0);
       card.addView(star,new LinearLayout.LayoutParams(dp(54),dp(42)));
@@ -749,6 +750,7 @@ public class MainActivity extends Activity {
   @Override protected void onResume(){
     super.onResume();
     ResourceGovernor.get(this).onAppForeground();
+    renderLibrary();
   }
   @Override public boolean onKeyDown(int keyCode,KeyEvent event){if(keyCode==KeyEvent.KEYCODE_VOICE_ASSIST||keyCode==KeyEvent.KEYCODE_ASSIST){try{startActivity(new Intent(this,ChatAssistantActivity.class));return true;}catch(Exception ignored){}}if(keyCode==KeyEvent.KEYCODE_BACK){if(!"首页".equals(currentCategory)){selectNav("首页");return true;}}return super.onKeyDown(keyCode,event);}
 }
