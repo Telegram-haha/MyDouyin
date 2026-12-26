@@ -89,10 +89,12 @@ public final class MusicOfflineStore {
         if (record == null || !record.optBoolean("offlineCachingAllowed", false)) return null;
         File audio = new File(dir, id + ".audio");
         if (!audio.isFile() || audio.length() <= 0 || audio.length() > MAX_TRACK_BYTES) return null;
-        record.put("lastPlayedAt", System.currentTimeMillis());
-        JSONObject index = readIndex(context);
-        index.put(id, record);
-        writeIndex(context, index);
+        try {
+            record.put("lastPlayedAt", System.currentTimeMillis());
+            JSONObject index = readIndex(context);
+            index.put(id, record);
+            writeIndex(context, index);
+        } catch (Exception ignored) { }
         return audio.getAbsolutePath();
     }
 
@@ -174,8 +176,8 @@ public final class MusicOfflineStore {
         File dir = directory(app);
         if (dir == null) return;
         JSONObject index = readIndex(app);
-        JSONArray ids = new JSONArray();
         java.util.Iterator<String> keys = index.keys();
+        ArrayList<String> removeIds = new ArrayList<>();
         long total = 0;
         ArrayList<JSONObject> entries = new ArrayList<>();
         while (keys.hasNext()) {
@@ -184,6 +186,7 @@ public final class MusicOfflineStore {
             File file = new File(dir, id + ".audio");
             if (record == null || !record.optBoolean("offlineCachingAllowed", false) || !file.isFile()) {
                 if (file.exists()) file.delete();
+                removeIds.add(id);
                 continue;
             }
             total += file.length();
@@ -195,6 +198,7 @@ public final class MusicOfflineStore {
             } catch (Exception ignored) { }
             entries.add(entry);
         }
+        for (String id : removeIds) index.remove(id);
         StatFs stat = new StatFs(app.getFilesDir().getAbsolutePath());
         boolean lowSpace = stat.getAvailableBytes() < MIN_FREE_BYTES;
         if (!enforceBudget && !lowSpace && total <= MAX_TOTAL_BYTES) return;
