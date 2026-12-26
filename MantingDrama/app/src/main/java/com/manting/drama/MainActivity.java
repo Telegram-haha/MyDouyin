@@ -141,7 +141,7 @@ public class MainActivity extends Activity {
       }
     }
   }
-  private String navGlyph(String s){ if(s.equals("首页"))return "⌂"; if(s.equals("收藏"))return "☆"; if(s.equals("观看记录"))return "◷"; if(s.equals("设置"))return "⚙"; if(s.equals("电影"))return "▶"; if(s.equals("动漫"))return "✦"; return "▣"; }
+  private String navGlyph(String s){ if(s.equals("曼婷音乐"))return "♫"; if(s.equals("首页"))return "⌂"; if(s.equals("收藏"))return "☆"; if(s.equals("观看记录"))return "◷"; if(s.equals("设置"))return "⚙"; if(s.equals("电影"))return "▶"; if(s.equals("动漫"))return "✦"; return "▣"; }
 
   private void buildTopBar(){
     LinearLayout top=new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL);
