@@ -201,7 +201,10 @@ public final class MusicOfflineStore {
         for (String id : removeIds) index.remove(id);
         StatFs stat = new StatFs(app.getFilesDir().getAbsolutePath());
         boolean lowSpace = stat.getAvailableBytes() < MIN_FREE_BYTES;
-        if (!enforceBudget && !lowSpace && total <= MAX_TOTAL_BYTES) return;
+        if (!enforceBudget && !lowSpace && total <= MAX_TOTAL_BYTES) {
+            if (!removeIds.isEmpty()) writeIndex(app, index);
+            return;
+        }
         Collections.sort(entries, Comparator.comparingLong(e -> e.optLong("lastPlayedAt", 0)));
         for (JSONObject entry : entries) {
             stat = new StatFs(app.getFilesDir().getAbsolutePath());
