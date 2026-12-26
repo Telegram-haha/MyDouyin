@@ -16,15 +16,14 @@
 
 | Secret 名称 | 用途 |
 |---|---|
-| `CLOUDFLARE_API_TOKEN` | Cloudflare API Token；首次创建 Worker 需要账户范围的 Workers Admin，D1 迁移需要 D1 Edit。部署完成后可将 Worker 权限收窄为该 Worker 的 Editor |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare API Token；首次创建 Worker 需要账户范围的 Workers Admin，D1 数据库自动创建/迁移需要 D1 Write。部署完成后可将 Worker 权限收窄为该 Worker 的 Editor |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare Account ID |
-| `MANTING_D1_DATABASE_ID` | 已创建的 `manting-drama` D1 数据库 ID |
 | `MANTING_ADMIN_PASSWORD` | 管理后台强密码 |
 | `MANTING_SESSION_SECRET` | 至少32字节随机会话密钥 |
 | `MANTING_DEVICE_HASH_SALT` | 独立的至少32字节随机设备哈希盐 |
 | `MANTING_SUBSCRIPTION_ENCRYPTION_KEY` | Base64 编码的32字节随机 AES-GCM 密钥 |
 
-先在 Cloudflare 控制台创建一个名为 `manting-drama` 的 D1 数据库，并复制其 Database ID。确认账户已启用 `workers.dev` 子域名。API Token 应限制在该账户及所需权限范围内。
+工作流会自动查找或创建名为 `manting-drama` 的 D1 数据库（优先 APAC 区域），并应用迁移。确认账户已启用 `workers.dev` 子域名。API Token 应限制在该账户及所需权限范围内。
 
 添加 Secrets 后，在 GitHub Actions 中手动运行 **Deploy Manting Cloud Backend**。工作流会填入 D1 ID、应用数据库迁移、部署 Worker、写入密钥，并把 Worker 的 `workers.dev` 地址写入 `catalog/catalog.json`。目录提交后会自动触发 APP 构建。
 

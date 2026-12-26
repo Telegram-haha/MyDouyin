@@ -24,14 +24,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          MANTING_D1_DATABASE_ID: ${{ secrets.MANTING_D1_DATABASE_ID }}
           MANTING_ADMIN_PASSWORD: ${{ secrets.MANTING_ADMIN_PASSWORD }}
           MANTING_SESSION_SECRET: ${{ secrets.MANTING_SESSION_SECRET }}
           MANTING_DEVICE_HASH_SALT: ${{ secrets.MANTING_DEVICE_HASH_SALT }}
           MANTING_SUBSCRIPTION_ENCRYPTION_KEY: ${{ secrets.MANTING_SUBSCRIPTION_ENCRYPTION_KEY }}
         run: |
           set -e
-          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID MANTING_D1_DATABASE_ID MANTING_ADMIN_PASSWORD MANTING_SESSION_SECRET MANTING_DEVICE_HASH_SALT MANTING_SUBSCRIPTION_ENCRYPTION_KEY; do
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID MANTING_ADMIN_PASSWORD MANTING_SESSION_SECRET MANTING_DEVICE_HASH_SALT MANTING_SUBSCRIPTION_ENCRYPTION_KEY; do
             if [ -z "${!name}" ]; then echo "::error::Missing GitHub Actions secret: $name"; exit 1; fi
           done
           if [ "${#MANTING_SESSION_SECRET}" -lt 32 ] || [ "${#MANTING_DEVICE_HASH_SALT}" -lt 32 ]; then
@@ -39,10 +38,27 @@ jobs:
           fi
       - name: Install Wrangler
         run: npm install --global wrangler@4
+      - name: Find or create the D1 database
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database"
+          LIST="$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API?name=manting-drama&per_page=100")"
+          echo "$LIST" | jq -e '.success == true' >/dev/null
+          DB_ID="$(echo "$LIST" | jq -r '.result[]? | select(.name=="manting-drama") | .uuid' | head -n 1)"
+          if [ -z "$DB_ID" ] || [ "$DB_ID" = "null" ]; then
+            CREATED="$(curl -fsS -X POST "$API" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data '{"name":"manting-drama","primary_location_hint":"apac","read_replication":{"mode":"disabled"}}')"
+            echo "$CREATED" | jq -e '.success == true' >/dev/null
+            DB_ID="$(echo "$CREATED" | jq -r '.result.uuid')"
+          fi
+          if [ -z "$DB_ID" ] || [ "$DB_ID" = "null" ]; then echo "::error::Could not resolve D1 database ID"; exit 1; fi
+          echo "MANTING_D1_DATABASE_ID=$DB_ID" >> "$GITHUB_ENV"
       - name: Configure D1 and apply migrations
         working-directory: MantingDrama/cloud
         env:
-          MANTING_D1_DATABASE_ID: ${{ secrets.MANTING_D1_DATABASE_ID }}
+          MANTING_D1_DATABASE_ID: ${{ env.MANTING_D1_DATABASE_ID }}
         run: |
           python - <<'PY'
           import os, re
