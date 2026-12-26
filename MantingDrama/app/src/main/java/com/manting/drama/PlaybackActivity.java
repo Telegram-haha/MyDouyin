@@ -2,6 +2,8 @@ package com.manting.drama;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.KeyEvent;
 import android.view.WindowManager;
 import android.widget.MediaController;
@@ -15,86 +17,215 @@ import android.widget.FrameLayout.LayoutParams;
 import android.net.Uri;
 import java.util.ArrayList;
 
-/** Lightweight system-player screen for verified, authorized direct streams. */
+/** Lightweight player with bounded retry and local VOD resume state. */
 public class PlaybackActivity extends Activity {
+  private static final long PROGRESS_INTERVAL_MS = 5000L;
+  private static final int MAX_RETRIES = 1;
   private VideoView video;
   private TextView channelLabel;
-  private ArrayList<String> urls=new ArrayList<>();
-  private ArrayList<String> titles=new ArrayList<>();
-  private int index=0;
+  private final ArrayList<String> urls = new ArrayList<>();
+  private final ArrayList<String> titles = new ArrayList<>();
+  private final ArrayList<String> contentIds = new ArrayList<>();
+  private final ArrayList<String> contentTypes = new ArrayList<>();
+  private final Handler main = new Handler(Looper.getMainLooper());
+  private int index = 0;
+  private int retryCount = 0;
+  private int resumePosition = 0;
+  private String contentId = "";
+  private boolean liveContent = false;
+  private boolean resumeAfterPause = false;
+  private Runnable progressTask;
+  private Runnable retryTask;
 
   @Override public void onCreate(Bundle state) {
     super.onCreate(state);
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     getWindow().getDecorView().setSystemUiVisibility(5894 | 1024 | 512);
-    ArrayList<String> incomingUrls=getIntent().getStringArrayListExtra("urls");
-    ArrayList<String> incomingTitles=getIntent().getStringArrayListExtra("titles");
-    if(incomingUrls!=null)urls=incomingUrls;
-    if(incomingTitles!=null)titles=incomingTitles;
-    index=getIntent().getIntExtra("index",0);
-    if(urls.isEmpty()){
-      String url=getIntent().getStringExtra("url");
-      if(url!=null)urls.add(url);
-      titles.add(getIntent().getStringExtra("title")==null?"曼婷专享港剧":getIntent().getStringExtra("title"));
-    }
-    if(index<0||index>=urls.size())index=0;
-    if(urls.isEmpty()||!valid(urls.get(index))){finish();return;}
 
-    // The active movie/live stream has absolute priority over optional background work.
+    ArrayList<String> incomingUrls = getIntent().getStringArrayListExtra("urls");
+    ArrayList<String> incomingTitles = getIntent().getStringArrayListExtra("titles");
+    ArrayList<String> incomingIds = getIntent().getStringArrayListExtra("content_ids");
+    ArrayList<String> incomingTypes = getIntent().getStringArrayListExtra("content_types");
+    if (incomingUrls != null) urls.addAll(incomingUrls);
+    if (incomingTitles != null) titles.addAll(incomingTitles);
+    if (incomingIds != null) contentIds.addAll(incomingIds);
+    if (incomingTypes != null) contentTypes.addAll(incomingTypes);
+
+    if (urls.isEmpty()) {
+      String url = getIntent().getStringExtra("url");
+      if (url != null) urls.add(url);
+      titles.add(getIntent().getStringExtra("title") == null ? "曼婷专享港剧" : getIntent().getStringExtra("title"));
+      contentIds.add(getIntent().getStringExtra("content_id") == null ? "" : getIntent().getStringExtra("content_id"));
+      contentTypes.add(getIntent().getStringExtra("content_type") == null ? "" : getIntent().getStringExtra("content_type"));
+    }
+
+    index = getIntent().getIntExtra("index", 0);
+    if (index < 0 || index >= urls.size()) index = 0;
+    if (urls.isEmpty() || !valid(urls.get(index))) { finish(); return; }
+    updateCurrentContentState();
+
     String module = getIntent().getStringExtra("module");
     if (RuntimeModuleManager.LIVE.equals(module) || RuntimeModuleManager.VOD.equals(module))
       RuntimeModuleManager.activate(this, module);
     ResourceGovernor.get(this).setPlaybackActive(true);
     PreloadScheduler.cancelAll();
 
-    FrameLayout root=new FrameLayout(this);
+    FrameLayout root = new FrameLayout(this);
     root.setBackgroundColor(Color.BLACK);
-    video=new VideoView(this);
-    root.addView(video,new LayoutParams(-1,-1));
-    channelLabel=new TextView(this);
-    channelLabel.setTextColor(Color.WHITE);channelLabel.setTextSize(16);channelLabel.setPadding(20,12,20,12);
+    video = new VideoView(this);
+    root.addView(video, new LayoutParams(-1, -1));
+    channelLabel = new TextView(this);
+    channelLabel.setTextColor(Color.WHITE);
+    channelLabel.setTextSize(16);
+    channelLabel.setPadding(20, 12, 20, 12);
     channelLabel.setBackgroundColor(0x99000000);
-    root.addView(channelLabel,new LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT));
+    root.addView(channelLabel, new LayoutParams(-2, -2, Gravity.TOP | Gravity.LEFT));
     setContentView(root);
-    MediaController controls=new MediaController(this);
+
+    MediaController controls = new MediaController(this);
     controls.setAnchorView(video);
     video.setMediaController(controls);
     playCurrent();
     video.requestFocus();
   }
 
-  private boolean valid(String url){return url!=null&&url.startsWith("https://");}
-  private void playCurrent(){
-    if(video==null||urls.isEmpty())return;
-    String url=urls.get(index);
-    if(!valid(url)){Toast.makeText(this,"该频道源无效",Toast.LENGTH_SHORT).show();return;}
-    String title=index<titles.size()?titles.get(index):"频道";
+  private boolean valid(String url) {
+    return url != null && url.startsWith("https://");
+  }
+
+  private void updateCurrentContentState() {
+    contentId = index < contentIds.size() ? contentIds.get(index) : "";
+    String type = index < contentTypes.size() ? contentTypes.get(index) : "";
+    liveContent = "live".equals(type);
+    if (contentTypes.isEmpty() && RuntimeModuleManager.LIVE.equals(getIntent().getStringExtra("module")))
+      liveContent = true;
+    resumePosition = 0;
+    if (!liveContent && !contentId.isEmpty()) {
+      resumePosition = getSharedPreferences("manting_playback", MODE_PRIVATE)
+          .getInt(progressKey(), 0);
+    }
+  }
+
+  private String progressKey() { return "position_" + contentId; }
+
+  private void playCurrent() {
+    if (video == null || urls.isEmpty()) return;
+    final String url = urls.get(index);
+    if (!valid(url)) {
+      Toast.makeText(this, "该频道源无效", Toast.LENGTH_SHORT).show();
+      return;
+    }
+    String title = index < titles.size() ? titles.get(index) : "频道";
     channelLabel.setText(title);
-    video.setVideoURI(Uri.parse(url));
-    video.setOnPreparedListener(mp->{mp.setScreenOnWhilePlaying(true);video.start();});
-    video.setOnErrorListener((mp,what,extra)->{
-      Toast.makeText(this,"当前频道暂时无法播放，可切换频道",Toast.LENGTH_LONG).show();
+
+    video.setOnPreparedListener(mp -> {
+      mp.setScreenOnWhilePlaying(true);
+      if (!liveContent && resumePosition > 5000) video.seekTo(resumePosition);
+      video.start();
+      scheduleProgressSave();
+    });
+    video.setOnErrorListener((mp, what, extra) -> {
+      if (retryCount < MAX_RETRIES) {
+        retryCount++;
+        if (retryTask != null) main.removeCallbacks(retryTask);
+        retryTask = () -> {
+          if (video != null && index < urls.size() && valid(urls.get(index)))
+            video.setVideoURI(Uri.parse(urls.get(index)));
+        };
+        main.postDelayed(retryTask, 1500L);
+      } else {
+        Toast.makeText(this, "播放暂时失败，请检查网络或稍后重试", Toast.LENGTH_LONG).show();
+      }
       return true;
     });
+    video.setOnCompletionListener(mp -> {
+      if (!liveContent && !contentId.isEmpty())
+        getSharedPreferences("manting_playback", MODE_PRIVATE).edit().remove(progressKey()).apply();
+    });
+    video.setVideoURI(Uri.parse(url));
   }
-  private void changeChannel(int step){
-    if(urls.size()<2)return;
-    index=(index+step+urls.size())%urls.size();
+
+  private void scheduleProgressSave() {
+    if (progressTask != null) main.removeCallbacks(progressTask);
+    progressTask = new Runnable() {
+      @Override public void run() {
+        saveProgress();
+        if (video != null && video.isPlaying()) main.postDelayed(this, PROGRESS_INTERVAL_MS);
+      }
+    };
+    main.postDelayed(progressTask, PROGRESS_INTERVAL_MS);
+  }
+
+  private void saveProgress() {
+    if (liveContent || contentId.isEmpty() || video == null) return;
+    try {
+      int position = video.getCurrentPosition();
+      int duration = video.getDuration();
+      if (duration > 0 && position >= duration - 10000) {
+        getSharedPreferences("manting_playback", MODE_PRIVATE).edit().remove(progressKey()).apply();
+      } else if (position > 0) {
+        getSharedPreferences("manting_playback", MODE_PRIVATE).edit().putInt(progressKey(), position).apply();
+      }
+    } catch (IllegalStateException ignored) { }
+  }
+
+  private void changeChannel(int step) {
+    if (urls.size() < 2 || video == null) return;
+    saveProgress();
+    if (progressTask != null) main.removeCallbacks(progressTask);
+    if (retryTask != null) main.removeCallbacks(retryTask);
+    index = (index + step + urls.size()) % urls.size();
+    retryCount = 0;
+    updateCurrentContentState();
     video.stopPlayback();
     playCurrent();
   }
-  @Override public boolean onKeyDown(int keyCode,KeyEvent event) {
-    if(keyCode==KeyEvent.KEYCODE_CHANNEL_UP||keyCode==KeyEvent.KEYCODE_DPAD_UP){changeChannel(-1);return true;}
-    if(keyCode==KeyEvent.KEYCODE_CHANNEL_DOWN||keyCode==KeyEvent.KEYCODE_DPAD_DOWN){changeChannel(1);return true;}
-    if(video!=null){
-      if(keyCode==KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE){if(video.isPlaying())video.pause();else video.start();return true;}
-      if(keyCode==KeyEvent.KEYCODE_MEDIA_PLAY){video.start();return true;}
-      if(keyCode==KeyEvent.KEYCODE_MEDIA_PAUSE){video.pause();return true;}
+
+  @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
+    if (keyCode == KeyEvent.KEYCODE_CHANNEL_UP || keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+      changeChannel(-1); return true;
     }
-    return super.onKeyDown(keyCode,event);
+    if (keyCode == KeyEvent.KEYCODE_CHANNEL_DOWN || keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+      changeChannel(1); return true;
+    }
+    if (video != null) {
+      if (keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
+        if (video.isPlaying()) video.pause(); else video.start();
+        return true;
+      }
+      if (keyCode == KeyEvent.KEYCODE_MEDIA_PLAY) { video.start(); return true; }
+      if (keyCode == KeyEvent.KEYCODE_MEDIA_PAUSE) { video.pause(); return true; }
+    }
+    return super.onKeyDown(keyCode, event);
   }
-  @Override protected void onDestroy(){
-    if(video!=null){video.stopPlayback();video=null;}
+
+  @Override protected void onPause() {
+    if (progressTask != null) main.removeCallbacks(progressTask);
+    saveProgress();
+    if (video != null && video.isPlaying()) {
+      resumeAfterPause = true;
+      video.pause();
+    }
+    super.onPause();
+  }
+
+  @Override protected void onResume() {
+    super.onResume();
+    if (resumeAfterPause && video != null) {
+      resumeAfterPause = false;
+      video.start();
+      scheduleProgressSave();
+    }
+  }
+
+  @Override protected void onDestroy() {
+    if (progressTask != null) main.removeCallbacks(progressTask);
+    if (retryTask != null) main.removeCallbacks(retryTask);
+    saveProgress();
+    if (video != null) {
+      video.stopPlayback();
+      video = null;
+    }
     ResourceGovernor.get(this).setPlaybackActive(false);
     super.onDestroy();
   }
