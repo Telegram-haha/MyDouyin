@@ -51,7 +51,7 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           script: |
             set -euo pipefail
-            APK="MantingDrama/app/build/outputs/apk/debug/app-debug.apk"
+            APK="$(find "$GITHUB_WORKSPACE/MantingDrama/app/build/outputs/apk" -type f -name "*.apk" | head -n 1)"
             test -s "$APK"
             adb wait-for-device
             adb install -r "$APK"
@@ -62,6 +62,11 @@ jobs:
             test -n "$pid"
             adb shell input keyevent 22
             adb shell input keyevent 21
+            timeout 30s adb shell am start -n com.manting.drama/.MusicActivity
+            sleep 5
+            music_pid="$(timeout 10s adb shell pidof com.manting.drama | tr -d '\r' || true)"
+            test -n "$music_pid"
+            adb shell dumpsys activity activities | grep -q 'com.manting.drama/.MusicActivity'
             adb shell am send-trim-memory com.manting.drama RUNNING_LOW || true
             sleep 2
             adb shell dumpsys meminfo com.manting.drama > /tmp/manting-meminfo.txt
@@ -80,11 +85,11 @@ jobs:
               echo "Android 9 emulator smoke test detected a crash or ANR"
               exit 1
             fi
-            echo "Android 9 emulator cold-start, DPAD, memory-trim and restart smoke test passed"
+            echo "Android 9 emulator cold-start, DPAD, MusicActivity, memory-trim and restart smoke test passed"
             cat /tmp/manting-meminfo.txt
       - name: Verify APK and report size
         run: |
-          APK='MantingDrama/app/build/outputs/apk/debug/app-debug.apk'
+          APK="$(find "$GITHUB_WORKSPACE/MantingDrama/app/build/outputs/apk" -type f -name '*.apk' | head -n 1)"
           test -s "$APK"
           unzip -t "$APK"
           unzip -l "$APK"

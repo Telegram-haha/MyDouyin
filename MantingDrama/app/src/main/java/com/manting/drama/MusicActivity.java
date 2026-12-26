@@ -31,6 +31,7 @@ public class MusicActivity extends Activity {
     private final int foreground = Color.rgb(244, 247, 255);
     private final int muted = Color.rgb(155, 174, 201);
     private LinearLayout root, list;
+    private String sourceFilter = "all";
     private EditText search;
     private TextView status;
     private JSONObject config;
@@ -80,6 +81,11 @@ public class MusicActivity extends Activity {
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, dp(46)); sp.topMargin = dp(8); root.addView(search, sp);
         status = label("正在读取音乐配置…", 12, false, muted);
         LinearLayout.LayoutParams st = new LinearLayout.LayoutParams(-1, dp(32)); st.topMargin = dp(4); root.addView(status, st);
+        LinearLayout tabs = new LinearLayout(this); tabs.setGravity(Gravity.CENTER_VERTICAL);
+        addSourceTab(tabs, "全部来源", "all");
+        addSourceTab(tabs, "国内音乐源", "domestic");
+        addSourceTab(tabs, "海外音乐源", "overseas");
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, dp(42)); tp.topMargin = dp(2); root.addView(tabs, tp);
         ScrollView scroll = new ScrollView(this); list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(list); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 0, 1);
         lp.topMargin = dp(8); root.addView(scroll, lp);
@@ -95,11 +101,13 @@ public class MusicActivity extends Activity {
         status.setText("正在检查免费音乐配置…");
         MusicConfigStore.refresh(this, (value, network, message) -> {
             config = value;
-            tracks = MusicConfigStore.approvedTracks(config);
+            MusicOfflineStore.purgeUnauthorized(this, config);
+            MusicOfflineStore.cleanup(this, false);
+            tracks = MusicConfigStore.approvedTracks(this, config);
             renderTracks();
             String checked = MusicConfigStore.lastUpdated(this) > 0
                 ? new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date(MusicConfigStore.lastUpdated(this))) : "尚未更新";
-            status.setText(message + "  ·  " + tracks.size() + " 首已核验歌曲  ·  " + checked);
+            status.setText(message + "  ·  " + tracks.size() + " 首已核验歌曲  ·  " + checked + "  ·  " + MusicConfigStore.healthSummary(this));
             if (userRequested && value == null) status.setText("暂时无法取得音乐配置，请检查网络后重试。");
         });
     }
@@ -107,9 +115,16 @@ public class MusicActivity extends Activity {
     private void renderTracks() {
         if (list == null) return;
         list.removeAllViews();
-        tracks = MusicConfigStore.approvedTracks(config);
+        tracks = MusicConfigStore.approvedTracks(this, config);
+        renderSourceDirectory();
         int count = 0;
         for (JSONObject track : tracks) {
+            JSONObject source = MusicConfigStore.sourceForTrack(config, track);
+            if (sourceFilter != null && !"all".equals(sourceFilter) && source != null) {
+                boolean domesticTrack = "CN".equals(source.optString("regionCode", ""));
+                if ("domestic".equals(sourceFilter) && !domesticTrack) continue;
+                if ("overseas".equals(sourceFilter) && domesticTrack) continue;
+            }
             String title = track.optString("title", "");
             String artist = track.optString("artist", "未知艺术家");
             String haystack = (title + " " + artist + " " + track.optString("album", "")).toLowerCase(Locale.ROOT);
@@ -120,14 +135,39 @@ public class MusicActivity extends Activity {
             row.addView(icon, new LinearLayout.LayoutParams(dp(54), dp(54)));
             LinearLayout text = new LinearLayout(this); text.setOrientation(LinearLayout.VERTICAL);
             text.addView(label(title, 16, true, foreground));
-            text.addView(label(artist + "  ·  免费授权播放", 12, false, muted));
+            String region = source == null ? "地区待核验" : source.optString("region", "地区待核验");
+            String license = track.optString("license", "开放许可");
+            text.addView(label(artist + "  ·  " + region + "  ·  " + license, 12, false, muted));
             row.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
             TextView play = label("▶ 播放", 14, true, foreground); play.setGravity(Gravity.CENTER);
             play.setPadding(dp(14), 0, dp(14), 0); play.setBackground(shape(panel2, 10));
             play.setFocusable(true); play.setClickable(true);
-            play.setOnClickListener(v -> startTrack(track));
+            play.setOnClickListener(v -> startTrack(track, null));
             row.addView(play, new LinearLayout.LayoutParams(-2, dp(40)));
-            row.setFocusable(true); row.setOnClickListener(v -> startTrack(track));
+            String offlinePath = MusicOfflineStore.savedPath(this, track.optString("id", ""));
+            if (offlinePath != null) {
+                TextView offline = label("离线播放", 12, true, foreground);
+                offline.setGravity(Gravity.CENTER); offline.setPadding(dp(10), 0, dp(10), 0);
+                offline.setBackground(shape(Color.rgb(30, 82, 75), 10)); offline.setFocusable(true); offline.setClickable(true);
+                offline.setOnClickListener(v -> startTrack(track, offlinePath));
+                LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-2, dp(40)); op.leftMargin = dp(8); row.addView(offline, op);
+            } else if (track.optBoolean("offlineCachingAllowed", false)
+                && MusicConfigStore.sourceForTrack(config, track) != null
+                && MusicConfigStore.sourceForTrack(config, track).optBoolean("offlineCachingAllowed", false)) {
+                TextView save = label("离线保存", 12, true, foreground);
+                save.setGravity(Gravity.CENTER); save.setPadding(dp(10), 0, dp(10), 0);
+                save.setBackground(shape(panel2, 10)); save.setFocusable(true); save.setClickable(true);
+                save.setOnClickListener(v -> {
+                    JSONObject source = MusicConfigStore.sourceForTrack(config, track);
+                    save.setText("保存中…"); save.setEnabled(false);
+                    MusicOfflineStore.save(this, track, source, (ok, message, local) -> {
+                        status.setText(message);
+                        renderTracks();
+                    });
+                });
+                LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-2, dp(40)); op.leftMargin = dp(8); row.addView(save, op);
+            }
+            row.setFocusable(true); row.setOnClickListener(v -> startTrack(track, null));
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, dp(76)); rp.bottomMargin = dp(7); list.addView(row, rp);
             count++;
         }
@@ -140,10 +180,56 @@ public class MusicActivity extends Activity {
         }
     }
 
-    private void startTrack(JSONObject track) {
+    private void addSourceTab(LinearLayout tabs, String title, String filter) {
+        TextView tab = label(title, 13, true, foreground);
+        tab.setGravity(Gravity.CENTER); tab.setPadding(dp(14), 0, dp(14), 0);
+        tab.setBackground(shape(panel2, 10)); tab.setFocusable(true); tab.setClickable(true);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(34)); p.rightMargin = dp(8);
+        tabs.addView(tab, p);
+        tab.setOnClickListener(v -> { sourceFilter = filter; renderTracks(); });
+    }
+
+    private void renderSourceDirectory() {
+        if (config == null) return;
+        org.json.JSONArray directory = config.optJSONArray("sourceDirectory");
+        if (directory == null || directory.length() == 0) return;
+        TextView heading = label("音乐来源目录 · 仅显示状态，不代表已获播放授权", 15, true, foreground);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, dp(38)); list.addView(heading, hp);
+        for (int i = 0; i < directory.length(); i++) {
+            JSONObject item = directory.optJSONObject(i);
+            if (item == null) continue;
+            String regionCode = item.optString("regionCode", "");
+            boolean domestic = "CN".equals(regionCode);
+            if ("domestic".equals(sourceFilter) && !domestic) continue;
+            if ("overseas".equals(sourceFilter) && domestic) continue;
+            String state = item.optString("status", "");
+            String statusText;
+            if ("official_app_only".equals(state)) statusText = "官方播放器使用 · 不接入直播放";
+            else if ("excluded_direct_stream".equals(state)) statusText = "禁止直接热链 · 不接入";
+            else if ("excluded_music_primary_use".equals(state)) statusText = "禁止音乐主内容播放 · 除非获书面许可";
+            else if ("api_integration_candidate".equals(state)) statusText = "开放API候选 · 逐曲许可待核验";
+            else if ("per_file_review".equals(state)) statusText = "逐文件许可核验 · 暂不可播放";
+            else if ("closed".equals(state)) statusText = "平台已关闭 · 不可用";
+            else if ("review_required".equals(state) || "permission_review".equals(state)) statusText = "授权待核验 · 暂不可播放";
+            else statusText = "待审核";
+            LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(dp(14), dp(8), dp(14), dp(8)); card.setBackground(shape(panel, 10));
+            card.addView(label(item.optString("name", "音乐来源"), 14, true, foreground));
+            card.addView(label(item.optString("region", "地区未知") + "  ·  " + statusText, 11, true, muted));
+            card.addView(label(item.optString("note", ""), 11, false, muted));
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2); cp.bottomMargin = dp(6);
+            list.addView(card, cp);
+        }
+        TextView trackHeading = label("已核验并可播放的歌曲", 15, true, foreground);
+        LinearLayout.LayoutParams th = new LinearLayout.LayoutParams(-1, dp(38)); list.addView(trackHeading, th);
+    }
+
+    private void startTrack(JSONObject track, String localPath) {
+        MusicOfflineStore.markPlayed(this, track.optString("id", ""));
         Intent intent = new Intent(this, MusicPlaybackService.class);
         intent.setAction(MusicPlaybackService.ACTION_PLAY);
-        intent.putExtra(MusicPlaybackService.EXTRA_URL, track.optString("streamUrl", ""));
+        if (localPath != null) intent.putExtra(MusicPlaybackService.EXTRA_LOCAL_PATH, localPath);
+        else intent.putExtra(MusicPlaybackService.EXTRA_URL, track.optString("streamUrl", ""));
         intent.putExtra(MusicPlaybackService.EXTRA_TITLE, track.optString("title", "曼婷音乐"));
         intent.putExtra(MusicPlaybackService.EXTRA_ARTIST, track.optString("artist", ""));
         intent.putExtra(MusicPlaybackService.EXTRA_TRACK_ID, track.optString("id", ""));

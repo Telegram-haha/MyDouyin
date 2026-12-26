@@ -7,6 +7,7 @@ on:
     paths:
       - 'remote-config/music-sources.json'
       - 'scripts/check_music_sources.py'
+      - 'scripts/validate_music_catalog.py'
       - '.github/workflows/music-source-health.yml'
 permissions:
   contents: write
@@ -21,7 +22,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: manting-platform-foundation
-      - name: Validate config and check approved source endpoints
+      - name: Validate catalog licensing gates
+        run: python3 scripts/validate_music_catalog.py
+      - name: Check approved source endpoints
         run: python3 scripts/check_music_sources.py
       - name: Publish health status without rebuilding APK
         run: |

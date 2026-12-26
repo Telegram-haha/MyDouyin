@@ -28,6 +28,7 @@ public class MusicPlaybackService extends Service {
     public static final String EXTRA_TITLE = "music_title";
     public static final String EXTRA_ARTIST = "music_artist";
     public static final String EXTRA_TRACK_ID = "music_track_id";
+    public static final String EXTRA_LOCAL_PATH = "music_local_path";
     private static final String CHANNEL_ID = "manting_music_playback";
     private static final int NOTIFICATION_ID = 6201;
 
@@ -40,6 +41,7 @@ public class MusicPlaybackService extends Service {
     private String currentTitle = "曼婷音乐";
     private String currentArtist = "";
     private String currentTrackId = "";
+    private String currentLocalPath = "";
 
     @Override public void onCreate() {
         super.onCreate();
@@ -62,12 +64,18 @@ public class MusicPlaybackService extends Service {
         if (intent == null) return START_NOT_STICKY;
         String action = intent.getAction();
         if (ACTION_PLAY.equals(action)) {
+            String localPath = intent.getStringExtra(EXTRA_LOCAL_PATH);
             String url = intent.getStringExtra(EXTRA_URL);
-            if (!isHttps(url)) {
+            if (localPath != null && isPrivateOfflineFile(localPath)) {
+                currentLocalPath = localPath;
+                currentUrl = "";
+            } else if (isHttps(url)) {
+                currentLocalPath = "";
+                currentUrl = url;
+            } else {
                 stopSelf(startId);
                 return START_NOT_STICKY;
             }
-            currentUrl = url;
             currentTitle = safeText(intent.getStringExtra(EXTRA_TITLE), "曼婷音乐");
             currentArtist = safeText(intent.getStringExtra(EXTRA_ARTIST), "");
             currentTrackId = safeText(intent.getStringExtra(EXTRA_TRACK_ID), "");
@@ -84,6 +92,16 @@ public class MusicPlaybackService extends Service {
             stopPlayback();
         }
         return START_NOT_STICKY;
+    }
+
+    private boolean isPrivateOfflineFile(String path) {
+        if (path == null || path.length() > 2048) return false;
+        try {
+            java.io.File base = new java.io.File(getFilesDir(), "music-offline").getCanonicalFile();
+            java.io.File file = new java.io.File(path).getCanonicalFile();
+            return file.isFile() && file.length() > 0 && file.getPath().startsWith(base.getPath() + java.io.File.separator)
+                && file.getName().endsWith(".audio") && file.length() <= 25L * 1024L * 1024L;
+        } catch (Exception ignored) { return false; }
     }
 
     private boolean isHttps(String url) {
@@ -124,7 +142,8 @@ public class MusicPlaybackService extends Service {
                 stopSelf();
                 return true;
             });
-            player.setDataSource(currentUrl);
+            if (!currentLocalPath.isEmpty()) player.setDataSource(currentLocalPath);
+            else player.setDataSource(currentUrl);
             player.prepareAsync();
             updateSessionMetadata();
             updateSessionState(PlaybackState.STATE_BUFFERING);
