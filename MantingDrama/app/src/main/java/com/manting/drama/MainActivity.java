@@ -200,35 +200,8 @@ public class MainActivity extends Activity {
     adSlotView.setVisibility(View.GONE);
   }
   private void renderAdConfig(){
-    if(adSlotView==null)return;
-    boolean enabled=adConfig.optBoolean("enabled",false);
-    String mode=adConfig.optString("mode","slot");
-    String title=adConfig.optString("title","广告");
-    String message=adConfig.optString("body","广告内容");
-    String clickUrl=adConfig.optString("clickUrl","");
-    if("popup".equals(mode)){
-      adSlotView.setVisibility(View.GONE);
-      if(enabled){
-        long today=System.currentTimeMillis()/86400000L;
-        android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);
-        if(p.getLong("ad_popup_day",-1)!=today){
-          p.edit().putLong("ad_popup_day",today).apply();
-          main.postDelayed(()->{
-            if(isFinishing()||isDestroyed())return;
-            AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title).setMessage(message)
-              .setPositiveButton(clickUrl.startsWith("https://")?"查看":"知道了",(d,w)->{
-                if(clickUrl.startsWith("https://"))try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(clickUrl)));}catch(Exception ignored){}
-              }).setNegativeButton("关闭",null).create();
-            dialog.show();
-          },900);
-        }
-      }
-    }else{
-      adSlotView.setVisibility(enabled?View.VISIBLE:View.GONE);
-      adTitleView.setText(title);adBodyView.setText(message);
-      adSlotView.setOnClickListener(v->{if(clickUrl.startsWith("https://"))try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(clickUrl)));}catch(Exception ignored){}});
-      adSlotView.setClickable(clickUrl.startsWith("https://"));
-    }
+    // This app is designed to remain free and ad-free; remote ad settings are ignored.
+    if(adSlotView!=null)adSlotView.setVisibility(View.GONE);
   }
 
   private void buildTrendingSection(LinearLayout body){
