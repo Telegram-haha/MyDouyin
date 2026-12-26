@@ -74,6 +74,8 @@ public final class MusicOfflineStore {
     private static boolean hasOfflinePermission(JSONObject track, JSONObject source) {
         return track != null && source != null
             && track.optBoolean("offlineCachingAllowed", false)
+            && source.optBoolean("enabled", false)
+            && source.optBoolean("inAppPlaybackAllowed", false)
             && source.optBoolean("offlineCachingAllowed", false)
             && track.optBoolean("freeVerified", false)
             && track.optBoolean("licenseVerified", false)
