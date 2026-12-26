@@ -21,7 +21,9 @@ public final class PreloadScheduler {
         final Context appContext = context.getApplicationContext();
         if (metadataTask == null || !ResourceGovernor.get(appContext).canPreload()) return false;
         synchronized (LOCK) {
-            tasks.removeIf(Future::isDone);
+            for (java.util.Iterator<Future<?>> it = tasks.iterator(); it.hasNext();) {
+                if (it.next().isDone()) it.remove();
+            }
             if (executor == null || executor.isShutdown()) {
                 executor = new ThreadPoolExecutor(1, 1, 15L, TimeUnit.SECONDS,
                         new ArrayBlockingQueue<Runnable>(2), runnable -> {
