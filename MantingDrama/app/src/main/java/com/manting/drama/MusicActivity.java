@@ -107,7 +107,7 @@ public class MusicActivity extends Activity {
             renderTracks();
             String checked = MusicConfigStore.lastUpdated(this) > 0
                 ? new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date(MusicConfigStore.lastUpdated(this))) : "尚未更新";
-            status.setText(message + "  ·  " + tracks.size() + " 首已核验歌曲  ·  " + checked);
+            status.setText(message + "  ·  " + tracks.size() + " 首已核验歌曲  ·  " + checked + "  ·  " + MusicConfigStore.healthSummary(this));
             if (userRequested && value == null) status.setText("暂时无法取得音乐配置，请检查网络后重试。");
         });
     }
@@ -119,6 +119,12 @@ public class MusicActivity extends Activity {
         renderSourceDirectory();
         int count = 0;
         for (JSONObject track : tracks) {
+            JSONObject source = MusicConfigStore.sourceForTrack(config, track);
+            if (sourceFilter != null && !"all".equals(sourceFilter) && source != null) {
+                boolean domesticTrack = "CN".equals(source.optString("regionCode", ""));
+                if ("domestic".equals(sourceFilter) && !domesticTrack) continue;
+                if ("overseas".equals(sourceFilter) && domesticTrack) continue;
+            }
             String title = track.optString("title", "");
             String artist = track.optString("artist", "未知艺术家");
             String haystack = (title + " " + artist + " " + track.optString("album", "")).toLowerCase(Locale.ROOT);
@@ -143,7 +149,9 @@ public class MusicActivity extends Activity {
                 offline.setBackground(shape(Color.rgb(30, 82, 75), 10)); offline.setFocusable(true); offline.setClickable(true);
                 offline.setOnClickListener(v -> startTrack(track, offlinePath));
                 LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-2, dp(40)); op.leftMargin = dp(8); row.addView(offline, op);
-            } else if (track.optBoolean("offlineCachingAllowed", false)) {
+            } else if (track.optBoolean("offlineCachingAllowed", false)
+                && MusicConfigStore.sourceForTrack(config, track) != null
+                && MusicConfigStore.sourceForTrack(config, track).optBoolean("offlineCachingAllowed", false)) {
                 TextView save = label("离线保存", 12, true, foreground);
                 save.setGravity(Gravity.CENTER); save.setPadding(dp(10), 0, dp(10), 0);
                 save.setBackground(shape(panel2, 10)); save.setFocusable(true); save.setClickable(true);
