@@ -1,0 +1,54 @@
+name: Android TV Konka APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-tv-konka-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test and build installable TV APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK and NDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-37.2" "build-tools;36.0.0" "ndk;latest"
+          echo "ANDROID_NDK_HOME=$(find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)" >> "$GITHUB_ENV"
+
+      - name: Build Go core, run Android tests, and assemble debug APKs
+        run: ./scripts/build-android-tv.sh --test debug
+
+      - name: Upload installable APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: mydouyin-tv-konka-apks
+          path: tv/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
