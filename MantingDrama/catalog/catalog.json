@@ -1028,33 +1028,43 @@
     "excludeGenres": [
       "抗战神剧",
       "抗日神剧",
-      "抗战雷剧"
+      "抗战雷剧",
+      "中日战争虚构战争剧",
+      "煽动中日敌意或战争的影视作品"
     ],
     "excludedLabels": [
       "抗战神剧",
       "抗日神剧",
       "手撕鬼子",
       "包子雷",
-      "裤裆藏雷"
+      "裤裆藏雷",
+      "歪曲中日战争史实",
+      "煽动中日仇恨",
+      "挑起中日战争",
+      "刻意抹黑中国或其他国家"
     ],
     "rules": [
-      "Do not ingest, publish, recommend, index, or show sensationalized anti-Japanese-war fantasy dramas (抗战神剧).",
-      "Reject items explicitly labeled as 抗战神剧/抗日神剧/抗战雷剧 or marked rejected_sensationalized.",
-      "Reject well-known sensationalized tropes when they are explicitly described as the content's premise, including 手撕鬼子、包子雷、裤裆藏雷.",
-      "Do not reject serious historically grounded anti-war documentaries or dramas solely because they concern the War of Resistance; they require separate historical-accuracy review.",
-      "Ambiguous anti-war titles remain hidden until historicalAccuracyReview is approved; do not infer approval from popularity or source availability."
+      "Exclude fictionalized, fabricated, sensationalized, or historically distorted films and series about the Second Sino-Japanese War; do not present them as historical fact.",
+      "Exclude content that incites hostility or war between China and Japan, or deliberately demonizes China or any other country; apply the same standard regardless of the country of origin or viewpoint.",
+      "Exclude entertainment films and series that use the Sino-Japanese War as a sensational spectacle or propaganda device.",
+      "Only serious documentaries or historical works grounded in reliable historical sources may be considered as exceptions after a separate historical-accuracy review; approval is not automatic.",
+      "Keep all Sino-Japanese War-related entertainment hidden from ingestion, indexing, search, recommendations, and home-page display until review is complete.",
+      "Do not apply this exclusion to unrelated ordinary films or series merely because they contain other historical or military themes."
     ],
     "historicalAccuracyReviewRequiredFor": [
-      "抗战",
-      "抗日",
-      "敌后抗战",
-      "中国抗日战争"
+      "中日战争",
+      "中国抗日战争",
+      "第二次中日战争",
+      "抗日战争"
     ],
     "acceptedHistoricalAccuracyReview": [
       "approved"
     ],
     "rejectedHistoricalAccuracyReview": [
-      "rejected_sensationalized"
+      "rejected_sensationalized",
+      "rejected_historical_distortion",
+      "rejected_inciting_hostility",
+      "rejected_demonization"
     ]
   }
 }
