@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
   private LinearLayout hotRow;
   private ImageView featuredImageView;
   private TextView featuredTitleView, featuredBodyView;
-  private final String[] defaultNav = {"首页","电视直播","节目回放","官方入口","收藏","观看记录","设置"};
+  private final String[] defaultNav = {"首页","电视直播","节目回放","曼婷音乐","官方入口","收藏","观看记录","设置"};
   private final String[] defaultCategories = {"港剧","日剧","韩剧","韩国短剧","日本短剧","泰国短剧","港澳台短剧","大陆短剧","竖屏微短剧","网络迷你剧","泰剧","国产剧","港台剧","电影","动漫","综艺","纪录片"};
   private int wallpaperIndex = 0;
   private final int panel = Color.rgb(13, 27, 50);
@@ -508,7 +508,7 @@ public class MainActivity extends Activity {
     return items;
   }
   private boolean isFixedNav(String item){
-    return "首页".equals(item)||"电视直播".equals(item)||"节目回放".equals(item)
+    return "首页".equals(item)||"电视直播".equals(item)||"节目回放".equals(item)||"曼婷音乐".equals(item)
       ||"官方入口".equals(item)||"收藏".equals(item)||"观看记录".equals(item)||"设置".equals(item);
   }
   private void renderOfficialPortals(){
@@ -581,6 +581,7 @@ public class MainActivity extends Activity {
   }
 
   private void selectNav(String item){
+    if(item.equals("曼婷音乐")){try{startActivity(new Intent(this,MusicActivity.class));}catch(Exception e){showInfo("无法打开","曼婷音乐暂时无法打开。");}return;}
     if(item.equals("直播源")){try{startActivity(new Intent(this,SourceManagerActivity.class));}catch(Exception e){showInfo("无法打开","直播源管理暂时无法打开。");}return;}
     if(item.equals("软件中心")){try{startActivity(new Intent(this,AppCenterActivity.class));}catch(Exception e){showInfo("无法打开","软件中心暂时无法打开。");}return;}
     if(item.equals("AV")){
