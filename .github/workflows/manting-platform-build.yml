@@ -82,9 +82,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="manting-tv-test-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" \\
-            'dist/曼婷专享港剧.apk' \\
-            'dist/曼婷专享港剧.apk.sha256' \\
-            --title "曼婷专享港剧 Android TV 测试版 #${GITHUB_RUN_NUMBER}" \\
-            --notes "Android TV 测试版。已通过本工作流中的构建、Android 9 模拟器冒烟测试和 APK 完整性/签名校验。此版本用于康佳投影仪实机验收，不代表所有播放资源已接入或通过实播验证。" \\
+          gh release create "$TAG" \
+            'dist/曼婷专享港剧.apk' \
+            'dist/曼婷专享港剧.apk.sha256' \
+            --title "曼婷专享港剧 Android TV 测试版 #${GITHUB_RUN_NUMBER}" \
+            --notes "Android TV 测试版。已通过本工作流中的构建、Android 9 模拟器冒烟测试和 APK 完整性/签名校验。此版本用于康佳投影仪实机验收，不代表所有播放资源已接入或通过实播验证。" \
             --prerelease
