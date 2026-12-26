@@ -596,14 +596,14 @@ public class MainActivity extends Activity {
     LinearLayout content=(LinearLayout)body;
     boolean home="首页".equals(item);
     // The first eight rows are the home-only hero, ad slot, trends, owner panel and category strip.
-    for(int i=0;i<content.getChildCount()&&i<8;i++)
+    for(int i=0;i<content.getChildCount()&&i<5;i++)
       content.getChildAt(i).setVisibility(home?View.VISIBLE:View.GONE);
   }
 
   private void showSettings(){
-    String[] options={"选择应用壁纸","代理订阅设置"};
+    boolean analyticsEnabled=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false);\n    String[] options={"选择应用壁纸","代理订阅设置","匿名使用统计（"+(analyticsEnabled?"已开启":"默认关闭")+"）"};
     new AlertDialog.Builder(this).setTitle("设置").setItems(options,(d,which)->{
-      if(which==1){try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}return;}
+      if(which==1){try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}return;}\n      if(which==2){boolean enabled=!getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false);getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("analytics_opt_in",enabled).apply();if(enabled){reportAnalytics("open","");scheduleHeartbeat();}showInfo("隐私设置",enabled?"已开启匿名使用统计。设备标识会在服务端哈希处理，用于汇总活跃设备和使用情况。":"已关闭匿名使用统计，不再上传设备活跃和搜索记录。");return;}
       String[] walls=new String[WALL_NAMES.length];for(int i=0;i<WALL_NAMES.length;i++)walls[i]=WALL_NAMES[i]+(i==wallpaperIndex?"  ✓":"");
       new AlertDialog.Builder(this).setTitle("选择应用壁纸").setItems(walls,(wd,index)->{
         wallpaperIndex=index;getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(WALL_KEY,index).apply();
@@ -653,7 +653,7 @@ public class MainActivity extends Activity {
     Thread t=new Thread(()->{HttpURLConnection c=null;try{JSONObject data=new JSONObject();data.put("query",cleaned);data.put("deviceId",deviceId());c=(HttpURLConnection)new URL(cloudApiBase+"/api/search").openConnection();c.setRequestMethod("POST");c.setDoOutput(true);c.setConnectTimeout(5000);c.setReadTimeout(5000);c.setRequestProperty("Content-Type","application/json; charset=utf-8");c.getOutputStream().write(data.toString().getBytes("UTF-8"));c.getInputStream().close();}catch(Exception ignored){}finally{if(c!=null)c.disconnect();}});t.setDaemon(true);t.start();
   }
   private void scheduleHeartbeat(){
-    main.postDelayed(new Runnable(){public void run(){reportAnalytics("heartbeat","");scheduleHeartbeat();}},5*60*1000);
+    if(!getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false))return;\n    main.postDelayed(new Runnable(){public void run(){if(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false)){reportAnalytics("heartbeat","");scheduleHeartbeat();}}},5*60*1000);
   }
 
   private void parseCatalog(String raw,boolean refreshUi){

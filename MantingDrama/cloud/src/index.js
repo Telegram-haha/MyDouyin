@@ -1,5 +1,5 @@
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
-  status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET,POST,PUT,OPTIONS" }
+  status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS" }
 });
 const now = () => new Date().toISOString();
 async function digest(value) {
@@ -45,7 +45,7 @@ async function getCatalog(env, baseUrl) {
 export default {
  async fetch(request, env) {
   const url = new URL(request.url);
-  if (request.method === "OPTIONS") return new Response(null,{headers:{"access-control-allow-origin":"*","access-control-allow-headers":"content-type","access-control-allow-methods":"GET,POST,PUT,OPTIONS"}});
+  if (request.method === "OPTIONS") return new Response(null,{headers:{"access-control-allow-origin":"*","access-control-allow-headers":"content-type","access-control-allow-methods":"GET,POST,PUT,DELETE,OPTIONS"}});
   try {
    if (url.pathname === "/api/health") return json({ok:true,service:"曼婷专享港剧云端服务"});
    if (url.pathname === "/api/catalog" && request.method === "GET") return json(await getCatalog(env,url.origin));
