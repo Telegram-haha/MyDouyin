@@ -289,6 +289,25 @@ public class MainActivity extends Activity {
 
   private int regionOrder(String region){String[] regions={"亚洲","欧洲","北美","南美","非洲","大洋洲"};for(int i=0;i<regions.length;i++)if(regions[i].equals(region))return i;return 99;}
 
+  private String countryShortName(String code){
+    if("CN".equals(code))return "中国";
+    if("GB".equals(code))return "英国";
+    if("US".equals(code))return "美国";
+    if("JP".equals(code))return "日本";
+    if("KR".equals(code))return "韩国";
+    if("HK".equals(code))return "香港";
+    if("SG".equals(code))return "新加坡";
+    if("FR".equals(code))return "法国";
+    if("DE".equals(code))return "德国";
+    if("IT".equals(code))return "意大利";
+    if("ES".equals(code))return "西班牙";
+    if("AU".equals(code))return "澳大利亚";
+    if("CA".equals(code))return "加拿大";
+    if("BR".equals(code))return "巴西";
+    if("IN".equals(code))return "印度";
+    return "";
+  }
+
   private String shortChannelName(JSONObject item){
     String explicit=item.optString("displayTitle","").trim();
     if(!explicit.isEmpty())return explicit;
@@ -368,8 +387,18 @@ public class MainActivity extends Activity {
       return shortChannelName(x).compareToIgnoreCase(shortChannelName(y));
     });
     int shown=0;
+    java.util.HashMap<String,Integer> visibleChannelNumbers=new java.util.HashMap<>();
     for(JSONObject item:rows){
       String title=shortChannelName(item);
+      if("live".equals(item.optString("contentType","")) && item.optString("displayTitle","").trim().isEmpty()){
+        String code=item.optString("countryCode","").toUpperCase();
+        String group=item.optString("channelGroup","");
+        String key=item.optString("region","")+"|"+code+"|"+group;
+        int visibleNo=visibleChannelNumbers.containsKey(key)?visibleChannelNumbers.get(key)+1:1;
+        visibleChannelNumbers.put(key,visibleNo);
+        if("CN".equals(code)&&"CCTV".equalsIgnoreCase(group))title="CCTV"+visibleNo;
+        else {String country=countryShortName(code);if(!country.isEmpty())title=country+visibleNo;}
+      }
       String url=item.optString("playbackUrl","");
       LinearLayout card=new LinearLayout(this);
       card.setOrientation(LinearLayout.HORIZONTAL);card.setGravity(Gravity.CENTER_VERTICAL);
