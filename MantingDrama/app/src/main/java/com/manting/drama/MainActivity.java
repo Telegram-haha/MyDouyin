@@ -144,7 +144,8 @@ public class MainActivity extends Activity {
     heroView.setPadding(dp(28),dp(18),dp(28),dp(18)); applyHeroWallpaper();
     LinearLayout copy=new LinearLayout(this); copy.setOrientation(LinearLayout.VERTICAL);
     copy.addView(label("MOONLIGHT  ·  ASIAN CINEMA",11,true,Color.rgb(169,199,241)));
-    TextView heading=label("好故事，\n在月光下相遇",27,true,fg); heading.setPadding(0,dp(8),0,dp(6)); copy.addView(heading);
+    TextView heading=label("好故事，
+在月光下相遇",27,true,fg); heading.setPadding(0,dp(8),0,dp(6)); copy.addView(heading);
     copy.addView(label("港剧 · 日剧 · 韩剧 · 泰剧 · 电影 · 短剧",13,false,muted));
     TextView badge=label("  云端片库 · 内容持续更新  ",12,true,Color.WHITE); badge.setGravity(Gravity.CENTER); badge.setBackground(shape(accent,16));
     LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,dp(30)); bp.topMargin=dp(12); copy.addView(badge,bp);
@@ -169,7 +170,8 @@ public class MainActivity extends Activity {
   }
   private void addCategory(String item){
     if(item==null||item.trim().isEmpty())return;
-    TextView t=label(categoryGlyph(item)+"\n"+item,15,true,fg); t.setGravity(Gravity.CENTER); t.setFocusable(true); t.setClickable(true);
+    TextView t=label(categoryGlyph(item)+"
+"+item,15,true,fg); t.setGravity(Gravity.CENTER); t.setFocusable(true); t.setClickable(true);
     t.setBackground(shape(categoryColor(item),13)); t.setOnFocusChangeListener((v,f)->{v.setBackground(shape(f?Color.rgb(49,113,191):categoryColor(item),13));v.setScaleX(f?1.04f:1f);v.setScaleY(f?1.04f:1f);});
     t.setOnClickListener(v->selectNav(item)); LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(112),dp(76));lp.rightMargin=dp(10);categoryRow.addView(t,lp);
   }
@@ -309,13 +311,18 @@ public class MainActivity extends Activity {
     for(int i=0;i<catalogItems.length();i++){
       JSONObject item=catalogItems.optJSONObject(i); if(item==null)continue;
       boolean portal="official_portal".equals(item.optString("sourceType","")) || item.optBoolean("portalVerified",false);
+      String title=item.optString("title","");String category=item.optString("category","");
+      String hay=(title+" "+category+" "+item.optString("description","")).toLowerCase();
+      if(hay.matches("(?s).*(购物|电视购物|直播带货|带货|商城|秒杀|团购|促销|优惠券|商品推荐|购物频道).*"))continue;
       if(!portal && (!item.optBoolean("freeVerified",false)||!item.optBoolean("licenseVerified",false)||!item.optBoolean("playableVerified",false)))continue;
       String url=item.optString("url",""); if(!url.startsWith("https://"))continue;
-      String title=item.optString("title","");String category=item.optString("category","");
-      if(!currentCategory.equals("首页")&&!currentCategory.equals("电视直播")&&!currentCategory.equals("收藏")&&!currentCategory.equals("观看记录")&&!currentCategory.equals("设置")&&!category.equals(currentCategory))continue;\n      if(currentCategory.equals("电视直播")&&!portal)continue;
-      String hay=(title+" "+category+" "+item.optString("description","")).toLowerCase();if(!query.isEmpty()&&!hay.contains(query))continue;
+      if(currentCategory.equals("首页")&&portal)continue;
+      if(currentCategory.equals("电视直播")&&!portal)continue;
+      if(!currentCategory.equals("首页")&&!currentCategory.equals("电视直播")&&!currentCategory.equals("收藏")&&!currentCategory.equals("观看记录")&&!currentCategory.equals("设置")&&!category.equals(currentCategory))continue;
+      if(!query.isEmpty()&&!hay.contains(query))continue;
       LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(16),dp(12),dp(16),dp(12));card.setBackground(shape(panel,14));card.setFocusable(true);card.setClickable(true);
-      TextView name=label(title,17,true,fg);card.addView(name);String kind=portal?"官方平台入口（非直播放流）":"已核验播放资源";\n      TextView desc=label(kind+"  ·  "+item.optString("description","官方播放入口"),12,false,muted);card.addView(desc);
+      TextView name=label(title,17,true,fg);card.addView(name);String kind=portal?"官方平台入口（非直播放流）":"已核验播放资源";
+      TextView desc=label(kind+"  ·  "+item.optString("description","官方播放入口"),12,false,muted);card.addView(desc);
       card.setOnFocusChangeListener((v,f)->v.setBackground(shape(f?Color.rgb(35,67,108):panel,14)));
       card.setOnClickListener(v->{reportAnalytics("content_open",item.optString("id",title));try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){showInfo("无法打开","这个官方播放入口暂时无法打开。");}});
       LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(8);libraryList.addView(card,cp);shown++;
