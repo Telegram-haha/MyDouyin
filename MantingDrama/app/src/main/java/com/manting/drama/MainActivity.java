@@ -48,6 +48,9 @@ public class MainActivity extends Activity {
   private JSONArray catalogCategories = new JSONArray();
   private JSONArray hotRecommendations = new JSONArray();
   private JSONObject featuredPanel = new JSONObject();
+  private JSONObject adConfig = new JSONObject();
+  private LinearLayout adSlotView;
+  private TextView adTitleView, adBodyView;
   private LinearLayout hotRow;
   private ImageView featuredImageView;
   private TextView featuredTitleView, featuredBodyView;
@@ -119,7 +122,7 @@ public class MainActivity extends Activity {
     buildTopBar();
     ScrollView scroll=new ScrollView(this); LinearLayout body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(0,dp(10),0,dp(18)); scroll.addView(body);
     page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-    buildHero(body); buildTrendingSection(body); buildOwnerPanel(body); buildCategorySection(body); buildLibrarySection(body);
+    buildHero(body); buildAdSlot(body); buildTrendingSection(body); buildOwnerPanel(body); buildCategorySection(body); buildLibrarySection(body);
     setContentView(rootView); if(selectedNav!=null) selectedNav.requestFocus();
   }
   private String navGlyph(String s){ if(s.equals("首页"))return "⌂"; if(s.equals("收藏"))return "☆"; if(s.equals("观看记录"))return "◷"; if(s.equals("设置"))return "⚙"; if(s.equals("电影"))return "▶"; if(s.equals("动漫"))return "✦"; return "▣"; }
@@ -173,6 +176,48 @@ public class MainActivity extends Activity {
   private String categoryGlyph(String s){if(s.contains("港"))return "港";if(s.contains("日"))return "桜";if(s.contains("韩"))return "한";if(s.contains("泰"))return "ไทย";if(s.contains("国"))return "中";if(s.equals("电影"))return "◉";if(s.equals("动漫"))return "✦";if(s.equals("综艺"))return "★";return "短";}
   private int categoryColor(String s){if(s.contains("港"))return Color.rgb(29,91,157);if(s.contains("日"))return Color.rgb(104,66,151);if(s.contains("韩"))return Color.rgb(151,53,91);if(s.contains("泰"))return Color.rgb(39,118,91);if(s.contains("国"))return Color.rgb(154,91,39);if(s.equals("电影"))return Color.rgb(37,86,141);if(s.equals("动漫"))return Color.rgb(55,79,155);return Color.rgb(36,115,122);}
 
+
+  // Optional ad placement; disabled by default and remotely configurable.
+  private void buildAdSlot(LinearLayout body){
+    adSlotView=new LinearLayout(this);adSlotView.setOrientation(LinearLayout.VERTICAL);
+    adSlotView.setPadding(dp(18),dp(12),dp(18),dp(12));adSlotView.setBackground(shape(panel2,14));
+    adSlotView.addView(label("广告 · AD",10,true,muted));
+    adTitleView=label("广告位",16,true,fg);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,dp(30));tp.topMargin=dp(4);adSlotView.addView(adTitleView,tp);
+    adBodyView=label("此位置可由管理员配置广告内容。",12,false,muted);adSlotView.addView(adBodyView);
+    LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,dp(86));ap.bottomMargin=dp(16);body.addView(adSlotView,ap);
+    adSlotView.setVisibility(View.GONE);
+  }
+  private void renderAdConfig(){
+    if(adSlotView==null)return;
+    boolean enabled=adConfig.optBoolean("enabled",false);
+    String mode=adConfig.optString("mode","slot");
+    String title=adConfig.optString("title","广告");
+    String message=adConfig.optString("body","广告内容");
+    String clickUrl=adConfig.optString("clickUrl","");
+    if("popup".equals(mode)){
+      adSlotView.setVisibility(View.GONE);
+      if(enabled){
+        long today=System.currentTimeMillis()/86400000L;
+        android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);
+        if(p.getLong("ad_popup_day",-1)!=today){
+          p.edit().putLong("ad_popup_day",today).apply();
+          main.postDelayed(()->{
+            if(isFinishing()||isDestroyed())return;
+            AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title).setMessage(message)
+              .setPositiveButton(clickUrl.startsWith("https://")?"查看":"知道了",(d,w)->{
+                if(clickUrl.startsWith("https://"))try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(clickUrl)));}catch(Exception ignored){}
+              }).setNegativeButton("关闭",null).create();
+            dialog.show();
+          },900);
+        }
+      }
+    }else{
+      adSlotView.setVisibility(enabled?View.VISIBLE:View.GONE);
+      adTitleView.setText(title);adBodyView.setText(message);
+      adSlotView.setOnClickListener(v->{if(clickUrl.startsWith("https://"))try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(clickUrl)));}catch(Exception ignored){}});
+      adSlotView.setClickable(clickUrl.startsWith("https://"));
+    }
+  }
 
   private void buildTrendingSection(LinearLayout body){
     TextView h=label("热门推荐",19,true,fg);
@@ -348,8 +393,10 @@ public class MainActivity extends Activity {
       catalogItems=items==null?new JSONArray():items;catalogCategories=cats==null?new JSONArray():cats;
       hotRecommendations=root.optJSONArray("hotRecommendations")==null?new JSONArray():root.optJSONArray("hotRecommendations");
       featuredPanel=root.optJSONObject("featuredPanel")==null?new JSONObject():root.optJSONObject("featuredPanel");
+      adConfig=root.optJSONObject("advertising")==null?new JSONObject():root.optJSONObject("advertising");
       cloudApiBase=root.optString("cloudApiBase","").replaceAll("/+$","");
-      if(refreshUi){rebuildCategories();renderTrending();renderOwnerPanel();renderLibrary();}
+      if(refreshUi){rebuildCategories();renderTrending();renderAdConfig();renderOwnerPanel();renderLibrary();}
+      renderAdConfig();
       if(!cloudApiBase.isEmpty())reportAnalytics("heartbeat","");
     }catch(Exception ignored){}
   }
