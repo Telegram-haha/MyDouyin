@@ -392,6 +392,10 @@ public class MainActivity extends Activity {
       card.setPadding(dp(18),dp(7),dp(18),dp(7));card.setBackground(shape(panel,10));
       card.setFocusable(true);card.setClickable(true);
       TextView name=label(title,18,true,fg);card.addView(name,new LinearLayout.LayoutParams(0,dp(42),1));
+      TextView star=label(isFavorite(item.optString("id",""))?"★":"☆",22,true,Color.rgb(255,211,137));
+      star.setGravity(Gravity.CENTER);star.setFocusable(true);star.setClickable(true);star.setPadding(dp(12),0,dp(12),0);
+      card.addView(star,new LinearLayout.LayoutParams(dp(54),dp(42)));
+      star.setOnClickListener(v->{toggleFavorite(item.optString("id",""));star.setText(isFavorite(item.optString("id",""))?"★":"☆");});
       card.setOnFocusChangeListener((v,f)->v.setBackground(shape(f?Color.rgb(35,67,108):panel,10)));
       card.setOnClickListener(v->{
         reportAnalytics("content_open",item.optString("id",title));
