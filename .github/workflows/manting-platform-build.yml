@@ -40,6 +40,8 @@ jobs:
         run: gradle --no-daemon -p MantingDrama assembleDebug
       - name: Smoke test on Android 9 low-memory emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
         with:
           api-level: 28
           target: google_apis
