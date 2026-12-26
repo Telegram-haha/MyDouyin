@@ -1,33 +1,44 @@
 # 曼婷专享港剧云端后台部署说明
 
-本目录提供 Cloudflare Worker + D1 云端服务和手机管理页面。它不会把管理员密码或 API 密钥写入 APK 或公开代码。
+本目录提供 Cloudflare Worker + D1 云端服务和手机管理页面。管理员密码、会话密钥和订阅加密密钥不得写入 APK 或公开仓库。
 
 ## 功能
-- `/admin`：手机管理后台，可维护首页公共信息、分类、影视条目、热门推荐，并提供完整 JSON 高级编辑。
+
+- `/admin`：手机管理后台，可维护首页公共信息、分类、影视条目、热门推荐和完整 JSON。
 - `/api/catalog`：APP 读取云端目录。
 - `/api/analytics`：APP 上报匿名化设备统计事件。
-- `/api/admin/stats`：管理员查看累计设备、今日/近7日/近30日活跃设备、最近5分钟在线估算和内容热度。
+- `/api/admin/stats`：管理员查看设备活跃估算、内容热度和搜索统计。
+- 用户代理订阅相关接口仅在用户明确勾选同意后接收订阅链接；该链接可能含访问凭证，启用前必须设置独立 AES-GCM 密钥。
 
-统计口径是安装实例/设备数的估算，不等于真实自然人数；用户清除应用数据或重装后可能被计为新设备。服务端只保存设备标识的 SHA-256 哈希，不保存原始标识。
+## 自动部署（需要用户自己的 Cloudflare 账号）
 
-## 部署（需要管理员自己的 Cloudflare 账号）
-1. 安装 Node.js 与 Wrangler：`npm install -g wrangler`，然后执行 `wrangler login`。
-2. 进入 `MantingDrama/cloud`。
-3. 创建 D1：`wrangler d1 create manting-drama`。把返回的 database_id 填入 `wrangler.toml` 的 `database_id`。
-4. 初始化表：`wrangler d1 migrations apply manting-drama --remote`。
-5. 设置三个服务器密钥（不要提交到 Git）：
-   - `wrangler secret put ADMIN_PASSWORD`：输入一个强管理员密码。
-   - `wrangler secret put SESSION_SECRET`：输入至少 32 字节随机值。
-   - `wrangler secret put DEVICE_HASH_SALT`：输入另一组至少 32 字节随机值。
-6. 部署：`wrangler deploy`。Cloudflare 会给出 `https://manting-drama-cloud.<账号>.workers.dev` 地址。
-7. 将这个地址写入 `MantingDrama/catalog/catalog.json` 的 `cloudApiBase`，例如 `https://manting-drama-cloud.example.workers.dev`，提交后 APP 即可发现云端 API。首次启动先从 GitHub 静态目录读取该地址，之后从云端读取最新目录。
-8. 打开该 Worker 域名的 `/admin`，用第 5 步设置的管理员密码登录。
+仓库提供 GitHub Actions 工作流 `.github/workflows/deploy-manting-cloud.yml`。部署前只需在 GitHub 仓库 **Settings → Secrets and variables → Actions** 添加以下 Secrets（不要把密钥发到聊天，也不要写进源码）：
 
-## 发布与统计
-后台保存后，目录写入 D1；APP 下次刷新片库即可取得新内容，无需重新安装。统计仅在 APP 能连接云端且已获取 cloudApiBase 后开始累积。在线人数是最近 5 分钟心跳估算，不是精确实时连接数。
+| Secret 名称 | 用途 |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | Cloudflare API Token，至少有该账户的 Workers Scripts Edit、D1 Edit 和 Account Settings Read 权限 |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare Account ID |
+| `MANTING_D1_DATABASE_ID` | 已创建的 `manting-drama` D1 数据库 ID |
+| `MANTING_ADMIN_PASSWORD` | 管理后台强密码 |
+| `MANTING_SESSION_SECRET` | 至少32字节随机会话密钥 |
+| `MANTING_DEVICE_HASH_SALT` | 独立的至少32字节随机设备哈希盐 |
+| `MANTING_SUBSCRIPTION_ENCRYPTION_KEY` | Base64 编码的32字节随机 AES-GCM 密钥 |
 
-## 安全提示
+先在 Cloudflare 控制台创建一个名为 `manting-drama` 的 D1 数据库，并复制其 Database ID。确认账户已启用 `workers.dev` 子域名。API Token 应限制在该账户及所需权限范围内。
+
+添加 Secrets 后，在 GitHub Actions 中手动运行 **Deploy Manting Cloud Backend**。工作流会填入 D1 ID、应用数据库迁移、部署 Worker、写入密钥，并把 Worker 的 `workers.dev` 地址写入 `catalog/catalog.json`。目录提交后会自动触发 APP 构建。
+
+## 本地部署替代方式
+
+在本目录运行 Wrangler，创建 D1、把返回的 ID 写入 `wrangler.toml`，执行 `wrangler d1 migrations apply manting-drama --remote`，设置上述 Worker secrets 后运行 `wrangler deploy`。部署完成后必须把 Worker HTTPS URL 写入 `catalog/catalog.json` 的 `cloudApiBase`，否则 APP 只会读取静态 GitHub 目录，云端管理和统计不会连通。
+
+## 数据与隐私
+
+统计数据按安装实例/设备哈希估算，不等于真实自然人数。用户清除应用数据或重装后可能被计为新设备。服务端不保存原始设备标识。订阅链接属于敏感凭证；只有用户明确同意后才上传，必须使用加密密钥，并限制后台访问。
+
+## 发布注意
+
 - 管理页面必须使用 HTTPS。
-- 不要把 ADMIN_PASSWORD、SESSION_SECRET 或 DEVICE_HASH_SALT 放入 APK、catalog.json、README 或公开仓库。
-- 正式开放前应在 Cloudflare 控制台配置登录防护/速率限制，并定期备份 D1。
-- 后台目前采用管理员密码 + HttpOnly 签名会话；如需多人分级权限、图片直接上传和操作审计，可在此基础上继续扩展。
+- 不要把任何上述 Secrets 放入 APK、catalog.json、README 或公开仓库。
+- 正式开放前应配置登录速率限制，并定期备份 D1。
+- CI debug APK 不等于正式 release；正式更新需要用户保管的稳定签名密钥。

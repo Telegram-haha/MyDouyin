@@ -1,0 +1,104 @@
+name: Deploy Manting Cloud Backend
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [manting-hk-drama]
+    paths:
+      - 'MantingDrama/cloud/**'
+      - '.github/workflows/deploy-manting-cloud.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: manting-hk-drama
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate deployment secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MANTING_D1_DATABASE_ID: ${{ secrets.MANTING_D1_DATABASE_ID }}
+          MANTING_ADMIN_PASSWORD: ${{ secrets.MANTING_ADMIN_PASSWORD }}
+          MANTING_SESSION_SECRET: ${{ secrets.MANTING_SESSION_SECRET }}
+          MANTING_DEVICE_HASH_SALT: ${{ secrets.MANTING_DEVICE_HASH_SALT }}
+          MANTING_SUBSCRIPTION_ENCRYPTION_KEY: ${{ secrets.MANTING_SUBSCRIPTION_ENCRYPTION_KEY }}
+        run: |
+          set -e
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID MANTING_D1_DATABASE_ID MANTING_ADMIN_PASSWORD MANTING_SESSION_SECRET MANTING_DEVICE_HASH_SALT MANTING_SUBSCRIPTION_ENCRYPTION_KEY; do
+            if [ -z "${!name}" ]; then echo "::error::Missing GitHub Actions secret: $name"; exit 1; fi
+          done
+          if [ "${#MANTING_SESSION_SECRET}" -lt 32 ] || [ "${#MANTING_DEVICE_HASH_SALT}" -lt 32 ]; then
+            echo "::error::SESSION_SECRET and DEVICE_HASH_SALT must each contain at least 32 characters"; exit 1
+          fi
+      - name: Install Wrangler
+        run: npm install --global wrangler@4
+      - name: Configure D1 and apply migrations
+        working-directory: MantingDrama/cloud
+        env:
+          MANTING_D1_DATABASE_ID: ${{ secrets.MANTING_D1_DATABASE_ID }}
+        run: |
+          python - <<'PY'
+          import os, re
+          p = "wrangler.toml"
+          s = open(p, encoding="utf-8").read()
+          db = os.environ["MANTING_D1_DATABASE_ID"].strip()
+          if not re.fullmatch(r"[0-9a-fA-F-]{36}", db):
+              raise SystemExit("MANTING_D1_DATABASE_ID is not a valid UUID")
+          s = s.replace("REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID", db)
+          if "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID" in s:
+              raise SystemExit("D1 placeholder was not replaced")
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+          wrangler d1 migrations apply manting-drama --remote
+      - name: Deploy Worker
+        working-directory: MantingDrama/cloud
+        run: wrangler deploy 2>&1 | tee /tmp/manting-worker-deploy.log
+      - name: Set Worker secrets
+        working-directory: MantingDrama/cloud
+        env:
+          MANTING_ADMIN_PASSWORD: ${{ secrets.MANTING_ADMIN_PASSWORD }}
+          MANTING_SESSION_SECRET: ${{ secrets.MANTING_SESSION_SECRET }}
+          MANTING_DEVICE_HASH_SALT: ${{ secrets.MANTING_DEVICE_HASH_SALT }}
+          MANTING_SUBSCRIPTION_ENCRYPTION_KEY: ${{ secrets.MANTING_SUBSCRIPTION_ENCRYPTION_KEY }}
+        run: |
+          set -e
+          printf '%s' "$MANTING_ADMIN_PASSWORD" | wrangler secret put ADMIN_PASSWORD
+          printf '%s' "$MANTING_SESSION_SECRET" | wrangler secret put SESSION_SECRET
+          printf '%s' "$MANTING_DEVICE_HASH_SALT" | wrangler secret put DEVICE_HASH_SALT
+          printf '%s' "$MANTING_SUBSCRIPTION_ENCRYPTION_KEY" | wrangler secret put SUBSCRIPTION_ENCRYPTION_KEY
+      - name: Resolve Worker URL and configure app catalogue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          WORKER_URL="$(grep -Eo 'https://[A-Za-z0-9.-]+\.workers\.dev' /tmp/manting-worker-deploy.log | tail -n 1)"
+          if [ -z "$WORKER_URL" ]; then
+            echo "::error::Could not find the workers.dev URL in Wrangler output. Check workers.dev is enabled, then set cloudApiBase manually."
+            exit 1
+          fi
+          python - "$WORKER_URL" <<'PY'
+          import json, sys
+          p = "MantingDrama/catalog/catalog.json"
+          data = json.load(open(p, encoding="utf-8"))
+          data["cloudApiBase"] = sys.argv[1]
+          with open(p, "w", encoding="utf-8") as f:
+              json.dump(data, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add MantingDrama/catalog/catalog.json
+          if git diff --cached --quiet; then
+            echo "Catalogue already points to the deployed Worker."
+          else
+            git commit -m "chore(manting): configure deployed cloud API"
+            git push origin HEAD:manting-hk-drama
+          fi

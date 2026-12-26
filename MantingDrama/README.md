@@ -1,18 +1,31 @@
 # 曼婷专享港剧
 
-Android TV client project for a curated Asian-video catalogue.
+Android TV application for a carefully curated Asian-video catalogue. The app targets the user's low-memory Android TV/projector environment and prioritizes legal, genuinely free sources.
 
-## Planned catalogue
-- Hong Kong, Japanese, Korean, Thai, mainland Chinese and Taiwanese dramas
-- Korean short-form dramas and vertical mini-series
-- AI-novel adaptations and AI-generated short dramas
-- Movies, animation, variety shows and documentaries
+## Content and playback policy
 
-## Strict visibility policy
-The app must show an item only when its source is verified as authorized, currently free to watch, and actually playable. Membership-only, unavailable, broken, unverified, or inaccessible entries must be omitted from the user-facing catalogue. A title should expose multiple routes only when each route has passed playback checks. Failed routes should be hidden and a working backup route preferred.
+- Display a title as an in-app playable item only when its source is authorized, currently free, accessible in the user's region, and its playback route has actually been verified.
+- Official portals may be listed separately as **official viewing entrances**. A portal page is not represented as a direct live stream.
+- Never scrape private APIs, bypass DRM, defeat subscription or regional restrictions, or invent stream URLs.
+- If a source is paid, unlicensed, inaccessible, broken, or unverified, keep it out of the playable catalogue.
 
-## Current build status
-This branch currently contains the TV-friendly category/search shell only. It does not yet contain a verified catalogue, playable stream URLs, multi-route playback, or automatic source-health checks. The UI intentionally shows an empty state rather than fabricated titles or links.
+## Current implementation
 
-## Next implementation gate
-A real provider feed or an explicitly authorized public catalogue/API is required before adding playable titles. The feed contract must include title, category, artwork, source attribution, free/access status, and one or more playback routes. Do not scrape private APIs, bypass DRM, or treat a successful HTTP response as proof that a video plays.
+- Android TV landscape interface with category navigation and search.
+- Media3/ExoPlayer playback activity with HLS, DASH, and progressive MP4 modules.
+- Local favorites and up to 100 recent viewing-history entries.
+- Static catalogue fallback and optional Cloudflare Worker/D1 catalogue API.
+- The catalogue currently contains official portal entries only; it does **not** yet contain a verified playable drama/live-stream feed.
+- Cloudflare Worker code and admin UI exist, but production deployment still requires the owner's Cloudflare account, a D1 database, and secrets configured in GitHub Actions.
+
+## Verification status
+
+GitHub Actions run 67 successfully compiled and packaged the player/favorites/history changes. The APK has not yet been tested on the target projector or against authorized live HLS/DASH/MP4 sources. CI success is not a claim that the product is complete.
+
+## Next gates
+
+1. Configure Cloudflare deployment secrets and deploy Worker + D1.
+2. Add only provider feeds or entries with documented free access, rights/source attribution, regional restrictions, and playback checks.
+3. Integrate the original banner artwork and 20 wallpaper images into the APK.
+4. Test installation, remote-control navigation, memory use, HLS/DASH/MP4 playback, network failures, and updates on the target Android 9 / 32-bit ARM projector.
+5. Create a stable release-signing key under the owner's control before publishing a production APK.
