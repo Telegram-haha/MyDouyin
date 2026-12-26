@@ -308,7 +308,8 @@ public class MainActivity extends Activity {
     int shown=0;
     for(int i=0;i<catalogItems.length();i++){
       JSONObject item=catalogItems.optJSONObject(i); if(item==null)continue;
-      boolean portal="official_portal".equals(item.optString("sourceType","")) || item.optBoolean("portalVerified",false);\n      if(!portal && (!item.optBoolean("freeVerified",false)||!item.optBoolean("licenseVerified",false)||!item.optBoolean("playableVerified",false)))continue;
+      boolean portal="official_portal".equals(item.optString("sourceType","")) || item.optBoolean("portalVerified",false);
+      if(!portal && (!item.optBoolean("freeVerified",false)||!item.optBoolean("licenseVerified",false)||!item.optBoolean("playableVerified",false)))continue;
       String url=item.optString("url",""); if(!url.startsWith("https://"))continue;
       String title=item.optString("title","");String category=item.optString("category","");
       if(!currentCategory.equals("首页")&&!currentCategory.equals("电视直播")&&!currentCategory.equals("收藏")&&!currentCategory.equals("观看记录")&&!currentCategory.equals("设置")&&!category.equals(currentCategory))continue;\n      if(currentCategory.equals("电视直播")&&!portal)continue;
