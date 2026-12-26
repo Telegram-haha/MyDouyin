@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
   private LinearLayout hotRow;
   private ImageView featuredImageView;
   private TextView featuredTitleView, featuredBodyView;
-  private final String[] defaultNav = {"首页","电视直播","CCTV中央台","香港频道","地方台","港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片","AV","收藏","观看记录","设置"};
+  private final String[] defaultNav = {"首页","电视直播","节目回放","CCTV中央台","香港频道","地方台","港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片","AV","收藏","观看记录","设置"};
   private final String[] defaultCategories = {"港剧","日剧","韩剧","泰剧","国产剧","电影","动漫","综艺","短剧"};
   private int wallpaperIndex = 0;
   private final int panel = Color.rgb(13, 27, 50);
@@ -313,35 +313,76 @@ public class MainActivity extends Activity {
     renderLibrary();
   }
 
+  private boolean verifiedPlayable(JSONObject item){
+    if(item==null)return false;
+    String type=item.optString("sourceType","");
+    String url=item.optString("playbackUrl","");
+    return item.optBoolean("freeVerified",false)
+      && item.optBoolean("licenseVerified",false)
+      && item.optBoolean("regionVerified",false)
+      && item.optBoolean("regionAllowed",false)
+      && item.optBoolean("playableVerified",false)
+      && ("direct_stream".equals(type)||"authorized_stream".equals(type))
+      && url.startsWith("https://");
+  }
+
   private void renderLibrary(){
-    if(libraryList==null)return; libraryList.removeAllViews();
+    if(libraryList==null)return;
+    libraryList.removeAllViews();
     String query=search==null?"":search.getText().toString().trim().toLowerCase();
-    int shown=0;
+    java.util.ArrayList<JSONObject> rows=new java.util.ArrayList<>();
     for(int i=0;i<catalogItems.length();i++){
-      JSONObject item=catalogItems.optJSONObject(i); if(item==null)continue;
-      boolean portal="official_portal".equals(item.optString("sourceType","")) || item.optBoolean("portalVerified",false);
-      String title=item.optString("title","");String category=item.optString("category","");
-      String hay=(title+" "+category+" "+item.optString("description","")).toLowerCase();
-      if(hay.matches("(?s).*(购物|电视购物|直播带货|带货|商城|秒杀|团购|促销|优惠券|商品推荐|购物频道).*"))continue;
-      if(!portal && (!item.optBoolean("freeVerified",false)||!item.optBoolean("licenseVerified",false)||!item.optBoolean("playableVerified",false)))continue;
-      String url=item.optString("url",""); if(!url.startsWith("https://"))continue;
-      if(currentCategory.equals("首页")&&portal)continue;
-      if(currentCategory.equals("电视直播")&&!portal)continue;
-      if(!currentCategory.equals("首页")&&!currentCategory.equals("电视直播")&&!currentCategory.equals("收藏")&&!currentCategory.equals("观看记录")&&!currentCategory.equals("设置")&&!category.equals(currentCategory))continue;
+      JSONObject item=catalogItems.optJSONObject(i);
+      if(!verifiedPlayable(item))continue;
+      String title=item.optString("title","");
+      String display=item.optString("displayTitle",title);
+      String category=item.optString("category","");
+      String type=item.optString("contentType","");
+      if(currentCategory.equals("电视直播") && !"live".equals(type))continue;
+      if(currentCategory.equals("节目回放") && !"replay".equals(type))continue;
+      if(currentCategory.equals("首页") && !"vod".equals(type))continue;
+      if(!currentCategory.equals("首页")&&!currentCategory.equals("电视直播")
+          &&!currentCategory.equals("节目回放")&&!currentCategory.equals("收藏")
+          &&!currentCategory.equals("观看记录")&&!currentCategory.equals("设置")
+          &&!currentCategory.equals("直播源")&&!category.equals(currentCategory))continue;
+      String hay=(title+" "+display+" "+category+" "+item.optString("countryCode","")).toLowerCase();
       if(!query.isEmpty()&&!hay.contains(query))continue;
-      LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(16),dp(12),dp(16),dp(12));card.setBackground(shape(panel,14));card.setFocusable(true);card.setClickable(true);
-      TextView name=label(title,17,true,fg);card.addView(name);String kind=portal?"官方平台入口（非直播放流）":"已核验播放资源";
-      TextView desc=label(kind+"  ·  "+item.optString("description","官方播放入口"),12,false,muted);card.addView(desc);
-      card.setOnFocusChangeListener((v,f)->v.setBackground(shape(f?Color.rgb(35,67,108):panel,14)));
-      card.setOnClickListener(v->{reportAnalytics("content_open",item.optString("id",title));try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){showInfo("无法打开","这个官方播放入口暂时无法打开。");}});
-      LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(8);libraryList.addView(card,cp);shown++;
+      rows.add(item);
+    }
+    java.util.Collections.sort(rows,(x,y)->{
+      int nx=x.optInt("channelNumber",Integer.MAX_VALUE), ny=y.optInt("channelNumber",Integer.MAX_VALUE);
+      if(nx!=ny)return Integer.compare(nx,ny);
+      return x.optString("displayTitle",x.optString("title","")).compareToIgnoreCase(y.optString("displayTitle",y.optString("title","")));
+    });
+    int shown=0;
+    for(JSONObject item:rows){
+      String title=item.optString("displayTitle",item.optString("title",""));
+      String url=item.optString("playbackUrl","");
+      LinearLayout card=new LinearLayout(this);
+      card.setOrientation(LinearLayout.HORIZONTAL);card.setGravity(Gravity.CENTER_VERTICAL);
+      card.setPadding(dp(18),dp(7),dp(18),dp(7));card.setBackground(shape(panel,10));
+      card.setFocusable(true);card.setClickable(true);
+      TextView name=label(title,18,true,fg);card.addView(name,new LinearLayout.LayoutParams(0,dp(42),1));
+      card.setOnFocusChangeListener((v,f)->v.setBackground(shape(f?Color.rgb(35,67,108):panel,10)));
+      card.setOnClickListener(v->{
+        reportAnalytics("content_open",item.optString("id",title));
+        Intent play=new Intent(this,PlaybackActivity.class);
+        play.putExtra("url",url);play.putExtra("title",title);
+        try{startActivity(play);}catch(Exception e){showInfo("无法播放","此资源暂时无法启动播放器。");}
+      });
+      LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(5);libraryList.addView(card,cp);shown++;
     }
     if(shown==0){
-      LinearLayout empty=new LinearLayout(this);empty.setOrientation(LinearLayout.VERTICAL);empty.setGravity(Gravity.CENTER);empty.setPadding(dp(18),dp(22),dp(18),dp(22));empty.setBackground(shape(panel,16));
-      TextView icon=label("☾",34,true,Color.rgb(255,224,165));icon.setGravity(Gravity.CENTER);empty.addView(icon,new LinearLayout.LayoutParams(-1,dp(48)));
-      statusTitle=label(query.isEmpty()?"云端片库已连接，正在等待核验内容":"没有找到匹配内容",18,true,fg);statusTitle.setGravity(Gravity.CENTER);empty.addView(statusTitle);
-      statusBody=label(query.isEmpty()?"不会用未经授权或无法播放的链接充数。片库内容可通过云端增加，无需重新安装应用。":"试试其他剧名或关键词。",13,false,muted);statusBody.setGravity(Gravity.CENTER);statusBody.setPadding(0,dp(8),0,0);empty.addView(statusBody);
-      libraryList.addView(empty,new LinearLayout.LayoutParams(-1,dp(170)));
+      LinearLayout empty=new LinearLayout(this);empty.setOrientation(LinearLayout.VERTICAL);
+      empty.setGravity(Gravity.CENTER);empty.setPadding(dp(18),dp(16),dp(18),dp(16));
+      empty.setBackground(shape(panel,14));
+      TextView title=label(query.isEmpty()?"暂无可播放内容":"没有找到匹配内容",17,true,fg);
+      title.setGravity(Gravity.CENTER);empty.addView(title);
+      if(!currentCategory.equals("电视直播")&&!currentCategory.equals("节目回放")){
+        TextView hint=label("内容通过免费、授权、地区和实际播放核验后自动显示",12,false,muted);
+        hint.setGravity(Gravity.CENTER);hint.setPadding(0,dp(6),0,0);empty.addView(hint);
+      }
+      libraryList.addView(empty,new LinearLayout.LayoutParams(-1,dp(104)));
     }
   }
 
