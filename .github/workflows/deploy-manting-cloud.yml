@@ -2,11 +2,6 @@ name: Deploy Manting Cloud Backend
 
 on:
   workflow_dispatch:
-  push:
-    branches: [manting-hk-drama]
-    paths:
-      - 'MantingDrama/cloud/**'
-      - '.github/workflows/deploy-manting-cloud.yml'
 
 permissions:
   contents: write
