@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -43,6 +45,11 @@ public class MainActivity extends Activity {
   private String currentCategory = "首页";
   private JSONArray catalogItems = new JSONArray();
   private JSONArray catalogCategories = new JSONArray();
+  private JSONArray hotRecommendations = new JSONArray();
+  private JSONObject featuredPanel = new JSONObject();
+  private LinearLayout hotRow;
+  private ImageView featuredImageView;
+  private TextView featuredTitleView, featuredBodyView;
   private final String[] defaultNav = {"首页","港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片","收藏","观看记录","设置"};
   private final String[] defaultCategories = {"港剧","日剧","韩剧","泰剧","国产剧","电影","动漫","综艺","短剧"};
   private int wallpaperIndex = 0;
@@ -108,7 +115,7 @@ public class MainActivity extends Activity {
     buildTopBar();
     ScrollView scroll=new ScrollView(this); LinearLayout body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(0,dp(10),0,dp(18)); scroll.addView(body);
     page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-    buildHero(body); buildCategorySection(body); buildLibrarySection(body);
+    buildHero(body); buildTrendingSection(body); buildOwnerPanel(body); buildCategorySection(body); buildLibrarySection(body);
     setContentView(rootView); if(selectedNav!=null) selectedNav.requestFocus();
   }
   private String navGlyph(String s){ if(s.equals("首页"))return "⌂"; if(s.equals("收藏"))return "☆"; if(s.equals("观看记录"))return "◷"; if(s.equals("设置"))return "⚙"; if(s.equals("电影"))return "▶"; if(s.equals("动漫"))return "✦"; return "▣"; }
@@ -161,6 +168,76 @@ public class MainActivity extends Activity {
   }
   private String categoryGlyph(String s){if(s.contains("港"))return "港";if(s.contains("日"))return "桜";if(s.contains("韩"))return "한";if(s.contains("泰"))return "ไทย";if(s.contains("国"))return "中";if(s.equals("电影"))return "◉";if(s.equals("动漫"))return "✦";if(s.equals("综艺"))return "★";return "短";}
   private int categoryColor(String s){if(s.contains("港"))return Color.rgb(29,91,157);if(s.contains("日"))return Color.rgb(104,66,151);if(s.contains("韩"))return Color.rgb(151,53,91);if(s.contains("泰"))return Color.rgb(39,118,91);if(s.contains("国"))return Color.rgb(154,91,39);if(s.equals("电影"))return Color.rgb(37,86,141);if(s.equals("动漫"))return Color.rgb(55,79,155);return Color.rgb(36,115,122);}
+
+
+  private void buildTrendingSection(LinearLayout body){
+    TextView h=label("热门推荐",19,true,fg);
+    LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(34));hp.bottomMargin=dp(8);body.addView(h,hp);
+    HorizontalScrollView hs=new HorizontalScrollView(this);hs.setHorizontalScrollBarEnabled(false);
+    hotRow=new LinearLayout(this);hotRow.setOrientation(LinearLayout.HORIZONTAL);hs.addView(hotRow);
+    LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(150));rp.bottomMargin=dp(16);body.addView(hs,rp);
+    renderTrending();
+  }
+  private void renderTrending(){
+    if(hotRow==null)return;hotRow.removeAllViews();
+    java.util.ArrayList<JSONObject> rows=new java.util.ArrayList<>();
+    for(int i=0;i<hotRecommendations.length();i++){JSONObject o=hotRecommendations.optJSONObject(i);if(o!=null)rows.add(o);}
+    java.util.Collections.sort(rows,(a,b)->Double.compare(trendScore(b),trendScore(a)));
+    for(JSONObject o:rows){
+      String title=o.optString("title","").trim();if(title.isEmpty())continue;
+      String score=o.has("doubanScore")?"豆瓣 "+o.optString("doubanScore"):"评分待更新";
+      String heat=o.optString("heatLabel","近期热度上升");
+      LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(14),dp(12),dp(14),dp(10));card.setBackground(shape(panel,14));
+      TextView name=label(title,16,true,fg);card.addView(name);
+      TextView meta=label(score,13,true,Color.rgb(255,211,137));LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,dp(30));mp.topMargin=dp(6);card.addView(meta,mp);
+      card.addView(label(heat,11,false,muted));
+      String url=o.optString("url","");if(url.startsWith("https://")){card.setFocusable(true);card.setClickable(true);card.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){showInfo("无法打开","官方播放入口暂时无法打开。");}});}
+      LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(190),-1);cp.rightMargin=dp(10);hotRow.addView(card,cp);
+    }
+    if(rows.isEmpty()){
+      TextView empty=label("热门榜单正在等待云端更新。评分和热度信息核验后才会展示。",13,false,muted);
+      empty.setGravity(Gravity.CENTER);empty.setBackground(shape(panel,14));hotRow.addView(empty,new LinearLayout.LayoutParams(dp(420),-1));
+    }
+  }
+  private double trendScore(JSONObject o){
+    double rating=o.optDouble("doubanScore",0);
+    double votes=o.optDouble("scoreCount",0);
+    double heat=o.optDouble("heatScore",0);
+    double freshness=o.optDouble("freshnessScore",0);
+    double confidence=Math.min(1.0,Math.log10(Math.max(1,votes)+1)/4.0);
+    return rating*10.0*confidence + heat*0.35 + freshness*0.15;
+  }
+  private void buildOwnerPanel(LinearLayout body){
+    TextView h=label("公共信息",19,true,fg);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(34));hp.bottomMargin=dp(8);body.addView(h,hp);
+    LinearLayout panelCard=new LinearLayout(this);panelCard.setOrientation(LinearLayout.HORIZONTAL);panelCard.setGravity(Gravity.CENTER_VERTICAL);panelCard.setPadding(dp(14),dp(12),dp(14),dp(12));panelCard.setBackground(shape(panel,16));
+    featuredImageView=new ImageView(this);featuredImageView.setScaleType(ImageView.ScaleType.CENTER_CROP);featuredImageView.setBackground(shape(panel2,12));featuredImageView.setClipToOutline(true);
+    panelCard.addView(featuredImageView,new LinearLayout.LayoutParams(dp(220),dp(142)));
+    LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);copy.setPadding(dp(16),0,dp(8),0);
+    featuredTitleView=label("专属公共信息",17,true,fg);copy.addView(featuredTitleView);
+    featuredBodyView=label("此区域内容由管理员通过云端统一更新。",13,false,muted);featuredBodyView.setPadding(0,dp(8),0,0);copy.addView(featuredBodyView);
+    panelCard.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(166));cp.bottomMargin=dp(20);body.addView(panelCard,cp);
+    renderOwnerPanel();
+  }
+  private void renderOwnerPanel(){
+    if(featuredTitleView==null)return;
+    String title=featuredPanel.optString("title","专属公共信息");
+    String body=featuredPanel.optString("body","此区域内容由管理员通过云端统一更新。");
+    String image=featuredPanel.optString("imageUrl","");
+    featuredTitleView.setText(title);featuredBodyView.setText(body);
+    featuredImageView.setImageDrawable(shape(panel2,12));
+    if(image.startsWith("https://"))loadFeaturedImage(image);
+  }
+  private void loadFeaturedImage(String imageUrl){
+    Thread t=new Thread(()->{
+      HttpURLConnection c=null;
+      try{
+        c=(HttpURLConnection)new URL(imageUrl).openConnection();c.setConnectTimeout(7000);c.setReadTimeout(7000);
+        c.setRequestProperty("User-Agent","MantingDrama/2.1");Bitmap bitmap=BitmapFactory.decodeStream(c.getInputStream());
+        if(bitmap!=null)main.post(()->{if(featuredImageView!=null)featuredImageView.setImageBitmap(bitmap);});
+      }catch(Exception ignored){}finally{if(c!=null)c.disconnect();}
+    });t.setDaemon(true);t.start();
+  }
 
   private void buildLibrarySection(LinearLayout body){
     LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
