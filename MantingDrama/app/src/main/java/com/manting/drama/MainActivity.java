@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
   private LinearLayout hotRow;
   private ImageView featuredImageView;
   private TextView featuredTitleView, featuredBodyView;
-  private final String[] defaultNav = {"首页","电视直播","官方入口","节目回放","CCTV中央台","香港频道","地方台","港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片","AV","收藏","观看记录","直播源","软件中心","设置"};
+  private final String[] defaultNav = {"首页","电视直播","节目回放","官方入口","收藏","观看记录","设置"};
   private final String[] defaultCategories = {"港剧","日剧","韩剧","泰剧","国产剧","电影","动漫","综艺","短剧"};
   private int wallpaperIndex = 0;
   private final int panel = Color.rgb(13, 27, 50);
@@ -161,7 +161,7 @@ public class MainActivity extends Activity {
     copy.addView(label("MOONLIGHT  ·  ASIAN CINEMA",11,true,Color.rgb(169,199,241)));
     TextView heading=label("好故事，\n在月光下相遇",27,true,fg); heading.setPadding(0,dp(8),0,dp(6)); copy.addView(heading);
     copy.addView(label("港剧 · 日剧 · 韩剧 · 泰剧 · 电影 · 短剧",13,false,muted));
-    TextView badge=label("  云端片库 · 内容持续更新  ",12,true,Color.WHITE); badge.setGravity(Gravity.CENTER); badge.setBackground(shape(accent,16));
+    TextView badge=label("  官方来源 · 免费内容优先  ",12,true,Color.WHITE); badge.setGravity(Gravity.CENTER); badge.setBackground(shape(accent,16));
     LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,dp(30)); bp.topMargin=dp(12); copy.addView(badge,bp);
     heroView.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
     TextView moon=label("🌕",78,true,Color.WHITE); moon.setGravity(Gravity.CENTER); heroView.addView(moon,new LinearLayout.LayoutParams(dp(160),dp(150)));
@@ -232,7 +232,7 @@ public class MainActivity extends Activity {
       LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(190),-1);cp.rightMargin=dp(10);hotRow.addView(card,cp);
     }
     if(rows.isEmpty()){
-      TextView empty=label("热门榜单正在等待云端更新。评分和热度信息核验后才会展示。",13,false,muted);
+      TextView empty=label("暂无已核验的热门推荐；通过验证的内容会在这里展示。",13,false,muted);
       empty.setGravity(Gravity.CENTER);empty.setBackground(shape(panel,14));hotRow.addView(empty,new LinearLayout.LayoutParams(dp(420),-1));
     }
   }
@@ -259,10 +259,11 @@ public class MainActivity extends Activity {
   private void renderOwnerPanel(){
     if(featuredTitleView==null)return;
     String title=featuredPanel.optString("title","专属公共信息");
-    String body=featuredPanel.optString("body","此区域内容由管理员通过云端统一更新。");
+    String body=featuredPanel.optString("body","公告与使用提示将在这里显示。");
     String image=featuredPanel.optString("imageUrl","");
     featuredTitleView.setText(title);featuredBodyView.setText(body);
     featuredImageView.setImageDrawable(shape(panel2,12));
+    featuredImageView.setVisibility(image.startsWith("https://")?View.VISIBLE:View.GONE);
     if(image.startsWith("https://"))loadFeaturedImage(image);
   }
   private void loadFeaturedImage(String imageUrl){
@@ -436,11 +437,18 @@ public class MainActivity extends Activity {
           titles.add(visibleTitles.get(n));
           if(entry==item)selected=n;
         }
+        java.util.ArrayList<String> contentIds=new java.util.ArrayList<>();
+        java.util.ArrayList<String> contentTypes=new java.util.ArrayList<>();
+        for(JSONObject entry:rows){contentIds.add(entry.optString("id",""));contentTypes.add(entry.optString("contentType",""));}
         play.putStringArrayListExtra("urls",urls);
         play.putStringArrayListExtra("titles",titles);
+        play.putStringArrayListExtra("content_ids",contentIds);
+        play.putStringArrayListExtra("content_types",contentTypes);
         play.putExtra("index",selected);
         play.putExtra("module",RuntimeModuleManager.activeModule());
         play.putExtra("url",url);play.putExtra("title",title);
+        play.putExtra("content_id",item.optString("id",""));
+        play.putExtra("content_type",item.optString("contentType",""));
         try{startActivity(play);}catch(Exception e){showInfo("无法播放","此资源暂时无法启动播放器。");}
       });
       LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(5);libraryList.addView(card,cp);shown++;
@@ -490,7 +498,7 @@ public class MainActivity extends Activity {
   }
   private boolean isFixedNav(String item){
     return "首页".equals(item)||"电视直播".equals(item)||"节目回放".equals(item)
-      ||"官方入口".equals(item)||"收藏".equals(item)||"观看记录".equals(item)||"直播源".equals(item)||"软件中心".equals(item)||"设置".equals(item)||"AV".equals(item);
+      ||"官方入口".equals(item)||"收藏".equals(item)||"观看记录".equals(item)||"设置".equals(item);
   }
   private void renderOfficialPortals(){
     String query=search==null?"":search.getText().toString().trim().toLowerCase();
@@ -624,20 +632,34 @@ public class MainActivity extends Activity {
     for(int i=0;i<content.getChildCount()&&i<5;i++)
       content.getChildAt(i).setVisibility(home?View.VISIBLE:View.GONE);
   }
-
   private void showSettings(){
     boolean analyticsEnabled=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false);
-    String[] options={"选择应用壁纸","代理订阅设置","匿名使用统计（"+(analyticsEnabled?"已开启":"默认关闭")+"）","长期记忆中心","曼婷智能助手","跨设备投屏接收器"};
+    String[] options={
+      "选择应用壁纸","直播源管理","软件中心","代理订阅设置",
+      "匿名使用统计（"+(analyticsEnabled?"已开启":"默认关闭")+"）",
+      "长期记忆中心","曼婷智能助手","跨设备投屏接收器"
+    };
     new AlertDialog.Builder(this).setTitle("设置").setItems(options,(d,which)->{
-      if(which==1){try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}return;}
-      if(which==3){try{startActivity(new Intent(this,MemoryCenterActivity.class));}catch(Exception e){showInfo("无法打开","长期记忆中心暂时无法打开。");}return;}
-      if(which==4){try{startActivity(new Intent(this,ChatAssistantActivity.class));}catch(Exception e){showInfo("无法打开","智能助手暂时无法打开。");}return;}
-      if(which==5){try{startActivity(new Intent(this,CastReceiverActivity.class));}catch(Exception e){showInfo("无法打开","投屏接收器暂时无法打开。");}return;}
-      if(which==2){boolean enabled=!getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false);getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("analytics_opt_in",enabled).apply();if(enabled){reportAnalytics("open","");scheduleHeartbeat();}showInfo("隐私设置",enabled?"已开启匿名使用统计。设备标识会在服务端哈希处理，用于汇总活跃设备和使用情况。":"已关闭匿名使用统计，不再上传设备活跃和搜索记录。");return;}
-      String[] walls=new String[WALL_NAMES.length];for(int i=0;i<WALL_NAMES.length;i++)walls[i]=WALL_NAMES[i]+(i==wallpaperIndex?"  ✓":"");
+      if(which==1){try{startActivity(new Intent(this,SourceManagerActivity.class));}catch(Exception e){showInfo("无法打开","直播源管理暂时无法打开。");}return;}
+      if(which==2){try{startActivity(new Intent(this,AppCenterActivity.class));}catch(Exception e){showInfo("无法打开","软件中心暂时无法打开。");}return;}
+      if(which==3){try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}return;}
+      if(which==5){try{startActivity(new Intent(this,MemoryCenterActivity.class));}catch(Exception e){showInfo("无法打开","长期记忆中心暂时无法打开。");}return;}
+      if(which==6){try{startActivity(new Intent(this,ChatAssistantActivity.class));}catch(Exception e){showInfo("无法打开","智能助手暂时无法打开。");}return;}
+      if(which==7){try{startActivity(new Intent(this,CastReceiverActivity.class));}catch(Exception e){showInfo("无法打开","投屏接收器暂时无法打开。");}return;}
+      if(which==4){
+        boolean enabled=!getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false);
+        getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("analytics_opt_in",enabled).apply();
+        if(enabled){reportAnalytics("open","");scheduleHeartbeat();}
+        showInfo("隐私设置",enabled?"已开启匿名使用统计。设备标识会在服务端哈希处理，用于汇总活跃设备和使用情况。":"已关闭匿名使用统计，不再上传设备活跃和搜索记录。");
+        return;
+      }
+      String[] walls=new String[WALL_NAMES.length];
+      for(int i=0;i<WALL_NAMES.length;i++)walls[i]=WALL_NAMES[i]+(i==wallpaperIndex?"  ✓":"");
       new AlertDialog.Builder(this).setTitle("选择应用壁纸").setItems(walls,(wd,index)->{
-        wallpaperIndex=index;getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(WALL_KEY,index).apply();
-        rootView.setBackgroundColor(bg());applyHeroWallpaper();showInfo("壁纸已切换","当前壁纸："+WALL_NAMES[index]+"。设置会保存在本机，不需要重新安装。");
+        wallpaperIndex=index;
+        getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(WALL_KEY,index).apply();
+        rootView.setBackgroundColor(bg());applyHeroWallpaper();
+        showInfo("壁纸已切换","当前壁纸："+WALL_NAMES[index]+"。设置会保存在本机，不需要重新安装。");
       }).setNegativeButton("取消",null).show();
     }).setNegativeButton("取消",null).show();
   }
