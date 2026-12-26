@@ -47,6 +47,8 @@ jobs:
         run: bash .github/scripts/retry.sh 2 python3 scripts/crawl_public_catalog.py --check
       - name: Validate TVBox-compatible import parsers
         run: bash .github/scripts/retry.sh 2 python3 -m unittest discover -s tests -p 'test_*.py'
+      - name: Validate rights-gated JSON, M3U, TXT and XMLTV exports
+        run: bash .github/scripts/retry.sh 2 python3 scripts/export_manting_catalog.py
       - name: Enforce Manting content quality exclusions
         run: bash .github/scripts/retry.sh 2 python3 scripts/validate_manting_content.py
       - name: Smoke test on Android 9 low-memory emulator
