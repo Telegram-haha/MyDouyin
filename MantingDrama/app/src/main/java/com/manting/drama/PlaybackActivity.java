@@ -21,7 +21,9 @@ import java.util.ArrayList;
 /** Lightweight player with bounded retry and local VOD resume state. */
 public class PlaybackActivity extends Activity {
   private static final long PROGRESS_INTERVAL_MS = 5000L;
-  private static final int MAX_RETRIES = 1;
+  private final ArrayList<String> backupUrlSets = new ArrayList<>();
+  private final ArrayList<String> candidateUrls = new ArrayList<>();
+  private int candidateIndex = 0;
   private VideoView video;
   private TextView channelLabel;
   private final ArrayList<String> urls = new ArrayList<>();
@@ -30,7 +32,6 @@ public class PlaybackActivity extends Activity {
   private final ArrayList<String> contentTypes = new ArrayList<>();
   private final Handler main = new Handler(Looper.getMainLooper());
   private int index = 0;
-  private int retryCount = 0;
   private int resumePosition = 0;
   private String contentId = "";
   private boolean liveContent = false;
@@ -51,6 +52,8 @@ public class PlaybackActivity extends Activity {
     if (incomingTitles != null) titles.addAll(incomingTitles);
     if (incomingIds != null) contentIds.addAll(incomingIds);
     if (incomingTypes != null) contentTypes.addAll(incomingTypes);
+    ArrayList<String> incomingBackupSets = getIntent().getStringArrayListExtra("backup_url_sets");
+    if (incomingBackupSets != null) backupUrlSets.addAll(incomingBackupSets);
 
     if (urls.isEmpty()) {
       String url = getIntent().getStringExtra("url");
@@ -100,6 +103,18 @@ public class PlaybackActivity extends Activity {
     liveContent = "live".equals(type);
     if (contentTypes.isEmpty() && RuntimeModuleManager.LIVE.equals(getIntent().getStringExtra("module")))
       liveContent = true;
+    candidateUrls.clear();
+    candidateIndex = 0;
+    if (index < urls.size() && valid(urls.get(index))) candidateUrls.add(urls.get(index));
+    if (index < backupUrlSets.size()) {
+      try {
+        org.json.JSONArray backups = new org.json.JSONArray(backupUrlSets.get(index));
+        for (int i = 0; i < backups.length(); i++) {
+          String backup = backups.optString(i, "");
+          if (valid(backup) && !candidateUrls.contains(backup)) candidateUrls.add(backup);
+        }
+      } catch (org.json.JSONException ignored) { }
+    }
     resumePosition = 0;
     if (!liveContent && !contentId.isEmpty()) {
       resumePosition = getSharedPreferences("manting_playback", MODE_PRIVATE)
@@ -111,11 +126,11 @@ public class PlaybackActivity extends Activity {
 
   private void playCurrent() {
     if (video == null || urls.isEmpty()) return;
-    final String url = urls.get(index);
-    if (!valid(url)) {
+    if (candidateUrls.isEmpty()) {
       Toast.makeText(this, "该频道源无效", Toast.LENGTH_SHORT).show();
       return;
     }
+    final String url = candidateUrls.get(candidateIndex);
     String title = index < titles.size() ? titles.get(index) : "频道";
     channelLabel.setText(title);
 
@@ -128,16 +143,18 @@ public class PlaybackActivity extends Activity {
     });
     video.setOnErrorListener((mp, what, extra) -> {
       Log.e("MantingPlaybackTest", "MANTING_STREAM_ERROR what=" + what + " extra=" + extra + " title=" + title);
-      if (retryCount < MAX_RETRIES) {
-        retryCount++;
+      if (candidateIndex + 1 < candidateUrls.size()) {
+        candidateIndex++;
+        final String backup = candidateUrls.get(candidateIndex);
+        channelLabel.setText(title + "  · 正在切换备用线路 " + candidateIndex + "/" + (candidateUrls.size() - 1));
         if (retryTask != null) main.removeCallbacks(retryTask);
         retryTask = () -> {
-          if (video != null && index < urls.size() && valid(urls.get(index)))
-            video.setVideoURI(Uri.parse(urls.get(index)));
+          if (video != null && index < urls.size() && valid(backup))
+            video.setVideoURI(Uri.parse(backup));
         };
-        main.postDelayed(retryTask, 1500L);
+        main.postDelayed(retryTask, 800L);
       } else {
-        Toast.makeText(this, "播放暂时失败，请检查网络或稍后重试", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, "主线路及已配置备用线路均无法播放，请检查网络或稍后重试", Toast.LENGTH_LONG).show();
       }
       return true;
     });
@@ -182,7 +199,6 @@ public class PlaybackActivity extends Activity {
     if (progressTask != null) main.removeCallbacks(progressTask);
     if (retryTask != null) main.removeCallbacks(retryTask);
     index = (index + step + urls.size()) % urls.size();
-    retryCount = 0;
     updateCurrentContentState();
     video.stopPlayback();
     playCurrent();
