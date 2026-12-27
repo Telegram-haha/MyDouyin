@@ -61,6 +61,16 @@ if len(names) < 5 or len(names) != len(set(names)):
     fail("at least five uniquely named built-in themes are required")
 if not any("月夜蓝" in name for name in names) or not any("武士" in name for name in names):
     fail("moonlit blue and the requested samurai theme must be present")
+wallpaper_names_match = re.search(r"WALLPAPER_NAMES\\s*=\\s*\\{([^}]+)\\}", java)
+if not wallpaper_names_match:
+    fail("20-scene wallpaper catalogue is missing")
+wallpaper_names = re.findall(r'"([^"]+)"', wallpaper_names_match.group(1))
+if len(wallpaper_names) != 20 or len(wallpaper_names) != len(set(wallpaper_names)):
+    fail("exactly 20 uniquely named wallpaper scenes are required")
+if "wallpaper_scene" not in java or "setItems(WALLPAPER_NAMES" not in java:
+    fail("wallpaper selection must be persisted and user-selectable")
+if "themeIndex" not in java or "wallpaperIndex=index*4" not in java:
+    fail("five themes must map to distinct groups of four wallpaper scenes")
 
 colors = re.search(r"WALL_COLORS\s*=\s*\{(.*?)\n  \};", java, re.S)
 if not colors:
@@ -77,11 +87,18 @@ if not raw.startswith(bytes.fromhex("FFD8FF")):
     fail("embedded launcher wallpaper is not a JPEG image")
 
 wallpaper_drawable = wallpaper_drawable_path.read_text(encoding="utf-8")
-for scene in ("drawSakura", "drawSamurai", "drawForest", "drawPalace", "drawHarbour"):
+for scene in ("drawSakura", "drawSamurai", "drawForest", "drawPalace", "drawHarbour",
+              "drawCrescentMountains", "drawLakeMoon", "drawCityMoon", "drawSnowMoon",
+              "drawBambooMoon", "drawCherryMoon", "drawDesertMoon", "drawLighthouseMoon",
+              "drawCloudVeil", "drawPagodaMoon", "drawFlowerMeadow", "drawWaterfall",
+              "drawRockyCoast", "drawVillageMoon", "drawEclipse"):
     if scene not in wallpaper_drawable:
         fail(f"offline wallpaper scene is missing: {scene}")
 if "takePersistableUriPermission" not in java or "自定义壁纸（从设备选择）" not in java:
     fail("custom wallpaper selection and persistent permission flow are missing")
+wallpaper_asset = root / "app" / "src" / "main" / "assets" / "moon_wallpapers.b64"
+if not wallpaper_asset.exists() or not wallpaper_asset.read_text(encoding="utf-8").strip():
+    print("WARN: original 20-photo wallpaper collage is not yet embedded; 20 offline vector scenes remain available.")
 if "The product is permanently ad-free" not in java:
     fail("remote advertising must remain disabled")
 if "cloudApiBase" in java or "reportAnalytics(" in java or "reportSearch(" in java:
@@ -136,4 +153,4 @@ for required in ('android:label="曼婷专享港剧"', 'android.permission.INTER
     if required not in manifest:
         fail(f"Android manifest is missing required entry: {required}")
 
-print(f"PASS: catalog JSON; {len(items)} unique catalogue entries; HTTPS policy; {len(names)} themes; {palette_count} palettes; five offline wallpaper scenes; custom wallpaper flow; ad-free app UI; HTTPS portal browser security; Android 9 API compatibility; local encrypted proxy; no proxy credential upload; embedded JPEG; Android TV manifest.")
+print(f"PASS: catalog JSON; {len(items)} unique catalogue entries; HTTPS policy; {len(names)} themes; {palette_count} palettes; 20 offline wallpaper scenes across five themes; custom wallpaper flow; ad-free app UI; HTTPS portal browser security; Android 9 API compatibility; local encrypted proxy; no proxy credential upload; embedded JPEG; Android TV manifest.")
