@@ -1012,6 +1012,39 @@
       "portalVerified": true,
       "verificationLevel": "official_portal",
       "region": "新加坡／马来西亚（以频道及单集实际地区可用性为准）"
+    },
+    {
+      "id": "tvb-official-mingyuanzu-ep01",
+      "title": "名媛望族 · 第1集（TVB官方完整剧集）",
+      "category": "港剧",
+      "contentType": "vod",
+      "description": "TVB 已认证官方频道发布的完整第1集，约44分钟，粤语中字。仅通过 YouTube 官方播放器观看；不抽取媒体流、不下载、不转为曼婷原生直播放。频道注明不向香港、澳门、中国大陆、台湾、马来西亚及新加坡等地区开放；只在版权方允许地区由官方平台判定可用。YouTube/版权方可能在官方播放器中显示平台广告，曼婷不插入、屏蔽或修改广告。",
+      "url": "https://www.youtube.com/embed/RtXlSW5Lk50",
+      "imageUrl": "",
+      "sourceType": "official_portal",
+      "portalVerified": true,
+      "showInCategory": true,
+      "externalPlayer": "youtube_embedded_player",
+      "platformAdsMayAppear": true,
+      "providerVideoId": "RtXlSW5Lk50",
+      "providerChannel": "TVB Best Drama 熱播劇場",
+      "freeVerified": true,
+      "licenseVerified": true,
+      "licenseScope": "Official YouTube player viewing only; no direct stream reuse, download, redistribution, or native playback",
+      "regionVerified": true,
+      "regionAllowed": false,
+      "regionRestrictions": [
+        "HK",
+        "MO",
+        "CN",
+        "TW",
+        "MY",
+        "SG"
+      ],
+      "playableVerified": false,
+      "verificationLevel": "official_embedded_player_only",
+      "evidenceUrl": "https://www.youtube.com/watch?v=RtXlSW5Lk50",
+      "updatedAt": "2026-12-27"
     }
   ],
   "recommendationPolicy": {

@@ -193,6 +193,29 @@
         "Confirm Android 9 WebView and TV/projector navigation on the target device",
         "Keep all videos out of the native playback catalogue"
       ]
+    },
+    {
+      "id": "tvb-official-mingyuanzu-ep01",
+      "name": "TVB Best Drama 熱播劇場 — 名媛望族 第1集",
+      "contentTypes": [
+        "series",
+        "drama",
+        "episode"
+      ],
+      "region": "Channel policy excludes Hong Kong, Macau, mainland China, Taiwan, Malaysia and Singapore; available only where TVB/YouTube permits playback",
+      "url": "https://www.youtube.com/embed/RtXlSW5Lk50",
+      "status": "official_embedded_player_added",
+      "access": "Public full episode from TVB's verified official YouTube channel. Channel description says videos are for viewing on YouTube only. Free public video; official player may show platform/rights-holder advertising.",
+      "integration": "Use the unmodified official YouTube embedded player only. No stream extraction, native playback, downloading, caching, redistribution, ad blocking, region bypass, or autoplay.",
+      "evidence": [
+        "https://www.youtube.com/watch?v=RtXlSW5Lk50",
+        "https://www.youtube.com/channel/UC-vdzV9IVeIsp0YSCm16CkQ"
+      ],
+      "nextChecks": [
+        "Test embedded playback on Android 9 WebView in an allowed territory",
+        "Confirm the device region is not within the channel's excluded regions",
+        "Keep native playbackVerified=false"
+      ]
     }
   ],
   "contentExclusions": {

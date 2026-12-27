@@ -65,7 +65,7 @@ public class OfficialPortalActivity extends Activity {
     settings.setJavaScriptCanOpenWindowsAutomatically(false);
     settings.setSupportMultipleWindows(false);
     settings.setDomStorageEnabled(true);
-    settings.setMediaPlaybackRequiresUserGesture(false);
+    settings.setMediaPlaybackRequiresUserGesture(true);
     settings.setSupportZoom(false);
     settings.setBuiltInZoomControls(false);
     settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);

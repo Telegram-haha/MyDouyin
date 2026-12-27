@@ -488,7 +488,8 @@ public class MainActivity extends Activity {
       more.setOnClickListener(v->{libraryVisibleLimit+=LIBRARY_PAGE_SIZE;renderLibrary();more.requestFocus();});
       LinearLayout.LayoutParams moreLp=new LinearLayout.LayoutParams(-1,dp(48));moreLp.topMargin=dp(8);libraryList.addView(more,moreLp);
     }
-    if(shown==0){
+    int officialPortalShown=renderOfficialCategoryPortals(currentCategory,query);
+    if(shown==0 && officialPortalShown==0){
       LinearLayout empty=new LinearLayout(this);empty.setOrientation(LinearLayout.VERTICAL);
       empty.setGravity(Gravity.CENTER);empty.setPadding(dp(18),dp(16),dp(18),dp(16));
       empty.setBackground(shape(panel,14));
@@ -599,9 +600,59 @@ public class MainActivity extends Activity {
   private boolean hasPlayableCategory(String category){
     for(int i=0;i<catalogItems.length();i++){
       JSONObject item=catalogItems.optJSONObject(i);
-      if(verifiedPlayable(item)&&category.equals(item.optString("category","")))return true;
+      if(category.equals(item.optString("category","")) &&
+          (verifiedPlayable(item) || (item.optBoolean("portalVerified",false)
+            && item.optBoolean("showInCategory",false)
+            && "official_portal".equals(item.optString("sourceType",""))))) return true;
     }
     return false;
+  }
+
+  private int renderOfficialCategoryPortals(String category,String query){
+    if(category==null||category.isEmpty())return 0;
+    int count=0;
+    for(int i=0;i<catalogItems.length();i++){
+      JSONObject item=catalogItems.optJSONObject(i);
+      if(item==null || !category.equals(item.optString("category",""))
+          || !item.optBoolean("portalVerified",false)
+          || !item.optBoolean("showInCategory",false)
+          || !"official_portal".equals(item.optString("sourceType","")))continue;
+      String title=item.optString("title","官方内容");
+      String detail=item.optString("description","请以版权方官方播放器及地区规则为准。");
+      String hay=(title+" "+detail+" "+item.optString("providerChannel","")).toLowerCase();
+      if(!query.isEmpty()&&!hay.contains(query))continue;
+      String url=item.optString("url","").trim();
+      if(!url.startsWith("https://"))continue;
+      LinearLayout card=new LinearLayout(this);
+      card.setOrientation(LinearLayout.VERTICAL);
+      card.setPadding(dp(18),dp(12),dp(18),dp(12));
+      card.setBackground(shape(panel,12));
+      card.setFocusable(true);card.setClickable(true);
+      card.addView(label(title,17,true,fg),new LinearLayout.LayoutParams(-1,dp(36)));
+      TextView source=label("版权方官方内容 · 官方播放器 · 地区限制由平台执行",11,true,Color.rgb(255,211,137));
+      card.addView(source,new LinearLayout.LayoutParams(-1,dp(24)));
+      TextView desc=label(detail,12,false,muted);
+      card.addView(desc,new LinearLayout.LayoutParams(-1,-2));
+      if(item.optBoolean("platformAdsMayAppear",false)){
+        TextView platform=label("提示：官方平台可能播放其自有广告；曼婷不插入广告，也不屏蔽官方播放器内容。",11,false,muted);
+        platform.setPadding(0,dp(6),0,0);
+        card.addView(platform,new LinearLayout.LayoutParams(-1,-2));
+      }
+      card.setOnFocusChangeListener((v,focused)->v.setBackground(shape(focused?Color.rgb(35,67,108):panel,12)));
+      card.setOnClickListener(v->{
+        try{
+          Intent intent=new Intent(this,OfficialPortalActivity.class);
+          intent.putExtra("url",url);
+          intent.putExtra("title",title);
+          startActivity(intent);
+        }catch(Exception e){showInfo("无法打开","官方播放器暂时无法打开，请检查网络或系统 WebView。");}
+      });
+      LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+      lp.bottomMargin=dp(8);
+      libraryList.addView(card,lp);
+      count++;
+    }
+    return count;
   }
 
   private void selectNav(String item){
