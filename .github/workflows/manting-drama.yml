@@ -57,6 +57,7 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: manting-debug-signing-v1
+          save-always: true
 
       - name: Ensure stable Android debug signing key exists
         shell: bash

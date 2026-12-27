@@ -128,7 +128,7 @@ public final class ProxySettings {
   }
 
   public static void clearWebViewProxy(Executor executor) {
-    if (Build.VERSION.SDK_INT >= 28) {
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
       try { ProxyController.getInstance().clearProxyOverride(executor, () -> {}); }
       catch (Exception ignored) {}
     }
