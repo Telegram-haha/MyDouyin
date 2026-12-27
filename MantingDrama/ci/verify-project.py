@@ -11,6 +11,7 @@ catalog_path = root / "catalog" / "catalog.json"
 java_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "MainActivity.java"
 asset_path = root / "app" / "src" / "main" / "assets" / "moon_launcher.jpg.b64"
 manifest_path = root / "app" / "src" / "main" / "AndroidManifest.xml"
+portal_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "PortalActivity.java"
 wallpaper_drawable_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "MantingWallpaperDrawable.java"
 
 def fail(message):
@@ -77,9 +78,18 @@ if "takePersistableUriPermission" not in java or "自定义壁纸（从设备选
 if "The product is permanently ad-free" not in java:
     fail("remote advertising must remain disabled")
 
+portal = portal_path.read_text(encoding="utf-8")
+for required in ("MIXED_CONTENT_NEVER_ALLOW", "setSafeBrowsingEnabled(true)", "handler.cancel()", "startsWith(\"https://\")"):
+    if required not in portal:
+        fail(f"official portal browser is missing security control: {required}")
+if "handler.proceed()" in portal:
+    fail("official portal browser must never bypass TLS certificate errors")
+
 manifest = manifest_path.read_text(encoding="utf-8")
+if 'android:name=".PortalActivity"' not in manifest:
+    fail("official portal browser activity is not registered")
 for required in ('android:label="曼婷专享港剧"', 'android.permission.INTERNET', 'LEANBACK_LAUNCHER'):
     if required not in manifest:
         fail(f"Android manifest is missing required entry: {required}")
 
-print(f"PASS: catalog JSON; {len(items)} unique catalogue entries; HTTPS policy; {len(names)} themes; {palette_count} palettes; five offline wallpaper scenes; custom wallpaper flow; ads disabled; embedded JPEG; Android TV manifest.")
+print(f"PASS: catalog JSON; {len(items)} unique catalogue entries; HTTPS policy; {len(names)} themes; {palette_count} palettes; five offline wallpaper scenes; custom wallpaper flow; ad-free app UI; HTTPS portal browser security; embedded JPEG; Android TV manifest.")
