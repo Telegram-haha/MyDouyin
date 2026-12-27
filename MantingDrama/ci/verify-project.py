@@ -85,7 +85,7 @@ if "The product is permanently ad-free" not in java:
 proxy = proxy_path.read_text(encoding="utf-8")
 proxy_ui = proxy_activity_path.read_text(encoding="utf-8")
 player = player_path.read_text(encoding="utf-8")
-for required in ("AndroidKeyStore", "AES/GCM/NoPadding", "Proxy.Type.SOCKS", "Proxy.Type.HTTP"):
+for required in ("AndroidKeyStore", "AES/GCM/NoPadding", "Proxy.Type.SOCKS", "Proxy.Type.HTTP", "WebViewFeature.PROXY_OVERRIDE"):
     if required not in proxy:
         fail(f"local proxy implementation is missing: {required}")
 for forbidden in ("/api/proxy-subscription", "subscriptionUrl", "apiBase"):
@@ -104,7 +104,7 @@ if "handler.proceed()" in portal:
     fail("official portal browser must never bypass TLS certificate errors")
 
 gradle_config = gradle_path.read_text(encoding="utf-8")
-for required in ("compileSdk 35", "minSdk 23", "targetSdk 28", "versionCode 8"):
+for required in ("compileSdk 35", "minSdk 23", "targetSdk 28", "versionCode 8", "androidx.webkit:webkit:1.12.1", "media3-datasource-okhttp:1.5.1"):
     if required not in gradle_config:
         fail(f"Android build configuration is missing Konka compatibility setting: {required}")
 
