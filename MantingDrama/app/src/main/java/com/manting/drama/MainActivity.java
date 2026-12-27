@@ -459,7 +459,14 @@ public class MainActivity extends Activity {
         }
         java.util.ArrayList<String> contentIds=new java.util.ArrayList<>();
         java.util.ArrayList<String> contentTypes=new java.util.ArrayList<>();
-        for(JSONObject entry:rows){contentIds.add(entry.optString("id",""));contentTypes.add(entry.optString("contentType",""));}
+        java.util.ArrayList<String> backupUrlSets=new java.util.ArrayList<>();
+        for(JSONObject entry:rows){
+          contentIds.add(entry.optString("id",""));
+          contentTypes.add(entry.optString("contentType",""));
+          JSONArray backups=entry.optJSONArray("backupPlaybackUrls");
+          backupUrlSets.add(backups==null?"[]":backups.toString());
+        }
+        play.putStringArrayListExtra("backup_url_sets",backupUrlSets);
         play.putStringArrayListExtra("urls",urls);
         play.putStringArrayListExtra("titles",titles);
         play.putStringArrayListExtra("content_ids",contentIds);
