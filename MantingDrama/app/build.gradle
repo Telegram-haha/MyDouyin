@@ -32,7 +32,18 @@ android {
         applicationId 'com.manting.drama'
         minSdk 23
         targetSdk 28
-        versionCode 9
-        versionName '2.5-manting-tv'
+        versionCode 10
+        versionName '2.6-manting-tv'
+    }
+    signingConfigs {
+        debug {
+            storeFile file(System.getenv('HOME') + '/.android/debug.keystore')
+            storeType 'JKS'
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
     }
 }

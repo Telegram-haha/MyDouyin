@@ -121,9 +121,13 @@ if "handler.proceed()" in portal:
     fail("official portal browser must never bypass TLS certificate errors")
 
 gradle_config = gradle_path.read_text(encoding="utf-8")
-for required in ("compileSdk 35", "minSdk 23", "targetSdk 28", "versionCode 9", "androidx.webkit:webkit:1.12.1", "media3-datasource-okhttp:1.5.1", "androidx.work:work-runtime:2.10.0"):
+for required in ("compileSdk 35", "minSdk 23", "targetSdk 28", "versionCode 10", "androidx.webkit:webkit:1.12.1", "media3-datasource-okhttp:1.5.1", "androidx.work:work-runtime:2.10.0"):
     if required not in gradle_config:
         fail(f"Android build configuration is missing Konka compatibility setting: {required}")
+
+for required in ("System.getenv('HOME') + '/.android/debug.keystore'", "signingConfig signingConfigs.debug", "storeType 'JKS'"):
+    if required not in gradle_config:
+        fail(f"APK signing configuration is not bound to the cached debug keystore: {required}")
 
 manifest = manifest_path.read_text(encoding="utf-8")
 if 'android:name=".PortalActivity"' not in manifest:

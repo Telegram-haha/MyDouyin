@@ -146,6 +146,13 @@ jobs:
           APKSIGNER="$(dirname "$AAPT")/apksigner"
           "$APKSIGNER" verify --verbose '曼婷专享港剧.apk' | tee build-diagnostics/apk-signature-check.txt
           "$APKSIGNER" verify --print-certs '曼婷专享港剧.apk' | tee build-diagnostics/apk-certificate.txt
+          APK_CERT="$("$APKSIGNER" verify --print-certs '曼婷专享港剧.apk' | awk '/certificate SHA-256 digest:/{print tolower($NF); exit}')"
+          KEY_CERT="$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | awk -F': ' '/SHA256:/{gsub(":","",$2); print tolower($2); exit}')"
+          printf 'APK certificate SHA-256: %s\nKeystore certificate SHA-256: %s\n' "$APK_CERT" "$KEY_CERT" | tee build-diagnostics/signing-identity-check.txt
+          if [ -z "$APK_CERT" ] || [ -z "$KEY_CERT" ] || [ "$APK_CERT" != "$KEY_CERT" ]; then
+            echo "APK signer does not match the cached debug keystore; refusing to publish this build."
+            exit 1
+          fi
           keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep -E 'SHA256:|SHA1:' | tee build-diagnostics/debug-keystore-fingerprint.txt
 
       - name: Upload APK
