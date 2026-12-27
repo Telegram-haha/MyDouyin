@@ -63,7 +63,13 @@ public class PortalActivity extends Activity {
     bar.addView(external, new LinearLayout.LayoutParams(-2, dp(42)));
     root.addView(bar);
 
-    webView = new WebView(this);
+    try { webView = new WebView(this); }
+    catch (RuntimeException unavailable) {
+      Toast.makeText(this, "设备缺少可用的系统网页组件，正在尝试系统浏览器", Toast.LENGTH_LONG).show();
+      openExternal();
+      finish();
+      return;
+    }
     webView.setFocusable(true);
     webView.setFocusableInTouchMode(true);
     WebSettings settings = webView.getSettings();
