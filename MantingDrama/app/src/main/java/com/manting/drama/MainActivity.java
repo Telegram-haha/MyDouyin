@@ -31,6 +31,9 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
 
 public class MainActivity extends Activity {
   private static final String CATALOG_URL = "https://raw.githubusercontent.com/Telegram-haha/MyDouyin/manting-hk-drama/MantingDrama/catalog/catalog.json";
@@ -38,10 +41,12 @@ public class MainActivity extends Activity {
   private static final String PREFS = "manting_settings";
   private static final String CACHE_KEY = "catalog_json";
   private static final String WALL_KEY = "wallpaper";
+  private static final String WALL_SCENE_KEY = "wallpaper_scene";
   private static final String CUSTOM_WALL_KEY = "custom_wallpaper_uri";
   private static final int REQ_CUSTOM_WALLPAPER = 714;
   private String customWallpaperUri = "";
   private static final String[] WALL_NAMES = {"月夜蓝·樱花","紫韵武士","梦幻星林","鎏金古韵","东方霓虹"};
+  private static final String[] WALLPAPER_NAMES = {"月上海潮","雪岭弦月","樱庭月桥","云隙满月","松林月影","静湖倒月","霓虹月城","雪山望月","竹海月门","紫樱花雨","沙海月痕","月港灯塔","云海银月","山寺月钟","月下花田","月瀑清潭","海崖听潮","古村灯月","枫红映月","月蚀天幕"};
   private static final int[][] WALL_COLORS = {
     {Color.rgb(12,27,58), Color.rgb(40,66,112), Color.rgb(128,128,188)},
     {Color.rgb(35,24,63), Color.rgb(104,67,135), Color.rgb(199,133,185)},
@@ -70,6 +75,7 @@ public class MainActivity extends Activity {
   private final String[] defaultNav = {"首页","电视直播","CCTV中央台","香港频道","地方台","港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片","音乐","AV","收藏","观看记录","设置"};
   private final String[] defaultCategories = {"港剧","日剧","韩剧","泰剧","国产剧","电影","动漫","综艺","短剧","音乐"};
   private int wallpaperIndex = 0;
+  private int themeIndex = 0;
   private int panel = Color.rgb(91,58,91);
   private int panel2 = Color.rgb(124,79,117);
   private int fg = Color.rgb(255,247,251);
@@ -78,7 +84,7 @@ public class MainActivity extends Activity {
   private final Handler main = new Handler(Looper.getMainLooper());
 
   private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
-  private int bg() { return WALL_COLORS[wallpaperIndex][0]; }
+  private int bg() { return WALL_COLORS[themeIndex][0]; }
   private void applyThemePalette(){
     int[][] p={
       {Color.rgb(91,58,91),Color.rgb(124,79,117),Color.rgb(255,247,251),Color.rgb(239,205,222),Color.rgb(222,137,168)},
@@ -87,7 +93,7 @@ public class MainActivity extends Activity {
       {Color.rgb(88,53,36),Color.rgb(133,82,47),Color.rgb(255,249,233),Color.rgb(235,211,166),Color.rgb(210,157,83)},
       {Color.rgb(34,78,88),Color.rgb(54,117,125),Color.rgb(244,253,250),Color.rgb(194,226,222),Color.rgb(100,180,171)}
     };
-    int[] t=p[Math.max(0,Math.min(wallpaperIndex,p.length-1))];
+    int[] t=p[Math.max(0,Math.min(themeIndex,p.length-1))];
     panel=t[0];panel2=t[1];fg=t[2];muted=t[3];accent=t[4];
   }
   private GradientDrawable shape(int color, int radius) {
@@ -107,9 +113,12 @@ public class MainActivity extends Activity {
 
   @Override public void onCreate(Bundle state) {
     super.onCreate(state);
-    wallpaperIndex = getSharedPreferences(PREFS, MODE_PRIVATE).getInt(WALL_KEY, 0);
-    customWallpaperUri = getSharedPreferences(PREFS, MODE_PRIVATE).getString(CUSTOM_WALL_KEY, "");
-    if (wallpaperIndex < 0 || wallpaperIndex >= WALL_COLORS.length) wallpaperIndex = 0;
+    android.content.SharedPreferences settings=getSharedPreferences(PREFS, MODE_PRIVATE);
+    themeIndex=settings.getInt(WALL_KEY,0);
+    if(themeIndex<0||themeIndex>=WALL_COLORS.length)themeIndex=0;
+    wallpaperIndex=settings.getInt(WALL_SCENE_KEY,themeIndex*4);
+    if(wallpaperIndex<0||wallpaperIndex>=WALLPAPER_NAMES.length)wallpaperIndex=themeIndex*4;
+    customWallpaperUri = settings.getString(CUSTOM_WALL_KEY, "");
     applyThemePalette();
     try{android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);importedChannels=new JSONArray(p.getString("source_live_parsed","[]"));importedSites=new JSONArray(p.getString("source_vod_parsed","[]"));importedPrograms=new JSONArray(p.getString("source_epg_parsed","[]"));}catch(Exception ignored){}
     String cached = getSharedPreferences(PREFS, MODE_PRIVATE).getString(CACHE_KEY, "");
@@ -301,14 +310,27 @@ public class MainActivity extends Activity {
     });
   }
   private interface CmsResult{void onResult(JSONObject data);}
+  private String fetchHttpsText(String address,int maxChars) throws Exception {
+    if(address==null||!address.startsWith("https://"))throw new Exception("仅允许 HTTPS 地址");
+    OkHttpClient client=ProxySettings.createClient(this);
+    Request request=new Request.Builder().url(address).header("Accept","application/json, application/xml, audio/x-mpegurl, */*")
+      .header("User-Agent","MantingDrama/2.6").get().build();
+    try(Response response=client.newCall(request).execute()){
+      if(!response.isSuccessful())throw new Exception("HTTP "+response.code());
+      if(response.body()==null)throw new Exception("服务器没有返回内容");
+      StringBuilder out=new StringBuilder();
+      try(BufferedReader reader=new BufferedReader(new InputStreamReader(response.body().byteStream(),"UTF-8"))){
+        String line;while((line=reader.readLine())!=null){out.append(line).append('\\n');if(out.length()>maxChars)throw new Exception("返回内容超过安全大小限制");}
+      }
+      return out.toString();
+    }
+  }
   private void fetchCmsJson(String address,CmsResult callback){
     if(!address.startsWith("https://")){showInfo("地址无效","仅允许 HTTPS API。");return;}
-    new Thread(()->{HttpURLConnection c=null;try{
-      c=(HttpURLConnection)new URL(address).openConnection();c.setConnectTimeout(8000);c.setReadTimeout(12000);c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","MantingDrama/2.3");
-      int code=c.getResponseCode();if(code<200||code>=300)throw new Exception("HTTP "+code);
-      BufferedReader br=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));StringBuilder b=new StringBuilder();String line;while((line=br.readLine())!=null&&b.length()<2500000)b.append(line);br.close();
-      JSONObject json=new JSONObject(b.toString());main.post(()->callback.onResult(json));
-    }catch(Exception e){main.post(()->showInfo("影视接口请求失败",e.getMessage()==null?"返回内容无法识别":e.getMessage()));}finally{if(c!=null)c.disconnect();}}).start();
+    new Thread(()->{try{
+      JSONObject json=new JSONObject(fetchHttpsText(address,2500000));
+      main.post(()->callback.onResult(json));
+    }catch(Exception e){main.post(()->showInfo("影视接口请求失败",e.getMessage()==null?"返回内容无法识别":e.getMessage()));}}).start();
   }
   private void loadCmsDetail(JSONObject site,JSONObject item){
     String api=site.optString("api","");String id=item.optString("vod_id",item.optString("id",""));
@@ -348,10 +370,9 @@ public class MainActivity extends Activity {
   }
   private void testSource(String key,String address){
     if(!address.startsWith("https://")){showInfo("地址无效","请填写 HTTPS 地址。");return;}
-    new Thread(()->{HttpURLConnection c=null;try{
-      c=(HttpURLConnection)new URL(address).openConnection();c.setConnectTimeout(7000);c.setReadTimeout(12000);c.setRequestProperty("User-Agent","MantingDrama/2.3");int code=c.getResponseCode();if(code<200||code>=300)throw new Exception("HTTP "+code);
-      BufferedReader br=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));StringBuilder data=new StringBuilder();String line;while((line=br.readLine())!=null&&data.length()<3000000)data.append(line).append("\n");br.close();
-      String body=data.toString();int count=0;String kind;JSONArray parsed=new JSONArray();
+    new Thread(()->{try{
+      String body=fetchHttpsText(address,3000000);int code=200;
+      int count=0;String kind;JSONArray parsed=new JSONArray();
       if("source_live".equals(key)){
         java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?m)^#EXTINF:([^\\r\\n]*),([^\\r\\n]*)\\r?\\n([^#\\r\\n]+)",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);
         while(m.find()){String attrs=m.group(1),title=m.group(2).trim(),stream=m.group(3).trim();if(!stream.startsWith("https://"))continue;JSONObject item=new JSONObject();item.put("name",title.isEmpty()?"频道":title);item.put("url",stream);
@@ -372,7 +393,7 @@ public class MainActivity extends Activity {
       main.post(()->{getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString(key,address).putString(key+"_parsed",result.toString()).apply();
         if("source_live".equals(key))importedChannels=result;else if("source_epg".equals(key))importedPrograms=result;else importedSites=result;
         renderImportedSources();showInfo("接口测试完成","HTTP "+code+"；识别到 "+total+" 个"+label+"。播放前需确认授权；TVBox 站点信息已识别，但专有爬虫/扩展仍未执行。");});
-    }catch(Exception e){main.post(()->showInfo("接口测试失败","无法连接或格式不符合预期："+e.getMessage()));}finally{if(c!=null)c.disconnect();}}).start();
+    }catch(Exception e){main.post(()->showInfo("接口测试失败","无法连接或格式不符合预期："+e.getMessage()));}}).start();
   }
   private LinearLayout recentRow;
   private void buildRecentSection(LinearLayout body){
@@ -621,22 +642,30 @@ public class MainActivity extends Activity {
     for(int i=0;i<sideNav.getChildCount();i++){View c=sideNav.getChildAt(i);if(c instanceof ScrollView){LinearLayout l=(LinearLayout)((ScrollView)c).getChildAt(0);for(int j=0;j<l.getChildCount();j++){TextView v=(TextView)l.getChildAt(j);boolean active=v.getText().toString().endsWith(item);v.setBackground(shape(active?Color.rgb(27,91,164):panel2,12));v.setTypeface(Typeface.DEFAULT,active?Typeface.BOLD:Typeface.NORMAL);if(active)selectedNav=v;}}}
   }
   private void showSettings(){
-    String[] options={"选择预设主题","影视数据源与直播源","代理设置（本机）","自定义壁纸（从设备选择）"};
+    String[] options={"选择预设主题","选择预设壁纸（20张月亮主题）","影视数据源与直播源","代理设置（本机）","自定义壁纸（从设备选择）"};
     new AlertDialog.Builder(this).setTitle("设置").setItems(options,(d,which)->{
-      if(which==1){showSourceManagerDialog();return;}
-      if(which==2){try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}return;}
-      if(which==3){
+      if(which==2){showSourceManagerDialog();return;}
+      if(which==3){try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}return;}
+      if(which==4){
         Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");
         pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         try{startActivityForResult(pick,REQ_CUSTOM_WALLPAPER);}catch(Exception e){showInfo("无法选择图片","当前系统没有可用的图片文件选择器。");}
         return;
       }
-      String[] walls=new String[WALL_NAMES.length];for(int i=0;i<WALL_NAMES.length;i++)walls[i]=WALL_NAMES[i]+(i==wallpaperIndex?"  ✓":"");
+      if(which==1){
+        new AlertDialog.Builder(this).setTitle("选择20张月亮主题壁纸").setItems(WALLPAPER_NAMES,(wd,index)->{
+          wallpaperIndex=index;customWallpaperUri="";getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(WALL_SCENE_KEY,index).remove(CUSTOM_WALL_KEY).apply();
+          rootView.setBackground(new MantingWallpaperDrawable(wallpaperIndex));applyHeroWallpaper();
+          showInfo("壁纸已切换","当前壁纸："+WALLPAPER_NAMES[index]+"。选择已保存在本机。");
+        }).setNegativeButton("取消",null).show();
+        return;
+      }
+      String[] walls=new String[WALL_NAMES.length];for(int i=0;i<WALL_NAMES.length;i++)walls[i]=WALL_NAMES[i]+(i==themeIndex?"  ✓":"");
       new AlertDialog.Builder(this).setTitle("选择预设主题").setItems(walls,(wd,index)->{
-        wallpaperIndex=index;customWallpaperUri="";applyThemePalette();
-        getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(WALL_KEY,index).remove(CUSTOM_WALL_KEY).apply();
+        themeIndex=index;wallpaperIndex=index*4;customWallpaperUri="";applyThemePalette();
+        getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(WALL_KEY,index).putInt(WALL_SCENE_KEY,wallpaperIndex).remove(CUSTOM_WALL_KEY).apply();
         rootView.setBackground(new MantingWallpaperDrawable(wallpaperIndex));sideNav.setBackground(shape(panel,18));applyHeroWallpaper();rebuildNavigation();renderLibrary();renderTrending();
-        showInfo("主题已切换","当前主题："+WALL_NAMES[index]+"。主题选择已保存在本机。");
+        showInfo("主题已切换","当前主题："+WALL_NAMES[index]+"。主题和壁纸选择已保存在本机。");
       }).setNegativeButton("取消",null).show();
     }).setNegativeButton("取消",null).show();
   }
