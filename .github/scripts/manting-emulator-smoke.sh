@@ -9,7 +9,7 @@ fi
 test -s "$APK"
 
 adb_cmd() {
-  timeout 120s adb "$@"
+  timeout 35s adb "$@"
 }
 
 echo "Installing Manting TV APK (up to 120 seconds; non-streaming mode for older emulator compatibility)..."
@@ -24,8 +24,11 @@ pid="$(adb_cmd shell pidof com.manting.drama | tr -d '\r' || true)"
 test -n "$pid"
 
 echo "Exercising remote-control navigation in one bounded adb session..."
-adb_cmd shell "input keyevent 22; input keyevent 21; input keyevent 20; input keyevent 20; input keyevent 20; input keyevent 66"
-sleep 3
+for key in 22 21 20; do
+  adb_cmd shell input keyevent "$key"
+  sleep 1
+done
+sleep 2
 
 echo "Checking app process and activity..."
 pid="$(adb_cmd shell pidof com.manting.drama | tr -d '\r' || true)"
@@ -34,6 +37,8 @@ activity_state="$(adb_cmd shell dumpsys activity activities | grep -E 'mResumedA
 printf '%s\n' "$activity_state"
 if ! printf '%s' "$activity_state" | grep -q 'com.manting.drama'; then
   echo "Manting app is no longer the resumed activity after DPAD navigation"
+  adb_cmd logcat -d -t 1500 > /tmp/manting-navigation-failure-logcat.txt || true
+  tail -n 160 /tmp/manting-navigation-failure-logcat.txt || true
   exit 1
 fi
 
