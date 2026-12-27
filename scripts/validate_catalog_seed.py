@@ -49,13 +49,14 @@ def validate(apk=None):
     if apk:
         with zipfile.ZipFile(apk) as archive:
             embedded = json.loads(archive.read("assets/catalog-seed.json").decode("utf-8"))
+            embedded_themes = json.loads(archive.read("assets/themes.json").decode("utf-8"))
+            names_in_apk = archive.namelist()
         if embedded != seed:
             raise SystemExit("The APK's embedded catalogue does not match the reviewed seed.")
-            embedded_themes = json.loads(archive.read("assets/themes.json").decode("utf-8"))
-            if embedded_themes != themes:
-                raise SystemExit("The APK's embedded theme presets differ from the reviewed theme asset.")
-            if not any(path.startswith("res/drawable-nodpi/") and path.endswith("moon_launcher.jpg") for path in archive.namelist()):
-                raise SystemExit("The APK is missing the packaged Moonlight launcher artwork.")
+        if embedded_themes != themes:
+            raise SystemExit("The APK's embedded theme presets differ from the reviewed theme asset.")
+        if not any(path.startswith("res/drawable-nodpi") and path.endswith("moon_launcher.jpg") for path in names_in_apk):
+            raise SystemExit("The APK is missing the packaged Moonlight launcher artwork.")
     print(f"Bundled catalogue and {len(names)} theme presets verified; launcher artwork is packaged.")
 
 
