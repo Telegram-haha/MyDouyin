@@ -62,10 +62,11 @@ jobs:
           profile: pixel_2
           ram-size: 768M
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
-          script: bash .github/scripts/retry.sh 2 bash .github/scripts/manting-emulator-smoke.sh
-      - name: Probe official HLS playback on Android 9 emulator (fail closed)
-        if: success()
-        run: bash .github/scripts/manting-stream-emulator-probe.sh
+          # Keep both smoke and stream probes inside this action: android-emulator-runner
+          # shuts the emulator down when its step exits.
+          script: |
+            bash .github/scripts/retry.sh 2 bash .github/scripts/manting-emulator-smoke.sh
+            bash .github/scripts/retry.sh 2 bash .github/scripts/manting-stream-emulator-probe.sh
       - name: Verify CI-only APK and report size
         run: |
           APK="$(find "$GITHUB_WORKSPACE/MantingDrama/app/build/outputs/apk" -type f -name '*.apk' | head -n 1)"
