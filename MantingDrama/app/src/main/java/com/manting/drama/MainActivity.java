@@ -333,26 +333,63 @@ public class MainActivity extends Activity {
     }catch(Exception e){main.post(()->showInfo("影视接口请求失败",e.getMessage()==null?"返回内容无法识别":e.getMessage()));}}).start();
   }
   private void loadCmsDetail(JSONObject site,JSONObject item){
-    String api=site.optString("api","");String id=item.optString("vod_id",item.optString("id",""));
+    String api=site.optString("api","");
+    String id=item.optString("vod_id",item.optString("id",""));
     if(id.isEmpty()){showInfo("无法读取详情","站点没有提供标准 vod_id。");return;}
     fetchCmsJson(cmsEndpoint(api,"ac=detail&ids="+Uri.encode(id)),data->{
-      JSONArray rows=data.optJSONArray("list");if(rows==null&&data.optJSONObject("data")!=null)rows=data.optJSONObject("data").optJSONArray("list");
+      JSONArray rows=data.optJSONArray("list");
+      if(rows==null&&data.optJSONObject("data")!=null)rows=data.optJSONObject("data").optJSONArray("list");
       JSONObject detail=rows!=null&&rows.length()>0?rows.optJSONObject(0):null;
       if(detail==null){showInfo("详情不可用","站点没有返回标准详情数据。");return;}
       String title=detail.optString("vod_name",item.optString("vod_name","影视内容"));
       String play=detail.optString("vod_play_url","");
       if(play.isEmpty()){showInfo("暂无播放地址","该条目可能需要登录、会员或专有播放器，暂不能播放。");return;}
-      java.util.ArrayList<String> routes=new java.util.ArrayList<>();
+      java.util.LinkedHashMap<String,java.util.ArrayList<String>> episodeRoutes=new java.util.LinkedHashMap<>();
       String[] sources=play.split("\\$\\$\\$");
-      for(String source:sources){String[] eps=source.split("#");for(String ep:eps){int p=ep.indexOf("$");if(p<0)continue;String u=ep.substring(p+1).trim();if(u.startsWith("https://")&&!routes.contains(u))routes.add(u);}}
-      if(routes.isEmpty()){showInfo("没有可用线路","未解析到 HTTPS 播放地址。不会自动打开不安全的 HTTP 链接。");return;}
-      String[] choices=new String[routes.size()];for(int i=0;i<routes.size();i++)choices[i]="线路 "+(i+1);
-      new AlertDialog.Builder(this).setTitle(title).setMessage("请确认该站点拥有该影视内容的合法播放授权，且允许你所在地区观看。")
-        .setItems(choices,(d,which)->new AlertDialog.Builder(this).setTitle("播放确认").setMessage("只有在你确认该来源合法、免费且允许当前地区观看时才继续。").setNegativeButton("取消",null).setPositiveButton("确认播放",(dd,ww)->{
-          Intent playIntent=new Intent(this,PlayerActivity.class);playIntent.putExtra(PlayerActivity.EXTRA_URL,routes.get(which));playIntent.putExtra(PlayerActivity.EXTRA_TITLE,title);startActivity(playIntent);
-        }).show()).setNegativeButton("取消",null).show();
+      for(String source:sources){
+        String[] eps=source.split("#");
+        for(String ep:eps){
+          int split=ep.indexOf("$");if(split<0)continue;
+          String episode=ep.substring(0,split).trim();
+          String url=ep.substring(split+1).trim();
+          if(!url.startsWith("https://"))continue;
+          if(episode.isEmpty())episode="第"+(episodeRoutes.size()+1)+"集";
+          java.util.ArrayList<String> routes=episodeRoutes.get(episode);
+          if(routes==null){routes=new java.util.ArrayList<>();episodeRoutes.put(episode,routes);}
+          if(!routes.contains(url))routes.add(url);
+        }
+      }
+      if(episodeRoutes.isEmpty()){showInfo("没有可用选集","没有解析到 HTTPS 播放地址。不会自动打开不安全的 HTTP 链接。");return;}
+      String[] episodes=episodeRoutes.keySet().toArray(new String[0]);
+      new AlertDialog.Builder(this).setTitle(title+" · 选择剧集").setItems(episodes,(dialog,which)->{
+        String episode=episodes[which];
+        chooseEpisodeRoutes(title,episode,episodeRoutes.get(episode));
+      }).setNegativeButton("取消",null).show();
     });
   }
+
+  private void chooseEpisodeRoutes(String title,String episode,java.util.ArrayList<String> routes){
+    if(routes==null||routes.isEmpty()){showInfo("暂无线路","该集没有可用的 HTTPS 线路。");return;}
+    String[] labels=new String[routes.size()];
+    for(int i=0;i<routes.size();i++)labels[i]="线路 "+(i+1)+(i==0?"（首选）":"（备用）");
+    new AlertDialog.Builder(this).setTitle(episode+" · 选择线路")
+      .setMessage("请确认该站点拥有该影视内容的合法播放授权，且允许你所在地区观看。")
+      .setItems(labels,(dialog,which)->{
+        java.util.ArrayList<String> ordered=new java.util.ArrayList<>();
+        ordered.add(routes.get(which));
+        for(int i=0;i<routes.size();i++)if(i!=which)ordered.add(routes.get(i));
+        new AlertDialog.Builder(this).setTitle("播放确认")
+          .setMessage("仅在你确认来源免费、合法且允许当前地区观看时继续。播放失败时会自动尝试已列出的备用线路。")
+          .setNegativeButton("取消",null)
+          .setPositiveButton("确认播放",(d,w)->{
+            Intent intent=new Intent(this,PlayerActivity.class);
+            intent.putStringArrayListExtra(PlayerActivity.EXTRA_ROUTES,ordered);
+            intent.putExtra(PlayerActivity.EXTRA_TITLE,title+" · "+episode);
+            startActivity(intent);
+          }).show();
+      }).setNegativeButton("取消",null).show();
+  }
+
   private String findProgramForChannel(JSONObject channel){
     String id=channel.optString("tvgId","").trim(),name=channel.optString("name","").trim();
     for(int i=0;i<importedPrograms.length();i++){JSONObject p=importedPrograms.optJSONObject(i);if(p==null)continue;String ch=p.optString("channel","");if((!id.isEmpty()&&id.equalsIgnoreCase(ch))||(!name.isEmpty()&&name.equalsIgnoreCase(ch)))return p.optString("title","");}
