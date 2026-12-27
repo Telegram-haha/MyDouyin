@@ -33,13 +33,13 @@ public class MainActivity extends Activity {
   private static final String PREFS = "manting_settings";
   private static final String CACHE_KEY = "catalog_json";
   private static final String WALL_KEY = "wallpaper";
-  private static final String[] WALL_NAMES = {"月夜蓝","星云紫","海湾月光","午夜森林","极光深蓝"};
+  private static final String[] WALL_NAMES = {"樱花月夜","暖春花园","月下仙境","鎏金古韵","海湾月光"};
   private static final int[][] WALL_COLORS = {
-    {Color.rgb(5,13,29), Color.rgb(17,43,83), Color.rgb(30,42,77)},
-    {Color.rgb(18,10,38), Color.rgb(61,35,104), Color.rgb(35,28,78)},
-    {Color.rgb(4,24,42), Color.rgb(13,68,91), Color.rgb(22,49,79)},
-    {Color.rgb(7,25,25), Color.rgb(20,67,61), Color.rgb(25,48,61)},
-    {Color.rgb(5,18,43), Color.rgb(20,58,105), Color.rgb(39,45,100)}
+    {Color.rgb(35,25,55), Color.rgb(91,57,105), Color.rgb(180,105,139)},
+    {Color.rgb(67,43,48), Color.rgb(191,112,116), Color.rgb(235,181,142)},
+    {Color.rgb(14,42,66), Color.rgb(49,104,132), Color.rgb(109,157,174)},
+    {Color.rgb(55,31,28), Color.rgb(130,72,43), Color.rgb(190,137,72)},
+    {Color.rgb(15,47,63), Color.rgb(39,112,130), Color.rgb(116,173,177)}
   };
   private LinearLayout sideNav, page, categoryRow, libraryList, rootView, heroView;
   private EditText search;
@@ -58,16 +58,27 @@ public class MainActivity extends Activity {
   private final String[] defaultNav = {"首页","电视直播","CCTV中央台","香港频道","地方台","港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片","音乐","AV","收藏","观看记录","设置"};
   private final String[] defaultCategories = {"港剧","日剧","韩剧","泰剧","国产剧","电影","动漫","综艺","短剧","音乐"};
   private int wallpaperIndex = 0;
-  private final int panel = Color.rgb(13, 27, 50);
-  private final int panel2 = Color.rgb(18, 37, 66);
-  private final int fg = Color.rgb(244, 247, 255);
-  private final int muted = Color.rgb(155, 174, 201);
-  private final int accent = Color.rgb(48, 133, 242);
+  private int panel = Color.rgb(91,58,91);
+  private int panel2 = Color.rgb(124,79,117);
+  private int fg = Color.rgb(255,247,251);
+  private int muted = Color.rgb(239,205,222);
+  private int accent = Color.rgb(222,137,168);
   private final Handler main = new Handler(Looper.getMainLooper());
   private Runnable searchUploadTask;
 
   private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
   private int bg() { return WALL_COLORS[wallpaperIndex][0]; }
+  private void applyThemePalette(){
+    int[][] p={
+      {Color.rgb(91,58,91),Color.rgb(124,79,117),Color.rgb(255,247,251),Color.rgb(239,205,222),Color.rgb(222,137,168)},
+      {Color.rgb(112,72,66),Color.rgb(158,103,88),Color.rgb(255,249,239),Color.rgb(239,213,187),Color.rgb(218,151,111)},
+      {Color.rgb(30,68,88),Color.rgb(52,105,126),Color.rgb(246,252,255),Color.rgb(193,222,232),Color.rgb(105,177,199)},
+      {Color.rgb(88,53,36),Color.rgb(133,82,47),Color.rgb(255,249,233),Color.rgb(235,211,166),Color.rgb(210,157,83)},
+      {Color.rgb(34,78,88),Color.rgb(54,117,125),Color.rgb(244,253,250),Color.rgb(194,226,222),Color.rgb(100,180,171)}
+    };
+    int[] t=p[Math.max(0,Math.min(wallpaperIndex,p.length-1))];
+    panel=t[0];panel2=t[1];fg=t[2];muted=t[3];accent=t[4];
+  }
   private GradientDrawable shape(int color, int radius) {
     GradientDrawable d = new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius)); return d;
   }
@@ -87,6 +98,7 @@ public class MainActivity extends Activity {
     super.onCreate(state);
     wallpaperIndex = getSharedPreferences(PREFS, MODE_PRIVATE).getInt(WALL_KEY, 0);
     if (wallpaperIndex < 0 || wallpaperIndex >= WALL_COLORS.length) wallpaperIndex = 0;
+    applyThemePalette();
     String cached = getSharedPreferences(PREFS, MODE_PRIVATE).getString(CACHE_KEY, "");
     if (!cached.isEmpty()) parseCatalog(cached, false);
     getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
@@ -498,8 +510,9 @@ public class MainActivity extends Activity {
       if(which==2){try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}return;}
       String[] walls=new String[WALL_NAMES.length];for(int i=0;i<WALL_NAMES.length;i++)walls[i]=WALL_NAMES[i]+(i==wallpaperIndex?"  ✓":"");
       new AlertDialog.Builder(this).setTitle("选择应用壁纸").setItems(walls,(wd,index)->{
-        wallpaperIndex=index;getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(WALL_KEY,index).apply();
-        rootView.setBackgroundColor(bg());applyHeroWallpaper();showInfo("壁纸已切换","当前壁纸："+WALL_NAMES[index]+"。设置会保存在本机，不需要重新安装。");
+        wallpaperIndex=index;applyThemePalette();getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(WALL_KEY,index).apply();
+        rootView.setBackgroundColor(bg());sideNav.setBackground(shape(panel,18));applyHeroWallpaper();rebuildNavigation();renderLibrary();renderTrending();
+        showInfo("主题已切换","当前主题："+WALL_NAMES[index]+"。配色和选择会保存在本机。");
       }).setNegativeButton("取消",null).show();
     }).setNegativeButton("取消",null).show();
   }
