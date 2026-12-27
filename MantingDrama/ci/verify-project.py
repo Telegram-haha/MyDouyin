@@ -61,7 +61,7 @@ if len(names) < 5 or len(names) != len(set(names)):
     fail("at least five uniquely named built-in themes are required")
 if not any("月夜蓝" in name for name in names) or not any("武士" in name for name in names):
     fail("moonlit blue and the requested samurai theme must be present")
-wallpaper_names_match = re.search(r"WALLPAPER_NAMES\\s*=\\s*\\{([^}]+)\\}", java)
+wallpaper_names_match = re.search(r"WALLPAPER_NAMES\s*=\s*\{([^}]+)\}", java)
 if not wallpaper_names_match:
     fail("20-scene wallpaper catalogue is missing")
 wallpaper_names = re.findall(r'"([^"]+)"', wallpaper_names_match.group(1))
@@ -138,7 +138,7 @@ if "handler.proceed()" in portal:
     fail("official portal browser must never bypass TLS certificate errors")
 
 gradle_config = gradle_path.read_text(encoding="utf-8")
-for required in ("compileSdk 35", "minSdk 23", "targetSdk 28", "versionCode 10", "androidx.webkit:webkit:1.12.1", "media3-datasource-okhttp:1.5.1", "androidx.work:work-runtime:2.10.0"):
+for required in ("compileSdk 35", "minSdk 23", "targetSdk 28", "versionCode 11", "androidx.webkit:webkit:1.12.1", "media3-datasource-okhttp:1.5.1", "androidx.work:work-runtime:2.10.0"):
     if required not in gradle_config:
         fail(f"Android build configuration is missing Konka compatibility setting: {required}")
 
