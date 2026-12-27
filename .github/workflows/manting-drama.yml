@@ -41,7 +41,11 @@ jobs:
           gradle-version: '8.7'
 
       - name: Verify catalogue, themes and Android package inputs
-        run: python3 MantingDrama/ci/verify-project.py
+        shell: bash
+        run: |
+          mkdir -p build-diagnostics
+          set -o pipefail
+          python3 MantingDrama/ci/verify-project.py 2>&1 | tee build-diagnostics/project-verification.log
 
       - name: Build APK with bounded automatic recovery
         id: build
