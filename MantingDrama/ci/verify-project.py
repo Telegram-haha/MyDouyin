@@ -85,9 +85,9 @@ if "The product is permanently ad-free" not in java:
 proxy = proxy_path.read_text(encoding="utf-8")
 proxy_ui = proxy_activity_path.read_text(encoding="utf-8")
 player = player_path.read_text(encoding="utf-8")
+if "Build.VERSION.SDK_INT" in proxy and "import android.os.Build;" not in proxy:
+    fail("proxy code references Build.VERSION without importing Android Build")
 for required in ("AndroidKeyStore", "AES/GCM/NoPadding", "Proxy.Type.SOCKS", "Proxy.Type.HTTP", "WebViewFeature.PROXY_OVERRIDE"):
-    if "Build.VERSION.SDK_INT" in proxy and "import android.os.Build;" not in proxy:
-        fail("proxy code references Build.VERSION without importing Android Build")
     if required not in proxy:
         fail(f"local proxy implementation is missing: {required}")
 for forbidden in ("/api/proxy-subscription", "subscriptionUrl", "apiBase"):
