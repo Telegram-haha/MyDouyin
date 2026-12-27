@@ -26,6 +26,7 @@ public class PortalActivity extends Activity {
   public static final String EXTRA_TITLE = "manting_portal_title";
   private WebView webView;
   private String pageUrl = "";
+  private boolean webProxyApplied = false;
 
   private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
 
@@ -40,6 +41,10 @@ public class PortalActivity extends Activity {
     getWindow().getDecorView().setSystemUiVisibility(
       View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
     );
+    if (ProxySettings.isEnabled(this)) {
+      webProxyApplied = ProxySettings.applyWebViewProxy(this, command -> command.run(), () -> {});
+      if (!webProxyApplied) Toast.makeText(this, "当前网页组件仅支持无认证 HTTP 代理；此代理类型不适用于网页入口，播放器仍会使用已保存代理。", Toast.LENGTH_LONG).show();
+    }
 
     LinearLayout root = new LinearLayout(this);
     root.setOrientation(LinearLayout.VERTICAL);
@@ -120,6 +125,7 @@ public class PortalActivity extends Activity {
   }
 
   @Override protected void onDestroy() {
+    if (webProxyApplied) ProxySettings.clearWebViewProxy(command -> command.run());
     if (webView != null) {
       webView.stopLoading();
       webView.setWebChromeClient(null);

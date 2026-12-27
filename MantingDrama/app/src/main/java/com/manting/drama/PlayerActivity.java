@@ -10,7 +10,7 @@ import androidx.media3.common.Player;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.database.StandaloneDatabaseProvider;
-import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.datasource.okhttp.OkHttpDataSource;
 import androidx.media3.datasource.cache.Cache;
 import androidx.media3.datasource.cache.CacheDataSource;
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor;
@@ -61,9 +61,8 @@ public class PlayerActivity extends Activity {
       .setTargetBufferBytes(6*1024*1024)
       .setPrioritizeTimeOverSizeThresholds(true)
       .build();
-    DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
-      .setConnectTimeoutMs(10000).setReadTimeoutMs(15000)
-      .setAllowCrossProtocolRedirects(true);
+    OkHttpDataSource.Factory httpFactory = new OkHttpDataSource.Factory(ProxySettings.createClient(this))
+      .setUserAgent("MantingDrama/2.4");
     CacheDataSource.Factory cacheFactory = new CacheDataSource.Factory()
       .setCache(getPlaybackCache(this))
       .setUpstreamDataSourceFactory(httpFactory)

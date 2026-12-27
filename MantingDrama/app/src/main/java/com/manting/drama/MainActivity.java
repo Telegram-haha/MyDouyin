@@ -587,7 +587,7 @@ public class MainActivity extends Activity {
     for(int i=0;i<sideNav.getChildCount();i++){View c=sideNav.getChildAt(i);if(c instanceof ScrollView){LinearLayout l=(LinearLayout)((ScrollView)c).getChildAt(0);for(int j=0;j<l.getChildCount();j++){TextView v=(TextView)l.getChildAt(j);boolean active=v.getText().toString().endsWith(item);v.setBackground(shape(active?Color.rgb(27,91,164):panel2,12));v.setTypeface(Typeface.DEFAULT,active?Typeface.BOLD:Typeface.NORMAL);if(active)selectedNav=v;}}}
   }
   private void showSettings(){
-    String[] options={"选择预设主题","影视数据源与直播源","代理订阅设置","自定义壁纸（从设备选择）"};
+    String[] options={"选择预设主题","影视数据源与直播源","代理设置（本机）","自定义壁纸（从设备选择）"};
     new AlertDialog.Builder(this).setTitle("设置").setItems(options,(d,which)->{
       if(which==1){showSourceManagerDialog();return;}
       if(which==2){try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}return;}
