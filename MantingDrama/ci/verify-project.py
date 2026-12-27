@@ -109,7 +109,7 @@ for required in ("fetchHttpsText(", "ProxySettings.createClient(this)", "chooseE
     if required not in java:
         fail(f"app is missing required local-proxy, episode-selection, poster or wallpaper feature: {required}")
 player_source = player_path.read_text(encoding="utf-8")
-for required in ("sortRoutesByLocalReliability", "recordRouteResult(true)", "recordRouteResult(false)", "manting_route_health", "manting_playback_progress", "savePlaybackPosition", "clearPlaybackPosition", "setMediaItem(MediaItem.fromUri(routes.get(routeIndex)),resumePositionMs"):
+for required in ("sortRoutesByLocalReliability", "recordRouteResult(true)", "recordRouteResult(false)", "manting_route_health", "manting_playback_progress", "savePlaybackPosition", "clearPlaybackPosition", "setMediaItem(MediaItem.fromUri(routes.get(routeIndex)),resumePositionMs)"):
     if required not in player_source:
         fail(f"local playback reliability tracking is missing: {required}")
 if "/api/analytics" in java or "/api/search" in java:
