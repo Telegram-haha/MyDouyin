@@ -320,7 +320,7 @@ public class MainActivity extends Activity {
       if(response.body()==null)throw new Exception("服务器没有返回内容");
       StringBuilder out=new StringBuilder();
       try(BufferedReader reader=new BufferedReader(new InputStreamReader(response.body().byteStream(),"UTF-8"))){
-        String line;while((line=reader.readLine())!=null){out.append(line).append('\\n');if(out.length()>maxChars)throw new Exception("返回内容超过安全大小限制");}
+        String line;while((line=reader.readLine())!=null){out.append(line).append('\n');if(out.length()>maxChars)throw new Exception("返回内容超过安全大小限制");}
       }
       return out.toString();
     }
@@ -708,16 +708,11 @@ public class MainActivity extends Activity {
   private void refreshCatalog(boolean manual){
     if(syncLabel!=null)syncLabel.setText("  …  正在更新  ");
     Thread worker=new Thread(()->{
-      HttpURLConnection c=null;
       try{
-        c=(HttpURLConnection)new URL(CATALOG_URL).openConnection();c.setRequestMethod("GET");c.setConnectTimeout(9000);c.setReadTimeout(9000);
-        c.setRequestProperty("Cache-Control","no-cache");int code=c.getResponseCode();if(code<200||code>=300)throw new Exception("HTTP "+code);
-        BufferedReader reader=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));StringBuilder b=new StringBuilder();String line;
-        while((line=reader.readLine())!=null){b.append(line);if(b.length()>5*1024*1024)throw new Exception("目录超过5MB安全上限");}reader.close();String json=b.toString();
+        String json=fetchHttpsText(CATALOG_URL,5*1024*1024);
         JSONObject test=new JSONObject(json);getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString(CACHE_KEY,json).apply();
         main.post(()->{parseCatalog(json,true);if(syncLabel!=null)syncLabel.setText("  ✓  已更新  ");if(manual)showInfo("片库更新完成","已获取云端目录。新增经过核验的内容后，会在这里自动显示，无需重新安装。");});
       }catch(Exception e){main.post(()->{if(syncLabel!=null)syncLabel.setText("  ↻  更新片库  ");if(manual)showInfo("暂时无法连接","云端目录暂时无法访问。应用会继续使用上次缓存的目录；请稍后再试。");});}
-      finally{if(c!=null)c.disconnect();}
     });worker.setDaemon(true);worker.start();
   }
 
