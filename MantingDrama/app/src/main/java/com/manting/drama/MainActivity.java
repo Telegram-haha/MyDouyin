@@ -53,6 +53,10 @@ public class MainActivity extends Activity {
   private LinearLayout adSlotView;
   private TextView adTitleView, adBodyView;
   private LinearLayout hotRow;
+  private LinearLayout sourceResultList;
+  private JSONArray importedChannels = new JSONArray();
+  private JSONArray importedSites = new JSONArray();
+  private JSONArray importedPrograms = new JSONArray();
   private ImageView featuredImageView;
   private TextView featuredTitleView, featuredBodyView;
   private final String[] defaultNav = {"首页","电视直播","CCTV中央台","香港频道","地方台","港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片","音乐","AV","收藏","观看记录","设置"};
@@ -99,6 +103,7 @@ public class MainActivity extends Activity {
     wallpaperIndex = getSharedPreferences(PREFS, MODE_PRIVATE).getInt(WALL_KEY, 0);
     if (wallpaperIndex < 0 || wallpaperIndex >= WALL_COLORS.length) wallpaperIndex = 0;
     applyThemePalette();
+    try{android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);importedChannels=new JSONArray(p.getString("source_live_parsed","[]"));importedSites=new JSONArray(p.getString("source_vod_parsed","[]"));importedPrograms=new JSONArray(p.getString("source_epg_parsed","[]"));}catch(Exception ignored){}
     String cached = getSharedPreferences(PREFS, MODE_PRIVATE).getString(CACHE_KEY, "");
     if (!cached.isEmpty()) parseCatalog(cached, false);
     getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
@@ -215,7 +220,20 @@ public class MainActivity extends Activity {
       String saved=getSharedPreferences(PREFS,MODE_PRIVATE).getString(key,"");
       if(!saved.isEmpty()){TextView value=label(saved,10,false,muted);value.setSingleLine(true);value.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);body.addView(value);}
     }
+    sourceResultList=new LinearLayout(this);sourceResultList.setOrientation(LinearLayout.VERTICAL);
+    LinearLayout.LayoutParams resultsLp=new LinearLayout.LayoutParams(-1,-2);resultsLp.topMargin=dp(10);body.addView(sourceResultList,resultsLp);
+    renderImportedSources();
   }
+  private void renderImportedSources(){
+    if(sourceResultList==null)return;sourceResultList.removeAllViews();
+    addSourceHeader("已导入的 TVBox 站点",importedSites.length());
+    for(int i=0;i<importedSites.length();i++){JSONObject o=importedSites.optJSONObject(i);if(o==null)continue;TextView t=label("▣  "+o.optString("name","未命名站点")+"  ·  "+o.optString("type","")+"\n"+o.optString("api",""),12,true,fg);t.setPadding(dp(12),dp(8),dp(12),dp(8));t.setBackground(glassShape(0xAA4C526F,12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(5);sourceResultList.addView(t,p);}
+    addSourceHeader("M3U 直播频道（播放前确认授权）",importedChannels.length());
+    for(int i=0;i<importedChannels.length();i++){JSONObject o=importedChannels.optJSONObject(i);if(o==null)continue;final String name=o.optString("name","频道"),url=o.optString("url","");TextView t=label("▶  "+name,13,true,fg);t.setPadding(dp(12),dp(10),dp(12),dp(10));t.setBackground(glassShape(0xAA3D6270,12));t.setFocusable(true);t.setClickable(true);t.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("播放前确认").setMessage("请确认你拥有该频道的合法观看权限，且该来源允许在当前地区播放。").setNegativeButton("取消",null).setPositiveButton("我有权观看",(d,w)->{Intent play=new Intent(this,PlayerActivity.class);play.putExtra(PlayerActivity.EXTRA_URL,url);play.putExtra(PlayerActivity.EXTRA_TITLE,name);startActivity(play);}).show());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(5);sourceResultList.addView(t,p);}
+    addSourceHeader("EPG 节目单（最多展示前 30 条）",importedPrograms.length());
+    for(int i=0;i<Math.min(importedPrograms.length(),30);i++){JSONObject o=importedPrograms.optJSONObject(i);if(o!=null)sourceResultList.addView(label(o.optString("channel","")+" · "+o.optString("title",""),12,false,muted));}
+  }
+  private void addSourceHeader(String title,int count){TextView h=label(title+"  ("+count+")",14,true,fg);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(34));p.topMargin=dp(8);sourceResultList.addView(h,p);}
   private void showSourceManagerDialog(){showSingleSourceDialog("source_vod","影视数据源接口（TVBox JSON）");}
   private void showSingleSourceDialog(String key,String title){
     android.content.SharedPreferences prefs=getSharedPreferences(PREFS,MODE_PRIVATE);
@@ -228,13 +246,26 @@ public class MainActivity extends Activity {
   private void testSource(String key,String address){
     if(!address.startsWith("https://")){showInfo("地址无效","请填写 HTTPS 地址。");return;}
     new Thread(()->{HttpURLConnection c=null;try{
-      c=(HttpURLConnection)new URL(address).openConnection();c.setConnectTimeout(7000);c.setReadTimeout(9000);c.setRequestProperty("User-Agent","MantingDrama/2.3");int code=c.getResponseCode();if(code<200||code>=300)throw new Exception("HTTP "+code);
-      BufferedReader br=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));StringBuilder data=new StringBuilder();String line;while((line=br.readLine())!=null&&data.length()<1500000)data.append(line).append("\n");br.close();
-      String body=data.toString();int count=0;String kind;
-      if("source_live".equals(key)){java.util.regex.Matcher m=java.util.regex.Pattern.compile("#EXTINF",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);while(m.find())count++;kind="M3U 频道";}
-      else if("source_epg".equals(key)){java.util.regex.Matcher m=java.util.regex.Pattern.compile("<programme\\b",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);while(m.find())count++;kind="EPG 节目";}
-      else{JSONObject json=new JSONObject(body);JSONArray sites=json.optJSONArray("sites");count=sites==null?0:sites.length();kind="TVBox 站点配置";}
-      final int total=count;final String label=kind;main.post(()->showInfo("接口测试通过","HTTP "+code+"；识别到 "+total+" 个"+label+"。配置识别不等于已取得播放授权，内容和播放线路仍需核验。"));
+      c=(HttpURLConnection)new URL(address).openConnection();c.setConnectTimeout(7000);c.setReadTimeout(12000);c.setRequestProperty("User-Agent","MantingDrama/2.3");int code=c.getResponseCode();if(code<200||code>=300)throw new Exception("HTTP "+code);
+      BufferedReader br=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));StringBuilder data=new StringBuilder();String line;while((line=br.readLine())!=null&&data.length()<3000000)data.append(line).append("\n");br.close();
+      String body=data.toString();int count=0;String kind;JSONArray parsed=new JSONArray();
+      if("source_live".equals(key)){
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?m)^#EXTINF:[^,]*(?:,([^\\r\\n]*))?\\r?\\n([^#\\r\\n]+)",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);
+        while(m.find()){String title=m.group(1)==null?"频道":m.group(1).trim();String stream=m.group(2).trim();if(!stream.startsWith("https://"))continue;JSONObject item=new JSONObject();item.put("name",title);item.put("url",stream);parsed.put(item);count++;}
+        kind="M3U 频道";
+      }else if("source_epg".equals(key)){
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("<programme\\b[^>]*channel=[\\\"']([^\\\"']+)[\\\"'][^>]*>(.*?)</programme>",java.util.regex.Pattern.CASE_INSENSITIVE|java.util.regex.Pattern.DOTALL).matcher(body);
+        while(m.find()&&count<300){java.util.regex.Matcher t=java.util.regex.Pattern.compile("<title[^>]*>(.*?)</title>",java.util.regex.Pattern.CASE_INSENSITIVE|java.util.regex.Pattern.DOTALL).matcher(m.group(2));if(t.find()){JSONObject item=new JSONObject();item.put("channel",m.group(1));item.put("title",t.group(1).replaceAll("<[^>]+>","").trim());parsed.put(item);count++;}}
+        kind="EPG 节目";
+      }else{
+        JSONObject json=new JSONObject(body);JSONArray sites=json.optJSONArray("sites");if(sites==null)sites=new JSONArray();
+        for(int i=0;i<sites.length();i++){JSONObject site=sites.optJSONObject(i);if(site==null)continue;JSONObject item=new JSONObject();item.put("name",site.optString("name","未命名站点"));item.put("api",site.optString("api",""));item.put("type",site.optString("type",""));parsed.put(item);}
+        count=parsed.length();kind="TVBox 站点";
+      }
+      final JSONArray result=parsed;final int total=count;final String label=kind;
+      main.post(()->{getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString(key,address).putString(key+"_parsed",result.toString()).apply();
+        if("source_live".equals(key))importedChannels=result;else if("source_epg".equals(key))importedPrograms=result;else importedSites=result;
+        renderImportedSources();showInfo("接口测试完成","HTTP "+code+"；识别到 "+total+" 个"+label+"。播放前需确认授权；TVBox 站点信息已识别，但专有爬虫/扩展仍未执行。");});
     }catch(Exception e){main.post(()->showInfo("接口测试失败","无法连接或格式不符合预期："+e.getMessage()));}finally{if(c!=null)c.disconnect();}}).start();
   }
   private LinearLayout recentRow;
