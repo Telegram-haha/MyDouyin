@@ -202,6 +202,7 @@ public class MainActivity extends Activity {
       WorkManager.getInstance(getApplicationContext()).enqueueUniquePeriodicWork(
         "manting_music_health_daily",ExistingPeriodicWorkPolicy.KEEP,request);
     }catch(Exception e){
+      getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("music_health_status","schedule_error").apply();
       android.util.Log.w("MantingDrama","Daily music health check could not be scheduled",e);
     }
   }
@@ -214,7 +215,9 @@ public class MainActivity extends Activity {
     int failed=p.getInt("music_health_failed_count",0);
     String message;
     if(last<=0){
-      message="已安排每日周期检查（需要设备联网并由系统调度执行）。目前没有通过免费、合法授权和可播放性核验的音乐来源，因此不会展示未经核验的歌曲。";
+      message="schedule_error".equals(p.getString("music_health_status",""))
+        ?"后台每日检查暂时无法安排，请检查系统后台任务权限并重新打开应用。"
+        :"已安排每日周期检查（需要设备联网并由系统调度执行）。目前没有通过免费、合法授权和可播放性核验的音乐来源，因此不会展示未经核验的歌曲。";
     }else{
       String when=java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(last));
       message="上次检查："+when+"\n核验来源："+checked+"\n可用来源："+healthy+"\n失效来源："+failed+
