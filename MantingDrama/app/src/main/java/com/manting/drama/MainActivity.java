@@ -29,7 +29,6 @@ import java.net.URL;
 
 public class MainActivity extends Activity {
   private static final String CATALOG_URL = "https://raw.githubusercontent.com/Telegram-haha/MyDouyin/manting-hk-drama/MantingDrama/catalog/catalog.json";
-  private String cloudApiBase = "";
   private boolean adultCategoryEnabled = false;
   private static final String PREFS = "manting_settings";
   private static final String CACHE_KEY = "catalog_json";
@@ -72,7 +71,6 @@ public class MainActivity extends Activity {
   private int muted = Color.rgb(239,205,222);
   private int accent = Color.rgb(222,137,168);
   private final Handler main = new Handler(Looper.getMainLooper());
-  private Runnable searchUploadTask;
 
   private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
   private int bg() { return WALL_COLORS[wallpaperIndex][0]; }
@@ -114,8 +112,7 @@ public class MainActivity extends Activity {
     getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     buildShell();
     refreshCatalog(false);
-    reportAnalytics("open", "");
-    scheduleHeartbeat();
+    scheduleMusicHealthCheck();
   }
 
   private void buildShell() {
@@ -171,7 +168,7 @@ public class MainActivity extends Activity {
     syncLabel=label("  ↻  更新片库  ",14,true,fg); syncLabel.setGravity(Gravity.CENTER); syncLabel.setFocusable(true); syncLabel.setClickable(true);
     focusStyle(syncLabel,false); syncLabel.setOnClickListener(v->refreshCatalog(true));
     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(42)); lp.leftMargin=dp(10); top.addView(syncLabel,lp); page.addView(top);
-    search.addTextChangedListener(new TextWatcher(){ public void beforeTextChanged(CharSequence s,int st,int c,int a){} public void onTextChanged(CharSequence s,int st,int before,int count){renderLibrary();if(searchUploadTask!=null)main.removeCallbacks(searchUploadTask);final String term=s.toString().trim();if(term.length()>=2){searchUploadTask=()->reportSearch(term);main.postDelayed(searchUploadTask,1200);}} public void afterTextChanged(Editable e){} });
+    search.addTextChangedListener(new TextWatcher(){ public void beforeTextChanged(CharSequence s,int st,int c,int a){} public void onTextChanged(CharSequence s,int st,int before,int count){renderLibrary();} public void afterTextChanged(Editable e){} });
   }
 
   private void buildHero(LinearLayout body){
@@ -411,7 +408,7 @@ public class MainActivity extends Activity {
       LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(10),dp(8),dp(10),dp(8));card.setBackground(glassShape(0xCC172A46,12));
       TextView name=label(title,14,true,fg);card.addView(name);
       TextView meta=label(score+" · "+heat,10,true,Color.rgb(255,211,137));LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,dp(24));mp.topMargin=dp(3);card.addView(meta,mp);
-      String url=o.optString("url","");if(url.startsWith("https://")){card.setFocusable(true);card.setClickable(true);card.setOnClickListener(v->{reportAnalytics("content_open",o.optString("id",title));try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){showInfo("无法打开","官方播放入口暂时无法打开。");}});}
+      String url=o.optString("url","");if(url.startsWith("https://")){card.setFocusable(true);card.setClickable(true);card.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){showInfo("无法打开","官方播放入口暂时无法打开。");}});}
       LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(220),-1);cp.rightMargin=dp(8);hotRow.addView(card,cp);
     }
     if(rows.isEmpty()){
@@ -535,7 +532,7 @@ public class MainActivity extends Activity {
     renderRecent();
   }
   private void openCatalogItem(JSONObject item,String title,String url,boolean portal){
-    String id=item.optString("id",title);recordHistory(id);reportAnalytics("content_open",id);
+    String id=item.optString("id",title);recordHistory(id);
     try{
       if(portal){
         Intent open=new Intent(this,PortalActivity.class);
@@ -647,11 +644,10 @@ public class MainActivity extends Activity {
     Thread worker=new Thread(()->{
       HttpURLConnection c=null;
       try{
-        String source = cloudApiBase.isEmpty() ? CATALOG_URL : cloudApiBase + "/api/catalog";
-        c=(HttpURLConnection)new URL(source).openConnection();c.setRequestMethod("GET");c.setConnectTimeout(9000);c.setReadTimeout(9000);
+        c=(HttpURLConnection)new URL(CATALOG_URL).openConnection();c.setRequestMethod("GET");c.setConnectTimeout(9000);c.setReadTimeout(9000);
         c.setRequestProperty("Cache-Control","no-cache");int code=c.getResponseCode();if(code<200||code>=300)throw new Exception("HTTP "+code);
         BufferedReader reader=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));StringBuilder b=new StringBuilder();String line;
-        while((line=reader.readLine())!=null)b.append(line);reader.close();String json=b.toString();
+        while((line=reader.readLine())!=null){b.append(line);if(b.length()>5*1024*1024)throw new Exception("目录超过5MB安全上限");}reader.close();String json=b.toString();
         JSONObject test=new JSONObject(json);getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString(CACHE_KEY,json).apply();
         main.post(()->{parseCatalog(json,true);if(syncLabel!=null)syncLabel.setText("  ✓  已更新  ");if(manual)showInfo("片库更新完成","已获取云端目录。新增经过核验的内容后，会在这里自动显示，无需重新安装。");});
       }catch(Exception e){main.post(()->{if(syncLabel!=null)syncLabel.setText("  ↻  更新片库  ");if(manual)showInfo("暂时无法连接","云端目录暂时无法访问。应用会继续使用上次缓存的目录；请稍后再试。");});}
@@ -659,16 +655,7 @@ public class MainActivity extends Activity {
     });worker.setDaemon(true);worker.start();
   }
 
-  private String deviceId(){
-    android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);
-    String id=p.getString("analytics_device_id","");
-    if(id.isEmpty()){id=java.util.UUID.randomUUID().toString();p.edit().putString("analytics_device_id",id).apply();}
-    return id;
-  }
-  // Privacy by default: searches, device identifiers and playback events remain on-device.
-  private void reportAnalytics(String event,String contentId) {}
-  private void reportSearch(String term) {}
-  private void scheduleHeartbeat() {}
+  // Searches, playback events and device identifiers remain on-device.
 
   private void parseCatalog(String raw,boolean refreshUi){
     try{JSONObject root=new JSONObject(raw);JSONArray items=root.optJSONArray("items");JSONArray cats=root.optJSONArray("categories");
@@ -677,10 +664,8 @@ public class MainActivity extends Activity {
       featuredPanel=root.optJSONObject("featuredPanel")==null?new JSONObject():root.optJSONObject("featuredPanel");
       adConfig=root.optJSONObject("advertising")==null?new JSONObject():root.optJSONObject("advertising");
       adultCategoryEnabled=root.optBoolean("adultCategoryEnabled",false);
-      cloudApiBase=root.optString("cloudApiBase","").replaceAll("/+$","");
       if(refreshUi){rebuildNavigation();rebuildCategories();renderTrending();renderAdConfig();renderOwnerPanel();renderLibrary();}
       renderAdConfig();
-      if(!cloudApiBase.isEmpty())reportAnalytics("heartbeat","");
     }catch(Exception ignored){}
   }
   @Override public boolean onKeyDown(int keyCode,KeyEvent event){if(keyCode==KeyEvent.KEYCODE_BACK){if(!"首页".equals(currentCategory)){selectNav("首页");return true;}}return super.onKeyDown(keyCode,event);}
