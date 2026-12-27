@@ -104,7 +104,8 @@ if "The product is permanently ad-free" not in java:
 if "cloudApiBase" in java or "reportAnalytics(" in java or "reportSearch(" in java:
     fail("catalogue fetch and user analytics must remain local to the pinned public catalogue")
 for required in ("fetchHttpsText(", "ProxySettings.createClient(this)", "chooseEpisodeRoutes(", "setItems(episodes", "wallpaper_scene",
-                "hot_recommendation_count", "loadPosterImage(", "推荐位 "):
+                "hot_recommendation_count", "loadPosterImage(", "推荐位 ",
+                "buildHero(body)", "buildCategorySection(body)", "buildOwnerPanel(body)"):
     if required not in java:
         fail(f"app is missing required local-proxy, episode-selection, poster or wallpaper feature: {required}")
 player_source = player_path.read_text(encoding="utf-8")
