@@ -92,13 +92,37 @@ public class MainActivity extends Activity {
     wallpaperIndex = getSharedPreferences(PREFS, MODE_PRIVATE).getInt(WALL_KEY, 0);
     if (wallpaperIndex < 0 || wallpaperIndex >= WALL_COLORS.length) wallpaperIndex = 0;
     String cached = CatalogCacheStore.load(this);
+    boolean loadedBundledSeed = false;
+    if (cached.isEmpty()) {
+      cached = loadBundledCatalog();
+      if (!cached.isEmpty()) {
+        CatalogCacheStore.save(this, cached, "", "");
+        loadedBundledSeed = true;
+      }
+    }
     if (!cached.isEmpty()) parseCatalog(cached, false);
     ResourceGovernor.get(this);
     RuntimeModuleManager.activate(this, RuntimeModuleManager.VOD);
     getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     buildShell();
-    if (cached.isEmpty()) refreshCatalog(false);
+    if (loadedBundledSeed || !CatalogCacheStore.isFresh(this, 6L*60L*60L*1000L)) refreshCatalog(false);
     reportAnalytics("open", "");
+  }
+
+  private String loadBundledCatalog() {
+    StringBuilder json = new StringBuilder();
+    try (BufferedReader reader = new BufferedReader(
+        new InputStreamReader(getAssets().open("catalog-seed.json"), "UTF-8"))) {
+      String line;
+      while ((line = reader.readLine()) != null) {
+        json.append(line).append('\n');
+        if (json.length() > 2 * 1024 * 1024) return "";
+      }
+      new JSONObject(json.toString());
+      return json.toString();
+    } catch (Exception ignored) {
+      return "";
+    }
   }
 
   private void buildShell() {
