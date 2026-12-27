@@ -17,6 +17,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.net.Uri;
+import android.util.Log;
+import java.util.HashMap;
+import java.util.Map;
 
 /** Opens an official broadcaster portal without extracting or bypassing its protected media streams. */
 public class OfficialPortalActivity extends Activity {
@@ -73,20 +76,27 @@ public class OfficialPortalActivity extends Activity {
     settings.setBuiltInZoomControls(false);
     settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
     web.setWebChromeClient(new WebChromeClient());
+    root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
+    setContentView(root);
+    // YouTube requires an app-identifying HTTPS Referer for embedded playback in Android WebView.
+    // Keep the package ID stable; do not replace it with a website or spoof another app.
+    Map<String, String> playerHeaders = new HashMap<>();
+    playerHeaders.put("Referer", "https://com.manting.drama/");
     web.setWebViewClient(new WebViewClient(){
       @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
         String next=request.getUrl().toString();
         if(!isHttps(next)){Toast.makeText(OfficialPortalActivity.this,"已拦截非 HTTPS 跳转",Toast.LENGTH_SHORT).show();return true;}
         return false;
       }
+      @Override public void onPageFinished(WebView view,String finishedUrl){
+        Log.i("MantingOfficialPortal","MANTING_OFFICIAL_PLAYER_PAGE_FINISHED");
+      }
       @Override public void onReceivedSslError(WebView view,SslErrorHandler handler,SslError error){
         handler.cancel();
         Toast.makeText(OfficialPortalActivity.this,"网页证书验证失败，已停止加载",Toast.LENGTH_LONG).show();
       }
     });
-    root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
-    setContentView(root);
-    web.loadUrl(url);
+    web.loadUrl(url, playerHeaders);
     back.requestFocus();
   }
 
