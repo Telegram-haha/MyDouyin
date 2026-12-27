@@ -11,6 +11,16 @@ on:
       - 'MantingDrama/settings.gradle'
       - 'MantingDrama/gradle.properties'
       - '.github/workflows/manting-drama.yml'
+  pull_request:
+    branches: [manting-hk-drama]
+    paths:
+      - 'MantingDrama/app/**'
+      - 'MantingDrama/catalog/**'
+      - 'MantingDrama/ci/**'
+      - 'MantingDrama/build.gradle'
+      - 'MantingDrama/settings.gradle'
+      - 'MantingDrama/gradle.properties'
+      - '.github/workflows/manting-drama.yml'
   workflow_dispatch:
 
 permissions:
@@ -47,6 +57,19 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: manting-debug-signing-v1
+
+      - name: Ensure stable Android debug signing key exists
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ ! -s "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -v -storetype JKS \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android -alias androiddebugkey -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US" \
+              -keyalg RSA -keysize 2048 -validity 10000
+          fi
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
 
       - name: Verify catalogue, themes and Android package inputs
         shell: bash
@@ -119,6 +142,32 @@ jobs:
           fi
           cp "$APK" '曼婷专享港剧.apk'
           sha256sum '曼婷专享港剧.apk' | tee build-diagnostics/apk-sha256.txt
+          APKSIGNER="$(dirname "$AAPT")/apksigner"
+          "$APKSIGNER" verify --verbose '曼婷专享港剧.apk' | tee build-diagnostics/apk-signature-check.txt
+          "$APKSIGNER" verify --print-certs '曼婷专享港剧.apk' | tee build-diagnostics/apk-certificate.txt
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep -E 'SHA256:|SHA1:' | tee build-diagnostics/debug-keystore-fingerprint.txt
+
+      - name: Android 9 API 28 emulator smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 28
+          target: default
+          arch: x86_64
+          profile: Nexus 5X
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: |
+            adb install -r '曼婷专享港剧.apk'
+            adb shell am start -n com.manting.drama/.MainActivity
+            sleep 12
+            adb shell pidof com.manting.drama
+            adb shell input keyevent 19
+            adb shell input keyevent 23
+            adb logcat -d -s AndroidRuntime:E > build-diagnostics/android9-logcat.txt
+            if grep -q 'FATAL EXCEPTION' build-diagnostics/android9-logcat.txt; then
+              cat build-diagnostics/android9-logcat.txt
+              exit 1
+            fi
 
       - name: Upload APK
         if: success()
