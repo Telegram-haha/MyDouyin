@@ -8,6 +8,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.BitmapDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -33,6 +34,9 @@ public class MainActivity extends Activity {
   private static final String PREFS = "manting_settings";
   private static final String CACHE_KEY = "catalog_json";
   private static final String WALL_KEY = "wallpaper";
+  private static final String CUSTOM_WALL_KEY = "custom_wallpaper_uri";
+  private static final int REQ_CUSTOM_WALLPAPER = 714;
+  private String customWallpaperUri = "";
   private static final String[] WALL_NAMES = {"樱花月夜","暖春花园","月下仙境","鎏金古韵","海湾月光"};
   private static final int[][] WALL_COLORS = {
     {Color.rgb(35,25,55), Color.rgb(91,57,105), Color.rgb(180,105,139)},
@@ -101,6 +105,7 @@ public class MainActivity extends Activity {
   @Override public void onCreate(Bundle state) {
     super.onCreate(state);
     wallpaperIndex = getSharedPreferences(PREFS, MODE_PRIVATE).getInt(WALL_KEY, 0);
+    customWallpaperUri = getSharedPreferences(PREFS, MODE_PRIVATE).getString(CUSTOM_WALL_KEY, "");
     if (wallpaperIndex < 0 || wallpaperIndex >= WALL_COLORS.length) wallpaperIndex = 0;
     applyThemePalette();
     try{android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);importedChannels=new JSONArray(p.getString("source_live_parsed","[]"));importedSites=new JSONArray(p.getString("source_vod_parsed","[]"));importedPrograms=new JSONArray(p.getString("source_epg_parsed","[]"));}catch(Exception ignored){}
@@ -115,7 +120,7 @@ public class MainActivity extends Activity {
 
   private void buildShell() {
     rootView = new LinearLayout(this); rootView.setOrientation(LinearLayout.HORIZONTAL);
-    rootView.setBackgroundColor(bg()); rootView.setPadding(dp(18),dp(14),dp(18),dp(14));
+    rootView.setBackground(new MantingWallpaperDrawable(wallpaperIndex)); rootView.setPadding(dp(18),dp(14),dp(18),dp(14));
     sideNav = new LinearLayout(this); sideNav.setOrientation(LinearLayout.VERTICAL);
     sideNav.setPadding(dp(8),dp(8),dp(8),dp(8)); sideNav.setBackground(shape(panel,18));
     rootView.addView(sideNav,new LinearLayout.LayoutParams(dp(178),-1));
@@ -142,7 +147,7 @@ public class MainActivity extends Activity {
     ScrollView scroll=new ScrollView(this); LinearLayout body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(0,dp(10),0,dp(18)); scroll.addView(body);
     page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
     buildMusicAndTrending(body); buildLibrarySection(body); buildRecentSection(body); buildSourceManager(body);
-    setContentView(rootView); if(selectedNav!=null) selectedNav.requestFocus();
+    setContentView(rootView); applyCustomWallpaper(); if(selectedNav!=null) selectedNav.requestFocus();
   }
   private void rebuildNavigation(){
     if(sideNav==null)return;
@@ -183,8 +188,7 @@ public class MainActivity extends Activity {
     LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(190)); hp.bottomMargin=dp(18); body.addView(heroView,hp);
   }
   private void applyHeroWallpaper(){
-    GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{WALL_COLORS[wallpaperIndex][1],WALL_COLORS[wallpaperIndex][2],WALL_COLORS[wallpaperIndex][0]});
-    g.setCornerRadius(dp(18)); if(heroView!=null)heroView.setBackground(g);
+    if(heroView!=null)heroView.setBackground(new MantingWallpaperDrawable(wallpaperIndex));
   }
 
   // Home layout: music player and poster-first trending shelf.
@@ -383,35 +387,8 @@ public class MainActivity extends Activity {
     adSlotView.setVisibility(View.GONE);
   }
   private void renderAdConfig(){
-    if(adSlotView==null)return;
-    boolean enabled=adConfig.optBoolean("enabled",false);
-    String mode=adConfig.optString("mode","slot");
-    String title=adConfig.optString("title","广告");
-    String message=adConfig.optString("body","广告内容");
-    String clickUrl=adConfig.optString("clickUrl","");
-    if("popup".equals(mode)){
-      adSlotView.setVisibility(View.GONE);
-      if(enabled){
-        long today=System.currentTimeMillis()/86400000L;
-        android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);
-        if(p.getLong("ad_popup_day",-1)!=today){
-          p.edit().putLong("ad_popup_day",today).apply();
-          main.postDelayed(()->{
-            if(isFinishing()||isDestroyed())return;
-            AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title).setMessage(message)
-              .setPositiveButton(clickUrl.startsWith("https://")?"查看":"知道了",(d,w)->{
-                if(clickUrl.startsWith("https://"))try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(clickUrl)));}catch(Exception ignored){}
-              }).setNegativeButton("关闭",null).create();
-            dialog.show();
-          },900);
-        }
-      }
-    }else{
-      adSlotView.setVisibility(enabled?View.VISIBLE:View.GONE);
-      adTitleView.setText(title);adBodyView.setText(message);
-      adSlotView.setOnClickListener(v->{if(clickUrl.startsWith("https://"))try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(clickUrl)));}catch(Exception ignored){}});
-      adSlotView.setClickable(clickUrl.startsWith("https://"));
-    }
+    // The product is permanently ad-free. Ignore remote ad configuration, including popup modes.
+    if(adSlotView!=null)adSlotView.setVisibility(View.GONE);
   }
 
   private void buildTrendingSection(LinearLayout body){
@@ -603,17 +580,58 @@ public class MainActivity extends Activity {
     for(int i=0;i<sideNav.getChildCount();i++){View c=sideNav.getChildAt(i);if(c instanceof ScrollView){LinearLayout l=(LinearLayout)((ScrollView)c).getChildAt(0);for(int j=0;j<l.getChildCount();j++){TextView v=(TextView)l.getChildAt(j);boolean active=v.getText().toString().endsWith(item);v.setBackground(shape(active?Color.rgb(27,91,164):panel2,12));v.setTypeface(Typeface.DEFAULT,active?Typeface.BOLD:Typeface.NORMAL);if(active)selectedNav=v;}}}
   }
   private void showSettings(){
-    String[] options={"选择应用壁纸","影视数据源与直播源","代理订阅设置"};
+    String[] options={"选择预设主题","影视数据源与直播源","代理订阅设置","自定义壁纸（从设备选择）"};
     new AlertDialog.Builder(this).setTitle("设置").setItems(options,(d,which)->{
       if(which==1){showSourceManagerDialog();return;}
       if(which==2){try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}return;}
+      if(which==3){
+        Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");
+        pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try{startActivityForResult(pick,REQ_CUSTOM_WALLPAPER);}catch(Exception e){showInfo("无法选择图片","当前系统没有可用的图片文件选择器。");}
+        return;
+      }
       String[] walls=new String[WALL_NAMES.length];for(int i=0;i<WALL_NAMES.length;i++)walls[i]=WALL_NAMES[i]+(i==wallpaperIndex?"  ✓":"");
-      new AlertDialog.Builder(this).setTitle("选择应用壁纸").setItems(walls,(wd,index)->{
-        wallpaperIndex=index;applyThemePalette();getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(WALL_KEY,index).apply();
-        rootView.setBackgroundColor(bg());sideNav.setBackground(shape(panel,18));applyHeroWallpaper();rebuildNavigation();renderLibrary();renderTrending();
-        showInfo("主题已切换","当前主题："+WALL_NAMES[index]+"。配色和选择会保存在本机。");
+      new AlertDialog.Builder(this).setTitle("选择预设主题").setItems(walls,(wd,index)->{
+        wallpaperIndex=index;customWallpaperUri="";applyThemePalette();
+        getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(WALL_KEY,index).remove(CUSTOM_WALL_KEY).apply();
+        rootView.setBackground(new MantingWallpaperDrawable(wallpaperIndex));sideNav.setBackground(shape(panel,18));applyHeroWallpaper();rebuildNavigation();renderLibrary();renderTrending();
+        showInfo("主题已切换","当前主题："+WALL_NAMES[index]+"。主题选择已保存在本机。");
       }).setNegativeButton("取消",null).show();
     }).setNegativeButton("取消",null).show();
+  }
+
+  private void applyCustomWallpaper(){
+    if(rootView==null||customWallpaperUri==null||customWallpaperUri.isEmpty())return;
+    android.net.Uri uri=android.net.Uri.parse(customWallpaperUri);
+    try{
+      BitmapFactory.Options bounds=new BitmapFactory.Options();bounds.inJustDecodeBounds=true;
+      try(java.io.InputStream in=getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(in,null,bounds);}
+      int sample=1;while(bounds.outWidth/sample>1920||bounds.outHeight/sample>1080)sample*=2;
+      BitmapFactory.Options opts=new BitmapFactory.Options();opts.inSampleSize=sample;
+      Bitmap bitmap;try(java.io.InputStream in=getContentResolver().openInputStream(uri)){bitmap=BitmapFactory.decodeStream(in,null,opts);}
+      if(bitmap==null)throw new IllegalStateException("图片无法解码");
+      BitmapDrawable wallpaper=new BitmapDrawable(getResources(),bitmap);wallpaper.setGravity(Gravity.FILL);
+      rootView.setBackground(wallpaper);
+      if(heroView!=null)heroView.setBackground(wallpaper);
+    }catch(Exception e){
+      customWallpaperUri="";
+      getSharedPreferences(PREFS,MODE_PRIVATE).edit().remove(CUSTOM_WALL_KEY).apply();
+      rootView.setBackground(new MantingWallpaperDrawable(wallpaperIndex));
+      showInfo("自定义壁纸不可用","图片可能已被移动或系统权限已失效，已恢复预设主题。");
+    }
+  }
+
+  @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+    super.onActivityResult(requestCode,resultCode,data);
+    if(requestCode!=REQ_CUSTOM_WALLPAPER||resultCode!=RESULT_OK||data==null||data.getData()==null)return;
+    android.net.Uri uri=data.getData();
+    try{
+      getContentResolver().takePersistableUriPermission(uri,data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      customWallpaperUri=uri.toString();
+      getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString(CUSTOM_WALL_KEY,customWallpaperUri).apply();
+      applyCustomWallpaper();
+      showInfo("壁纸已更换","已使用你从设备中选择的图片作为自定义壁纸，选择会保存在本机。");
+    }catch(Exception e){showInfo("壁纸设置失败","系统未能保存这张图片的访问权限，请换一张图片重试。");}
   }
   private void showInfo(String title,String message){new AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("知道了",(d,w)->d.dismiss()).show();}
 
