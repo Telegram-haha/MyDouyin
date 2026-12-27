@@ -37,10 +37,10 @@ public class MainActivity extends Activity {
   private static final String CUSTOM_WALL_KEY = "custom_wallpaper_uri";
   private static final int REQ_CUSTOM_WALLPAPER = 714;
   private String customWallpaperUri = "";
-  private static final String[] WALL_NAMES = {"樱花月夜","暖春花园","月下仙境","鎏金古韵","海湾月光"};
+  private static final String[] WALL_NAMES = {"月夜蓝·樱花","紫韵武士","梦幻星林","鎏金古韵","东方霓虹"};
   private static final int[][] WALL_COLORS = {
-    {Color.rgb(35,25,55), Color.rgb(91,57,105), Color.rgb(180,105,139)},
-    {Color.rgb(67,43,48), Color.rgb(191,112,116), Color.rgb(235,181,142)},
+    {Color.rgb(12,27,58), Color.rgb(40,66,112), Color.rgb(128,128,188)},
+    {Color.rgb(35,24,63), Color.rgb(104,67,135), Color.rgb(199,133,185)},
     {Color.rgb(14,42,66), Color.rgb(49,104,132), Color.rgb(109,157,174)},
     {Color.rgb(55,31,28), Color.rgb(130,72,43), Color.rgb(190,137,72)},
     {Color.rgb(15,47,63), Color.rgb(39,112,130), Color.rgb(116,173,177)}
@@ -197,7 +197,7 @@ public class MainActivity extends Activity {
     LinearLayout music=new LinearLayout(this);music.setOrientation(LinearLayout.VERTICAL);music.setPadding(dp(18),dp(14),dp(18),dp(14));music.setBackground(glassShape(0xCC101B31,18));
     music.addView(label("♫  音乐播放器",18,true,fg));
     music.addView(label("免费授权曲目将在核验后显示",12,false,muted));
-    TextView play=label("▶  播放",13,true,fg);play.setGravity(Gravity.CENTER);play.setBackground(glassShape(0xAA315D8B,18));
+    TextView play=label("查看音乐状态",13,true,fg);play.setGravity(Gravity.CENTER);play.setBackground(glassShape(0xAA315D8B,18));play.setFocusable(true);play.setClickable(true);play.setOnClickListener(v->showInfo("免费音乐","目前没有同时通过免费、合法授权和稳定播放核验的曲目，因此暂不展示或播放未核验歌曲。音乐源按每天一次的规则检查。"));
     LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(dp(112),dp(34));pp.topMargin=dp(12);music.addView(play,pp);
     row.addView(music,new LinearLayout.LayoutParams(dp(250),dp(142)));
     LinearLayout trending=new LinearLayout(this);trending.setOrientation(LinearLayout.VERTICAL);trending.setPadding(dp(16),dp(10),dp(8),dp(8));
@@ -665,25 +665,10 @@ public class MainActivity extends Activity {
     if(id.isEmpty()){id=java.util.UUID.randomUUID().toString();p.edit().putString("analytics_device_id",id).apply();}
     return id;
   }
-  private void reportAnalytics(String event,String contentId){
-    if(cloudApiBase==null||cloudApiBase.isEmpty())return;
-    Thread t=new Thread(()->{
-      HttpURLConnection c=null;
-      try{
-        JSONObject data=new JSONObject();data.put("deviceId",deviceId());data.put("event",event);data.put("contentId",contentId);data.put("version","2.0-cloud");
-        c=(HttpURLConnection)new URL(cloudApiBase+"/api/analytics").openConnection();c.setRequestMethod("POST");c.setDoOutput(true);c.setConnectTimeout(5000);c.setReadTimeout(5000);c.setRequestProperty("Content-Type","application/json; charset=utf-8");
-        c.getOutputStream().write(data.toString().getBytes("UTF-8"));c.getInputStream().close();
-      }catch(Exception ignored){}finally{if(c!=null)c.disconnect();}
-    });t.setDaemon(true);t.start();
-  }
-  private void reportSearch(String term){
-    if(cloudApiBase==null||cloudApiBase.isEmpty())return;
-    String cleaned=term.trim();if(cleaned.length()<2)return;
-    Thread t=new Thread(()->{HttpURLConnection c=null;try{JSONObject data=new JSONObject();data.put("query",cleaned);data.put("deviceId",deviceId());c=(HttpURLConnection)new URL(cloudApiBase+"/api/search").openConnection();c.setRequestMethod("POST");c.setDoOutput(true);c.setConnectTimeout(5000);c.setReadTimeout(5000);c.setRequestProperty("Content-Type","application/json; charset=utf-8");c.getOutputStream().write(data.toString().getBytes("UTF-8"));c.getInputStream().close();}catch(Exception ignored){}finally{if(c!=null)c.disconnect();}});t.setDaemon(true);t.start();
-  }
-  private void scheduleHeartbeat(){
-    main.postDelayed(new Runnable(){public void run(){reportAnalytics("heartbeat","");scheduleHeartbeat();}},5*60*1000);
-  }
+  // Privacy by default: searches, device identifiers and playback events remain on-device.
+  private void reportAnalytics(String event,String contentId) {}
+  private void reportSearch(String term) {}
+  private void scheduleHeartbeat() {}
 
   private void parseCatalog(String raw,boolean refreshUi){
     try{JSONObject root=new JSONObject(raw);JSONArray items=root.optJSONArray("items");JSONArray cats=root.optJSONArray("categories");
