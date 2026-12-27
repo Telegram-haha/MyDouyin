@@ -10,11 +10,12 @@ import androidx.work.WorkerParameters;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 
 /** Daily, free-only music-source health check. It never adds or exposes unverified songs. */
 public class MusicHealthWorker extends Worker {
@@ -30,7 +31,8 @@ public class MusicHealthWorker extends Worker {
   @NonNull @Override public Result doWork() {
     Context context = getApplicationContext();
     SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-    String raw = fetchCatalog();
+    OkHttpClient client = ProxySettings.createClient(context);
+    String raw = fetchCatalog(client);
     if (raw == null || raw.isEmpty()) raw = prefs.getString(CACHE_KEY, "");
     if (raw == null || raw.isEmpty()) {
       prefs.edit().putString("music_health_status", "catalog_unavailable").apply();
@@ -48,7 +50,7 @@ public class MusicHealthWorker extends Worker {
           String url = item.optString("url", "");
           if (!url.startsWith("https://")) continue;
           checked++;
-          if (probe(url)) healthy++; else failed++;
+          if (probe(client, url)) healthy++; else failed++;
         }
       }
     } catch (Exception e) {
@@ -77,57 +79,44 @@ public class MusicHealthWorker extends Worker {
       && item.optBoolean("playableVerified", false);
   }
 
-  private boolean probe(String address) {
-    HttpURLConnection connection = null;
-    try {
-      connection = (HttpURLConnection) new URL(address).openConnection();
-      connection.setRequestMethod("GET");
-      connection.setConnectTimeout(8000);
-      connection.setReadTimeout(8000);
-      connection.setInstanceFollowRedirects(false);
-      connection.setRequestProperty("Range", "bytes=0-0");
-      connection.setRequestProperty("User-Agent", "MantingDrama/2.5");
-      int code = connection.getResponseCode();
-      if (code != HttpURLConnection.HTTP_OK && code != HttpURLConnection.HTTP_PARTIAL) return false;
-      try (InputStream in = connection.getInputStream()) {
-        return in.read() >= 0;
-      }
+  private boolean probe(OkHttpClient client, String address) {
+    Request request = new Request.Builder().url(address)
+      .header("Range", "bytes=0-0")
+      .header("User-Agent", "MantingDrama/2.5")
+      .get().build();
+    try (Response response = client.newCall(request).execute()) {
+      if (response.code() != 200 && response.code() != 206) return false;
+      ResponseBody body = response.body();
+      if (body == null) return false;
+      try (InputStream in = body.byteStream()) { return in.read() >= 0; }
     } catch (Exception ignored) {
       return false;
-    } finally {
-      if (connection != null) connection.disconnect();
     }
   }
 
-  private String fetchCatalog() {
-    HttpURLConnection connection = null;
-    try {
-      connection = (HttpURLConnection) new URL(CATALOG_URL).openConnection();
-      connection.setRequestMethod("GET");
-      connection.setConnectTimeout(9000);
-      connection.setReadTimeout(9000);
-      connection.setInstanceFollowRedirects(false);
-      connection.setRequestProperty("Cache-Control", "no-cache");
-      connection.setRequestProperty("User-Agent", "MantingDrama/2.5");
-      int code = connection.getResponseCode();
-      if (code < 200 || code >= 300) return null;
-      StringBuilder out = new StringBuilder();
-      try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), "UTF-8"))) {
-        String line;
-        while ((line = reader.readLine()) != null) {
-          out.append(line);
-          if (out.length() > MAX_CATALOG_CHARS) return null;
+  private String fetchCatalog(OkHttpClient client) {
+    Request request = new Request.Builder().url(CATALOG_URL)
+      .header("Cache-Control", "no-cache")
+      .header("User-Agent", "MantingDrama/2.5")
+      .get().build();
+    try (Response response = client.newCall(request).execute()) {
+      if (!response.isSuccessful() || response.body() == null) return null;
+      ByteArrayOutputStream out = new ByteArrayOutputStream();
+      try (InputStream in = response.body().byteStream()) {
+        byte[] buffer = new byte[8192];
+        int count;
+        while ((count = in.read(buffer)) != -1) {
+          if (out.size() + count > MAX_CATALOG_CHARS) return null;
+          out.write(buffer, 0, count);
         }
       }
-      String raw = out.toString();
+      String raw = out.toString("UTF-8");
       new JSONObject(raw);
       getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         .edit().putString(CACHE_KEY, raw).apply();
       return raw;
     } catch (Exception ignored) {
       return null;
-    } finally {
-      if (connection != null) connection.disconnect();
     }
   }
 }
