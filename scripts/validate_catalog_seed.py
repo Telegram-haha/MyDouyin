@@ -33,8 +33,13 @@ def validate(apk=None):
         raise SystemExit("TVB official portal evidence is missing.")
     if item.get("platformAdsMayAppear") is not True:
         raise SystemExit("External platform ad disclosure must remain visible.")
-    if 'getAssets().open("catalog-seed.json")' not in MAIN.read_text(encoding="utf-8"):
+    main_source = MAIN.read_text(encoding="utf-8")
+    if 'getAssets().open("catalog-seed.json")' not in main_source:
         raise SystemExit("The Android app does not load the bundled content seed.")
+    if 'boolean showOnHome = "首页".equals(category);' not in main_source:
+        raise SystemExit("The official TVB episode is not surfaced on the app home page.")
+    if 'if(adSlotView!=null)adSlotView.setVisibility(View.GONE);' not in main_source:
+        raise SystemExit("The app's own ad slot is not hard-disabled.")
     if apk:
         with zipfile.ZipFile(apk) as archive:
             embedded = json.loads(archive.read("assets/catalog-seed.json").decode("utf-8"))

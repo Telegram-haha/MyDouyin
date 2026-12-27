@@ -634,10 +634,11 @@ public class MainActivity extends Activity {
 
   private int renderOfficialCategoryPortals(String category,String query){
     if(category==null||category.isEmpty())return 0;
+    boolean showOnHome = "首页".equals(category);
     int count=0;
     for(int i=0;i<catalogItems.length();i++){
       JSONObject item=catalogItems.optJSONObject(i);
-      if(item==null || !category.equals(item.optString("category",""))
+      if(item==null || (!showOnHome && !category.equals(item.optString("category","")))
           || !item.optBoolean("portalVerified",false)
           || !item.optBoolean("showInCategory",false)
           || !"official_portal".equals(item.optString("sourceType","")))continue;
