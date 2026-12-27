@@ -29,6 +29,10 @@ public class PlayerActivity extends Activity {
   private int routeIndex=0;
   private boolean routeReadyRecorded=false;
   private android.content.SharedPreferences routeHealth;
+  private android.content.SharedPreferences playbackProgress;
+  private String playbackKey="";
+  private long resumePositionMs=0L;
+  private boolean playbackEnded=false;
   private static Cache playbackCache;
   private static synchronized Cache getPlaybackCache(android.content.Context context) {
     if (playbackCache == null) {
@@ -49,6 +53,10 @@ public class PlayerActivity extends Activity {
       if(url!=null)routes.add(url);
     }
     routeHealth=getSharedPreferences("manting_route_health",MODE_PRIVATE);
+    playbackProgress=getSharedPreferences("manting_playback_progress",MODE_PRIVATE);
+    String contentTitle=getIntent().getStringExtra(EXTRA_TITLE);
+    playbackKey=routeKey("content:"+(contentTitle==null||contentTitle.isEmpty()?(routes.isEmpty()?"unknown":routes.get(0)):contentTitle));
+    resumePositionMs=playbackProgress.getLong(playbackKey,0L);
     for(String route:routes){
       if(route==null||!route.startsWith("https://")){
         Toast.makeText(this,"播放地址无效或不安全",Toast.LENGTH_LONG).show();finish();return;
@@ -82,8 +90,14 @@ public class PlayerActivity extends Activity {
           recordRouteResult(true);
           routeReadyRecorded=true;
         }
+        if(state==Player.STATE_ENDED){
+          playbackEnded=true;
+          clearPlaybackPosition();
+        }
       }
       @Override public void onPlayerError(PlaybackException error) {
+        if(player!=null)resumePositionMs=Math.max(resumePositionMs,player.getCurrentPosition());
+        savePlaybackPosition();
         recordRouteResult(false);
         if(routeIndex+1<routes.size()){
           routeIndex++;
@@ -122,13 +136,23 @@ public class PlayerActivity extends Activity {
     String field=key+(success?"_ok":"_fail");
     routeHealth.edit().putLong(field,routeHealth.getLong(field,0)+1).apply();
   }
+  private void savePlaybackPosition(){
+    if(player==null||playbackProgress==null||playbackKey.isEmpty()||playbackEnded)return;
+    long position=Math.max(resumePositionMs,player.getCurrentPosition());
+    if(position>5000L){resumePositionMs=position;playbackProgress.edit().putLong(playbackKey,position).apply();}
+  }
+  private void clearPlaybackPosition(){
+    if(playbackProgress!=null&&!playbackKey.isEmpty())playbackProgress.edit().remove(playbackKey).apply();
+    resumePositionMs=0L;
+  }
   private void playCurrentRoute(){
     if(player==null||routeIndex<0||routeIndex>=routes.size())return;
     routeReadyRecorded=false;
-    player.setMediaItem(MediaItem.fromUri(routes.get(routeIndex)));
+    player.setMediaItem(MediaItem.fromUri(routes.get(routeIndex)),resumePositionMs);
     player.prepare();
     player.play();
+    if(resumePositionMs>5000L)Toast.makeText(this,"已从上次观看进度继续",Toast.LENGTH_SHORT).show();
   }
-  @Override protected void onStop(){super.onStop();if(player!=null)player.pause();}
-  @Override protected void onDestroy(){if(playerView!=null)playerView.setPlayer(null);if(player!=null){player.release();player=null;}super.onDestroy();}
+  @Override protected void onStop(){savePlaybackPosition();super.onStop();if(player!=null)player.pause();}
+  @Override protected void onDestroy(){savePlaybackPosition();if(playerView!=null)playerView.setPlayer(null);if(player!=null){player.release();player=null;}super.onDestroy();}
 }
