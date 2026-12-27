@@ -13,6 +13,9 @@ asset_path = root / "app" / "src" / "main" / "assets" / "moon_launcher.jpg.b64"
 manifest_path = root / "app" / "src" / "main" / "AndroidManifest.xml"
 portal_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "PortalActivity.java"
 gradle_path = root / "app" / "build.gradle"
+proxy_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "ProxySettings.java"
+proxy_activity_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "ProxySubscriptionActivity.java"
+player_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "PlayerActivity.java"
 wallpaper_drawable_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "MantingWallpaperDrawable.java"
 
 def fail(message):
@@ -79,7 +82,21 @@ if "takePersistableUriPermission" not in java or "自定义壁纸（从设备选
 if "The product is permanently ad-free" not in java:
     fail("remote advertising must remain disabled")
 
+proxy = proxy_path.read_text(encoding="utf-8")
+proxy_ui = proxy_activity_path.read_text(encoding="utf-8")
+player = player_path.read_text(encoding="utf-8")
+for required in ("AndroidKeyStore", "AES/GCM/NoPadding", "Proxy.Type.SOCKS", "Proxy.Type.HTTP"):
+    if required not in proxy:
+        fail(f"local proxy implementation is missing: {required}")
+for forbidden in ("/api/proxy-subscription", "subscriptionUrl", "apiBase"):
+    if forbidden in proxy_ui:
+        fail(f"proxy settings must not upload private subscription data: {forbidden}")
+if "OkHttpDataSource.Factory(ProxySettings.createClient(this))" not in player:
+    fail("media playback is not connected to the local proxy client")
+
 portal = portal_path.read_text(encoding="utf-8")
+if "ProxySettings.applyWebViewProxy" not in portal:
+    fail("official portal WebView does not apply supported local HTTP proxy settings")
 for required in ("MIXED_CONTENT_NEVER_ALLOW", "setSafeBrowsingEnabled(true)", "handler.cancel()", "startsWith(\"https://\")"):
     if required not in portal:
         fail(f"official portal browser is missing security control: {required}")
@@ -98,4 +115,4 @@ for required in ('android:label="曼婷专享港剧"', 'android.permission.INTER
     if required not in manifest:
         fail(f"Android manifest is missing required entry: {required}")
 
-print(f"PASS: catalog JSON; {len(items)} unique catalogue entries; HTTPS policy; {len(names)} themes; {palette_count} palettes; five offline wallpaper scenes; custom wallpaper flow; ad-free app UI; HTTPS portal browser security; Android 9 API compatibility; embedded JPEG; Android TV manifest.")
+print(f"PASS: catalog JSON; {len(items)} unique catalogue entries; HTTPS policy; {len(names)} themes; {palette_count} palettes; five offline wallpaper scenes; custom wallpaper flow; ad-free app UI; HTTPS portal browser security; Android 9 API compatibility; local encrypted proxy; no proxy credential upload; embedded JPEG; Android TV manifest.")
