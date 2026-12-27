@@ -12,6 +12,7 @@ java_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama"
 asset_path = root / "app" / "src" / "main" / "assets" / "moon_launcher.jpg.b64"
 manifest_path = root / "app" / "src" / "main" / "AndroidManifest.xml"
 portal_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "PortalActivity.java"
+gradle_path = root / "app" / "build.gradle"
 wallpaper_drawable_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "MantingWallpaperDrawable.java"
 
 def fail(message):
@@ -85,6 +86,11 @@ for required in ("MIXED_CONTENT_NEVER_ALLOW", "setSafeBrowsingEnabled(true)", "h
 if "handler.proceed()" in portal:
     fail("official portal browser must never bypass TLS certificate errors")
 
+gradle_config = gradle_path.read_text(encoding="utf-8")
+for required in ("compileSdk 35", "minSdk 23", "targetSdk 28", "versionCode 8"):
+    if required not in gradle_config:
+        fail(f"Android build configuration is missing Konka compatibility setting: {required}")
+
 manifest = manifest_path.read_text(encoding="utf-8")
 if 'android:name=".PortalActivity"' not in manifest:
     fail("official portal browser activity is not registered")
@@ -92,4 +98,4 @@ for required in ('android:label="曼婷专享港剧"', 'android.permission.INTER
     if required not in manifest:
         fail(f"Android manifest is missing required entry: {required}")
 
-print(f"PASS: catalog JSON; {len(items)} unique catalogue entries; HTTPS policy; {len(names)} themes; {palette_count} palettes; five offline wallpaper scenes; custom wallpaper flow; ad-free app UI; HTTPS portal browser security; embedded JPEG; Android TV manifest.")
+print(f"PASS: catalog JSON; {len(items)} unique catalogue entries; HTTPS policy; {len(names)} themes; {palette_count} palettes; five offline wallpaper scenes; custom wallpaper flow; ad-free app UI; HTTPS portal browser security; Android 9 API compatibility; embedded JPEG; Android TV manifest.")
