@@ -27,6 +27,8 @@ public class PlayerActivity extends Activity {
   private PlayerView playerView;
   private ArrayList<String> routes;
   private int routeIndex=0;
+  private boolean routeReadyRecorded=false;
+  private android.content.SharedPreferences routeHealth;
   private static Cache playbackCache;
   private static synchronized Cache getPlaybackCache(android.content.Context context) {
     if (playbackCache == null) {
@@ -46,6 +48,8 @@ public class PlayerActivity extends Activity {
       String url=getIntent().getStringExtra(EXTRA_URL);
       if(url!=null)routes.add(url);
     }
+    sortRoutesByLocalReliability();
+    routeHealth=getSharedPreferences("manting_route_health",MODE_PRIVATE);
     for(String route:routes){
       if(route==null||!route.startsWith("https://")){
         Toast.makeText(this,"播放地址无效或不安全",Toast.LENGTH_LONG).show();finish();return;
@@ -73,7 +77,14 @@ public class PlayerActivity extends Activity {
       .build();
     playerView.setPlayer(player);
     player.addListener(new Player.Listener(){
+      @Override public void onPlaybackStateChanged(int state) {
+        if(state==Player.STATE_READY && !routeReadyRecorded){
+          recordRouteResult(true);
+          routeReadyRecorded=true;
+        }
+      }
       @Override public void onPlayerError(PlaybackException error) {
+        recordRouteResult(false);
         if(routeIndex+1<routes.size()){
           routeIndex++;
           Toast.makeText(PlayerActivity.this,"当前线路失败，正在切换已核验备用线路 "+(routeIndex+1)+"/"+routes.size(),Toast.LENGTH_LONG).show();
@@ -87,8 +98,33 @@ public class PlayerActivity extends Activity {
     playerView.requestFocus();
     playCurrentRoute();
   }
+  private String routeKey(String url) {
+    try {
+      byte[] digest=java.security.MessageDigest.getInstance("SHA-256").digest(url.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+      StringBuilder out=new StringBuilder();
+      for(byte b:digest)out.append(String.format(java.util.Locale.US,"%02x",b));
+      return out.toString();
+    } catch(Exception ignored) { return Integer.toHexString(url.hashCode()); }
+  }
+  private void sortRoutesByLocalReliability() {
+    android.content.SharedPreferences stats=getSharedPreferences("manting_route_health",MODE_PRIVATE);
+    java.util.Collections.sort(routes,(a,b)->{
+      long at=stats.getLong(routeKey(a)+"_ok",0),af=stats.getLong(routeKey(a)+"_fail",0);
+      long bt=stats.getLong(routeKey(b)+"_ok",0),bf=stats.getLong(routeKey(b)+"_fail",0);
+      double as=(at+af)==0?0.5:(double)at/(at+af);
+      double bs=(bt+bf)==0?0.5:(double)bt/(bt+bf);
+      return Double.compare(bs,as);
+    });
+  }
+  private void recordRouteResult(boolean success) {
+    if(routeHealth==null||routeIndex<0||routeIndex>=routes.size())return;
+    String key=routeKey(routes.get(routeIndex));
+    String field=key+(success?"_ok":"_fail");
+    routeHealth.edit().putLong(field,routeHealth.getLong(field,0)+1).apply();
+  }
   private void playCurrentRoute(){
     if(player==null||routeIndex<0||routeIndex>=routes.size())return;
+    routeReadyRecorded=false;
     player.setMediaItem(MediaItem.fromUri(routes.get(routeIndex)));
     player.prepare();
     player.play();
