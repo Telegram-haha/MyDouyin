@@ -997,6 +997,21 @@
       "sourceType": "official_portal",
       "portalVerified": true,
       "verificationLevel": "official_portal"
+    },
+    {
+      "id": "tvb-anywhere-sgmy-youtube",
+      "title": "TVB Anywhere（新加坡／马来西亚官方频道）",
+      "category": "港剧",
+      "description": "TVB 官方 YouTube 频道，频道说明提供免费剧集专区并持续更新。只通过 YouTube 官方页面观看；不提取视频流、不下载、不在曼婷播放器内重播。版权及单集可用性以 YouTube 页面为准。",
+      "url": "https://www.youtube.com/@tvbanywhere_sgmy",
+      "imageUrl": "",
+      "freeVerified": false,
+      "licenseVerified": false,
+      "playableVerified": false,
+      "sourceType": "official_portal",
+      "portalVerified": true,
+      "verificationLevel": "official_portal",
+      "region": "新加坡／马来西亚（以频道及单集实际地区可用性为准）"
     }
   ],
   "recommendationPolicy": {
