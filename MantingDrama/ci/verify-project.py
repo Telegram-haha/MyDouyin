@@ -16,6 +16,7 @@ gradle_path = root / "app" / "build.gradle"
 proxy_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "ProxySettings.java"
 proxy_activity_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "ProxySubscriptionActivity.java"
 player_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "PlayerActivity.java"
+music_worker_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "MusicHealthWorker.java"
 wallpaper_drawable_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "MantingWallpaperDrawable.java"
 
 def fail(message):
@@ -83,10 +84,18 @@ if "takePersistableUriPermission" not in java or "自定义壁纸（从设备选
     fail("custom wallpaper selection and persistent permission flow are missing")
 if "The product is permanently ad-free" not in java:
     fail("remote advertising must remain disabled")
+if "cloudApiBase" in java or "reportAnalytics(" in java or "reportSearch(" in java:
+    fail("catalogue fetch and user analytics must remain local to the pinned public catalogue")
 if "/api/analytics" in java or "/api/search" in java:
     fail("device analytics and search terms must not be uploaded")
 if "play.setOnClickListener" not in java:
     fail("music status control must have a working action")
+if "scheduleMusicHealthCheck" not in java or "enqueueUniquePeriodicWork" not in java:
+    fail("daily music health check is not scheduled")
+music_worker = music_worker_path.read_text(encoding="utf-8")
+for required in ("freeVerified", "licenseVerified", "playableVerified", "Range", "no_verified_sources"):
+    if required not in music_worker:
+        fail(f"daily music worker is missing validation: {required}")
 
 proxy = proxy_path.read_text(encoding="utf-8")
 proxy_ui = proxy_activity_path.read_text(encoding="utf-8")
@@ -112,7 +121,7 @@ if "handler.proceed()" in portal:
     fail("official portal browser must never bypass TLS certificate errors")
 
 gradle_config = gradle_path.read_text(encoding="utf-8")
-for required in ("compileSdk 35", "minSdk 23", "targetSdk 28", "versionCode 8", "androidx.webkit:webkit:1.12.1", "media3-datasource-okhttp:1.5.1"):
+for required in ("compileSdk 35", "minSdk 23", "targetSdk 28", "versionCode 9", "androidx.webkit:webkit:1.12.1", "media3-datasource-okhttp:1.5.1", "androidx.work:work-runtime:2.10.0"):
     if required not in gradle_config:
         fail(f"Android build configuration is missing Konka compatibility setting: {required}")
 
