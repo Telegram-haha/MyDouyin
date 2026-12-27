@@ -28,7 +28,7 @@ public class ProxySubscriptionActivity extends Activity {
 
     TextView title=new TextView(this);title.setText("代理设置（仅本机保存）");title.setTextSize(23);title.setTextColor(Color.WHITE);root.addView(title);
     TextView intro=new TextView(this);
-    intro.setText("填写投影仪能够连接到的 HTTP 代理或无认证 SOCKS5 代理地址。地址、端口和凭据只保存在本机；不会上传订阅链接、账号或密码。播放器会使用这里的代理。");
+    intro.setText("填写投影仪能够连接到的 HTTP 代理或无认证 SOCKS5 代理地址。地址、端口和凭据只保存在本机；不会上传订阅链接、账号或密码。播放器会使用这里的代理。HTTP 代理的 Basic 认证在传输中不加密，带认证代理只建议用于可信局域网。");
     intro.setTextColor(Color.LTGRAY);intro.setTextSize(14);intro.setPadding(0,dp(8),0,dp(12));root.addView(intro);
 
     type=new Spinner(this);
