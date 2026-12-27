@@ -1,0 +1,56 @@
+{
+  "themeVersion": 1,
+  "defaultTheme": "月夜蓝",
+  "themes": [
+    {
+      "id": "moonlight-blue",
+      "name": "月夜蓝",
+      "description": "曼婷默认主题：深蓝夜色与月光",
+      "colors": [
+        "#050D1D",
+        "#112B53",
+        "#1E2A4D"
+      ]
+    },
+    {
+      "id": "nebula-purple",
+      "name": "星云紫",
+      "description": "深紫星云渐变",
+      "colors": [
+        "#120A26",
+        "#3D2368",
+        "#231C4E"
+      ]
+    },
+    {
+      "id": "bay-moonlight",
+      "name": "海湾月光",
+      "description": "海湾蓝绿月光",
+      "colors": [
+        "#04182A",
+        "#0D445B",
+        "#16314F"
+      ]
+    },
+    {
+      "id": "midnight-forest",
+      "name": "午夜森林",
+      "description": "静谧森林深绿",
+      "colors": [
+        "#071919",
+        "#14433D",
+        "#19303D"
+      ]
+    },
+    {
+      "id": "aurora-deep-blue",
+      "name": "极光深蓝",
+      "description": "深蓝极光渐变",
+      "colors": [
+        "#05122B",
+        "#143A69",
+        "#272D64"
+      ]
+    }
+  ]
+}

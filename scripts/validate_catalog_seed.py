@@ -40,12 +40,23 @@ def validate(apk=None):
         raise SystemExit("The official TVB episode is not surfaced on the app home page.")
     if 'if(adSlotView!=null)adSlotView.setVisibility(View.GONE);' not in main_source:
         raise SystemExit("The app's own ad slot is not hard-disabled.")
+    if 'getAssets().open("themes.json")' not in main_source:
+        raise SystemExit("The app does not load its bundled theme presets.")
+    themes = read_json(ROOT / "MantingDrama/app/src/main/assets/themes.json")
+    names = [item.get("name") for item in themes.get("themes", [])]
+    if themes.get("defaultTheme") != "月夜蓝" or names != ["月夜蓝", "星云紫", "海湾月光", "午夜森林", "极光深蓝"]:
+        raise SystemExit("The bundled theme set or default theme does not match the approved Manting design.")
     if apk:
         with zipfile.ZipFile(apk) as archive:
             embedded = json.loads(archive.read("assets/catalog-seed.json").decode("utf-8"))
         if embedded != seed:
             raise SystemExit("The APK's embedded catalogue does not match the reviewed seed.")
-    print(f"Bundled catalogue verified: {len(seed.get('items', []))} entries; official TVB episode is portal-only, region-gated and ad-disclosed.")
+            embedded_themes = json.loads(archive.read("assets/themes.json").decode("utf-8"))
+            if embedded_themes != themes:
+                raise SystemExit("The APK's embedded theme presets differ from the reviewed theme asset.")
+            if not any(path.startswith("res/drawable-nodpi/") and path.endswith("moon_launcher.jpg") for path in archive.namelist()):
+                raise SystemExit("The APK is missing the packaged Moonlight launcher artwork.")
+    print(f"Bundled catalogue and {len(names)} theme presets verified; launcher artwork is packaged.")
 
 
 if __name__ == "__main__":

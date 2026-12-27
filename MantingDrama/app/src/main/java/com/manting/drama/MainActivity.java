@@ -33,8 +33,8 @@ public class MainActivity extends Activity {
   private static final String PREFS = "manting_settings";
   private static final String CACHE_KEY = "catalog_json";
   private static final String WALL_KEY = "wallpaper";
-  private static final String[] WALL_NAMES = {"月夜蓝","星云紫","海湾月光","午夜森林","极光深蓝"};
-  private static final int[][] WALL_COLORS = {
+  private static String[] WALL_NAMES = {"月夜蓝","星云紫","海湾月光","午夜森林","极光深蓝"};
+  private static int[][] WALL_COLORS = {
     {Color.rgb(5,13,29), Color.rgb(17,43,83), Color.rgb(30,42,77)},
     {Color.rgb(18,10,38), Color.rgb(61,35,104), Color.rgb(35,28,78)},
     {Color.rgb(4,24,42), Color.rgb(13,68,91), Color.rgb(22,49,79)},
@@ -89,6 +89,7 @@ public class MainActivity extends Activity {
   @Override public void onCreate(Bundle state) {
     super.onCreate(state);
     MusicOfflineStore.cleanup(this, false);
+    loadBundledThemes();
     wallpaperIndex = getSharedPreferences(PREFS, MODE_PRIVATE).getInt(WALL_KEY, 0);
     if (wallpaperIndex < 0 || wallpaperIndex >= WALL_COLORS.length) wallpaperIndex = 0;
     String cached = CatalogCacheStore.load(this);
@@ -107,6 +108,30 @@ public class MainActivity extends Activity {
     buildShell();
     if (loadedBundledSeed || !CatalogCacheStore.isFresh(this, 6L*60L*60L*1000L)) refreshCatalog(false);
     reportAnalytics("open", "");
+  }
+
+  private void loadBundledThemes() {
+    try (BufferedReader reader = new BufferedReader(
+        new InputStreamReader(getAssets().open("themes.json"), "UTF-8"))) {
+      StringBuilder json = new StringBuilder();
+      String line;
+      while ((line = reader.readLine()) != null) json.append(line);
+      JSONArray themes = new JSONObject(json.toString()).optJSONArray("themes");
+      if (themes == null || themes.length() == 0 || themes.length() > 12) return;
+      String[] names = new String[themes.length()];
+      int[][] colors = new int[themes.length()][3];
+      for (int i = 0; i < themes.length(); i++) {
+        JSONObject theme = themes.getJSONObject(i);
+        JSONArray palette = theme.getJSONArray("colors");
+        if (palette.length() != 3) return;
+        names[i] = theme.getString("name");
+        for (int j = 0; j < 3; j++) colors[i][j] = Color.parseColor(palette.getString(j));
+      }
+      WALL_NAMES = names;
+      WALL_COLORS = colors;
+    } catch (Exception ignored) {
+      // Keep the compiled-in Moonlight Blue fallback palette if the asset is unavailable.
+    }
   }
 
   private String loadBundledCatalog() {

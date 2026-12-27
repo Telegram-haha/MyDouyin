@@ -292,42 +292,31 @@ public class SourceManagerActivity extends Activity {
     }
   }
   private void showEpisodes(String name,String raw){
-    list.removeAllViews();status.setText("个人数据源内容。播放前必须确认你有合法观看权限，且来源允许当前地区访问。");
+    list.removeAllViews();
+    status.setText("个人数据源内容。播放前必须确认你有合法观看权限，且来源允许当前地区访问。");
     String[] episodes=raw.split("#");
     for(String episode:episodes){
-      int p=episode.indexOf('
-  private String enc(String s){try{return java.net.URLEncoder.encode(s,"UTF-8");}catch(Exception e){return s;}}
-  private void playOne(String name,String url){ArrayList<String> u=new ArrayList<>(),n=new ArrayList<>();u.add(url);n.add(name);play(u,n,0);}
-  private void play(ArrayList<String> urls,ArrayList<String> names,int index){
-    new AlertDialog.Builder(this)
-      .setTitle("个人来源播放确认")
-      .setMessage("此地址来自你自行导入的第三方数据源，曼婷尚未核实其版权、免费状态或地区授权。只有在你确认自己有权观看、来源允许当前地区访问，且不涉及付费订阅或 DRM 绕过时，才可继续。")
-      .setNegativeButton("取消",null)
-      .setPositiveButton("我确认有合法观看权限", (dialog,which) -> {
-        Intent i=new Intent(this,PlaybackActivity.class);
-        i.putStringArrayListExtra("urls",urls);
-        i.putStringArrayListExtra("titles",names);
-        i.putExtra("index",index);
-        startActivity(i);
-      }).show();
-  }
-  private void message(String s){new AlertDialog.Builder(this).setMessage(s).setPositiveButton("知道了",null).show();}
-}
-);if(p<0)continue;
-      String epName=episode.substring(0,p).trim(),url=episode.substring(p+1).trim();
-      if(!url.startsWith("https://"))continue;
+      int p=episode.indexOf('$');
+      if(p<=0)continue;
+      String epName=episode.substring(0,p).trim();
+      String url=episode.substring(p+1).trim();
+      if(epName.isEmpty()||!url.startsWith("https://"))continue;
       card(name+" · "+epName,url,"播放",()->playOne(name+" · "+epName,url));
     }
-    if(list.getChildCount()==0)card("未找到可直接播放的 HTTPS 地址","可能需要专用解析器或版权方官方播放器","返回",()->renderSources());
+    if(list.getChildCount()==0)
+      card("未找到可直接播放的 HTTPS 地址","该线路可能需要官方播放器或不支持的专用解析器","返回",()->renderSources());
   }
   private String enc(String s){try{return java.net.URLEncoder.encode(s,"UTF-8");}catch(Exception e){return s;}}
-  private void playOne(String name,String url){ArrayList<String> u=new ArrayList<>(),n=new ArrayList<>();u.add(url);n.add(name);play(u,n,0);}
+  private void playOne(String name,String url){
+    ArrayList<String> urls=new ArrayList<>(),names=new ArrayList<>();
+    urls.add(url);names.add(name);play(urls,names,0);
+  }
   private void play(ArrayList<String> urls,ArrayList<String> names,int index){
     new AlertDialog.Builder(this)
       .setTitle("个人来源播放确认")
       .setMessage("此地址来自你自行导入的第三方数据源，曼婷尚未核实其版权、免费状态或地区授权。只有在你确认自己有权观看、来源允许当前地区访问，且不涉及付费订阅或 DRM 绕过时，才可继续。")
       .setNegativeButton("取消",null)
-      .setPositiveButton("我确认有合法观看权限", (dialog,which) -> {
+      .setPositiveButton("我确认有合法观看权限",(dialog,which)->{
         Intent i=new Intent(this,PlaybackActivity.class);
         i.putStringArrayListExtra("urls",urls);
         i.putStringArrayListExtra("titles",names);
@@ -335,5 +324,7 @@ public class SourceManagerActivity extends Activity {
         startActivity(i);
       }).show();
   }
-  private void message(String s){new AlertDialog.Builder(this).setMessage(s).setPositiveButton("知道了",null).show();}
+  private void message(String s){
+    new AlertDialog.Builder(this).setMessage(s).setPositiveButton("知道了",null).show();
+  }
 }
