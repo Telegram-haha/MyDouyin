@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Offline integrity checks for the Manting Drama Android TV project."""
+import base64
+import json
+import re
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+catalog_path = root / "catalog" / "catalog.json"
+java_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "MainActivity.java"
+asset_path = root / "app" / "src" / "main" / "assets" / "moon_launcher.jpg.b64"
+manifest_path = root / "app" / "src" / "main" / "AndroidManifest.xml"
+
+def fail(message):
+    print("FAIL:", message, file=sys.stderr)
+    raise SystemExit(1)
+
+try:
+    data = json.loads(catalog_path.read_text(encoding="utf-8"))
+except Exception as exc:
+    fail(f"catalog JSON cannot be parsed: {exc}")
+
+items = data.get("items")
+if not isinstance(items, list):
+    fail("catalog.items must be an array")
+
+ids = []
+for index, item in enumerate(items):
+    if not isinstance(item, dict):
+        fail(f"catalog item {index} is not an object")
+    item_id = item.get("id")
+    if not isinstance(item_id, str) or not item_id.strip():
+        fail(f"catalog item {index} has no stable id")
+    ids.append(item_id)
+    url = item.get("url", "")
+    if url and (not isinstance(url, str) or not url.startswith("https://")):
+        fail(f"catalog item {item_id} contains a non-HTTPS URL")
+    if item.get("sourceType") == "official_portal":
+        if item.get("freeVerified") or item.get("licenseVerified") or item.get("playableVerified"):
+            fail(f"official portal {item_id} must not be represented as a verified direct stream")
+if len(ids) != len(set(ids)):
+    fail("catalog contains duplicate item ids")
+
+if not isinstance(data.get("categories"), list):
+    fail("catalog.categories must be an array")
+
+java = java_path.read_text(encoding="utf-8")
+wall_names = re.search(r'WALL_NAMES\\s*=\\s*\\{([^}]+)\\}', java)
+if not wall_names:
+    fail("cannot locate built-in wallpaper names")
+names = re.findall(r'"([^"]+)"', wall_names.group(1))
+if len(names) < 5 or len(names) != len(set(names)):
+    fail("at least five uniquely named built-in themes are required")
+
+colors = re.search(r'WALL_COLORS\\s*=\\s*\\{(.*?)\\n  \\};', java, re.S)
+if not colors:
+    fail("cannot locate wallpaper color palettes")
+palette_count = len(re.findall(r'\\{Color\\.rgb\\(', colors.group(1)))
+if palette_count < 5:
+    fail("at least five built-in color palettes are required")
+
+try:
+    raw = base64.b64decode(asset_path.read_text(encoding="ascii").strip(), validate=True)
+except Exception as exc:
+    fail(f"embedded launcher wallpaper is not valid base64: {exc}")
+if not raw.startswith(bytes.fromhex("FFD8FF")):
+    fail("embedded launcher wallpaper is not a JPEG image")
+
+manifest = manifest_path.read_text(encoding="utf-8")
+for required in ('android:label="曼婷专享港剧"', 'android.permission.INTERNET', 'LEANBACK_LAUNCHER'):
+    if required not in manifest:
+        fail(f"Android manifest is missing required entry: {required}")
+
+print(f"PASS: catalog JSON; {len(items)} unique catalogue entries; HTTPS policy; {len(names)} named themes; {palette_count} palettes; embedded JPEG; Android TV manifest.")
