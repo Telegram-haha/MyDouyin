@@ -66,6 +66,9 @@ public class OfficialPortalActivity extends Activity {
     settings.setSupportMultipleWindows(false);
     settings.setDomStorageEnabled(true);
     settings.setMediaPlaybackRequiresUserGesture(true);
+    android.webkit.CookieManager cookieManager=android.webkit.CookieManager.getInstance();
+    cookieManager.setAcceptCookie(true);
+    cookieManager.setAcceptThirdPartyCookies(web,true);
     settings.setSupportZoom(false);
     settings.setBuiltInZoomControls(false);
     settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);

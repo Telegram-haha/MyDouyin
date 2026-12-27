@@ -28,15 +28,18 @@ public class SourceManagerActivity extends Activity {
   private JSONArray sources=new JSONArray();
   private JSONObject activeSite;
   private String activeSourceName="";
+  private String activeTypeId="",activeCategoryName="";
+  private int activePage=1;
+  private JSONArray activeVideos=new JSONArray();
   private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+0.5f);}
   private TextView label(String s,int z,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(fg);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);t.setGravity(Gravity.CENTER_VERTICAL);return t;}
   @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().getDecorView().setSystemUiVisibility(5894|1024|512);try{sources=new JSONArray(getPreferences(0).getString("sources","[]"));}catch(Exception e){}build();renderSources();}
   private void build(){
     LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(22),dp(14),dp(22),dp(14));root.setBackgroundColor(bg);
     LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
-    TextView title=label("TVBox 数据源",24,true);top.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));
+    TextView title=label("曼婷资源中心",24,true);top.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));
     button(top,"添加配置",()->addSource());button(top,"返回",()->finish());root.addView(top);
-    status=label("支持常见 TVBox JSON 配置与 M3U 播放列表。仅导入你有权使用的来源。",12,false);status.setTextColor(muted);root.addView(status);
+    status=label("支持 TVBox JSON / CMS API、M3U、TXT、XMLTV；不执行外部 Spider/JAR/脚本。",12,false);status.setTextColor(muted);root.addView(status);
     ScrollView scroll=new ScrollView(this);list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
   }
   private void button(LinearLayout row,String s,Runnable r){TextView b=label(s,13,true);b.setGravity(Gravity.CENTER);b.setPadding(dp(12),0,dp(12),0);b.setBackgroundColor(panel);b.setFocusable(true);b.setOnClickListener(v->r.run());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(40));p.leftMargin=dp(8);row.addView(b,p);}
@@ -45,7 +48,7 @@ public class SourceManagerActivity extends Activity {
     for(int i=0;i<sources.length();i++){JSONObject o=sources.optJSONObject(i);if(o==null)continue;final int ix=i;String n=o.optString("name","数据源"),u=o.optString("url","");card(n,u,"打开",()->loadSource(ix));}
   }
   private void addSource(){
-    LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);EditText n=new EditText(this);n.setSingleLine(true);n.setHint("名称（例如：我的 TVBox）");EditText u=new EditText(this);u.setSingleLine(true);u.setHint("HTTPS JSON / M3U 地址");box.addView(n);box.addView(u);
+    LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);EditText n=new EditText(this);n.setSingleLine(true);n.setHint("来源名称（例如：官方直播清单）");EditText u=new EditText(this);u.setSingleLine(true);u.setHint("HTTPS TVBox JSON / M3U / TXT / XMLTV 地址");box.addView(n);box.addView(u);
     new AlertDialog.Builder(this).setTitle("添加个人数据源").setView(box).setNegativeButton("取消",null).setPositiveButton("导入",(d,w)->{String name=n.getText().toString().trim(),url=u.getText().toString().trim();if(name.isEmpty())name="我的数据源";if(!url.startsWith("https://")){message("目前仅接受 HTTPS 地址，以保护连接安全。");return;}JSONObject o=new JSONObject();try{o.put("name",name);o.put("url",url);sources.put(o);save();loadSource(sources.length()-1);}catch(Exception ignored){}}).show();
   }
   private void save(){getPreferences(0).edit().putString("sources",sources.toString()).apply();}
@@ -92,8 +95,12 @@ public class SourceManagerActivity extends Activity {
       if(line.startsWith("#EXTINF")){
         int comma=line.lastIndexOf(',');
         if(comma>=0)title=line.substring(comma+1).trim();
-        java.util.regex.Matcher m=java.util.regex.Pattern.compile("group-title=\\"([^\\"]*)\\"").matcher(line);
-        if(m.find())group=m.group(1);
+        int groupStart=line.indexOf("group-title=\"");
+        if(groupStart>=0){
+          int valueStart=groupStart+13;
+          int valueEnd=line.indexOf('\"',valueStart);
+          if(valueEnd>valueStart)group=line.substring(valueStart,valueEnd);
+        }
       }else if(line.startsWith("https://")){
         JSONObject o=new JSONObject();
         try{o.put("name",title);o.put("url",line);o.put("group",group);out.put(o);}catch(Exception ignored){}
@@ -145,6 +152,15 @@ public class SourceManagerActivity extends Activity {
     JSONArray sites=root.optJSONArray("sites");if(sites==null)sites=root.optJSONArray("data");
     status.setText("TVBox 配置已解析：直播 "+lives.length()+" 条，采集站 "+(sites==null?0:sites.length())+" 个。Spider/JAR/JS/Python 扩展不会下载或执行。");
     if(lives.length()>0)card("直播清单 · "+lives.length()+" 条","已解析分组及 HTTPS 候选地址，播放前仍需核实授权","打开",()->showM3u(lives));
+    JSONArray rawLives=root.optJSONArray("lives");
+    if(rawLives!=null)for(int i=0;i<rawLives.length();i++){
+      JSONObject group=rawLives.optJSONObject(i);if(group==null)continue;
+      String playlistUrl=group.optString("url","");
+      if(playlistUrl.startsWith("https://")){
+        String groupName=group.optString("name","直播分组");
+        card(groupName,"远程 M3U/TXT 直播清单 · 按需加载","读取",()->loadLivePlaylist(playlistUrl));
+      }
+    }
     if(sites!=null)for(int i=0;i<sites.length();i++){
       JSONObject site=sites.optJSONObject(i);if(site==null)continue;
       String name=site.optString("name",site.optString("key","影视站点"));
@@ -155,6 +171,18 @@ public class SourceManagerActivity extends Activity {
       if(!site.optString("jar","").isEmpty()||!site.optString("spider","").isEmpty())note+=" · 外部 Spider 已隔离";
       card(name,note+" · "+api,"进入",()->{activeSite=selected;loadClasses();});
     }
+  }
+  private void loadLivePlaylist(String url){
+    status.setText("正在加载远程直播清单…");
+    new Thread(()->{
+      try{
+        String body=fetch(url);String trimmed=body.trim();
+        JSONArray items=trimmed.startsWith("#EXTM3U")?parseM3u(body):parseTxt(body);
+        runOnUiThread(()->showM3u(items));
+      }catch(Exception e){
+        runOnUiThread(()->{status.setText("直播清单读取失败："+e.getMessage());message("未能读取该远程直播清单。只支持 HTTPS M3U/TXT，且不会将未经核验的频道标记为正版授权。");});
+      }
+    }).start();
   }
   private JSONArray parseXmltv(String body)throws Exception{
     JSONArray out=new JSONArray();
@@ -194,8 +222,50 @@ public class SourceManagerActivity extends Activity {
   private String apiUrl(String suffix){String api=activeSite.optString("api","");return api+(api.contains("?")?"&":"?")+suffix;}
   private void loadClasses(){status.setText("正在读取 "+activeSite.optString("name","站点")+" 分类…");new Thread(()->{try{JSONObject data=new JSONObject(fetch(apiUrl("ac=list")));JSONArray classes=data.optJSONArray("class");if(classes==null)classes=data.optJSONArray("class_list");if(classes==null)throw new Exception("站点未返回标准分类列表");final JSONArray parsedClasses=classes;runOnUiThread(()->showClasses(parsedClasses));}catch(Exception e){runOnUiThread(()->{status.setText("分类读取失败："+e.getMessage());message("此站点可能不是标准采集 API，或需要专用解析器。");});}}).start();}
   private void showClasses(JSONArray classes){list.removeAllViews();status.setText("选择影视分类");for(int i=0;i<classes.length();i++){JSONObject c=classes.optJSONObject(i);if(c==null)continue;String name=c.optString("type_name",c.optString("name","分类")),id=c.optString("type_id",c.optString("id",""));card(name,"分类编号："+id,"浏览",()->loadVideos(id,name));}}
-  private void loadVideos(String typeId,String category){status.setText("正在读取："+category);new Thread(()->{try{String q="ac=videolist&pg=1"+(typeId.isEmpty()?"":"&t="+enc(typeId));JSONObject data=new JSONObject(fetch(apiUrl(q)));JSONArray rows=data.optJSONArray("list");if(rows==null)rows=data.optJSONArray("data");if(rows==null)throw new Exception("站点未返回影视列表");final JSONArray parsedRows=rows;runOnUiThread(()->showVideos(parsedRows));}catch(Exception e){runOnUiThread(()->{status.setText("影视列表读取失败："+e.getMessage());message("该站点可能需要特殊 API 参数，当前通用采集接口无法解析。");});}}).start();}
-  private void showVideos(JSONArray rows){list.removeAllViews();status.setText("影视条目："+rows.length());for(int i=0;i<rows.length();i++){JSONObject v=rows.optJSONObject(i);if(v==null)continue;String name=v.optString("vod_name",v.optString("name","影视")),id=v.optString("vod_id",v.optString("id",""));String remark=v.optString("vod_remarks","");card(name,remark,"详情",()->loadDetail(id,name));}}
+  private void loadVideos(String typeId,String category){
+    activeTypeId=typeId;activeCategoryName=category;activePage=1;activeVideos=new JSONArray();
+    loadVideoPage(false);
+  }
+  private void loadVideoPage(boolean append){
+    status.setText("正在读取："+activeCategoryName+" · 第 "+activePage+" 页");
+    new Thread(()->{
+      try{
+        String q="ac=videolist&pg="+activePage+"&pagesize=30"+(activeTypeId.isEmpty()?"":"&t="+enc(activeTypeId));
+        JSONObject data=new JSONObject(fetch(apiUrl(q)));
+        JSONArray rows=data.optJSONArray("list");if(rows==null)rows=data.optJSONArray("data");
+        if(rows==null)throw new Exception("站点未返回标准影视列表");
+        final JSONArray pageRows=rows;
+        runOnUiThread(()->{
+          if(!append)activeVideos=new JSONArray();
+          for(int i=0;i<pageRows.length();i++){
+            JSONObject item=pageRows.optJSONObject(i);if(item==null)continue;
+            String id=item.optString("vod_id",item.optString("id",""));
+            boolean duplicate=false;
+            for(int n=0;n<activeVideos.length();n++){
+              JSONObject prior=activeVideos.optJSONObject(n);
+              if(prior!=null&&!id.isEmpty()&&id.equals(prior.optString("vod_id",prior.optString("id","")))){duplicate=true;break;}
+            }
+            if(!duplicate)activeVideos.put(item);
+          }
+          showVideos(pageRows.length()>0);
+        });
+      }catch(Exception e){
+        runOnUiThread(()->{if(append)activePage--;status.setText("影视列表读取失败："+e.getMessage());message("该站点可能需要特殊 API 参数，当前通用采集接口无法解析。");});
+      }
+    }).start();
+  }
+  private void showVideos(boolean hasNextPage){
+    list.removeAllViews();status.setText("影视条目："+activeVideos.length()+" · 第 "+activePage+" 页");
+    for(int i=0;i<activeVideos.length();i++){
+      JSONObject v=activeVideos.optJSONObject(i);if(v==null)continue;
+      String name=v.optString("vod_name",v.optString("name","影视"));
+      String id=v.optString("vod_id",v.optString("id",""));
+      String remark=v.optString("vod_remarks","");
+      card(name,remark,"详情",()->loadDetail(id,name));
+    }
+    if(hasNextPage)card("加载下一页","只在你选择后读取下一页，减少内存与流量","下一页",()->{activePage++;loadVideoPage(true);});
+    else if(activeVideos.length()>0)card("已到列表末尾","当前数据源没有返回更多条目","完成",()->renderSources());
+  }
   private void loadDetail(String id,String name){
     status.setText("正在读取："+name);
     new Thread(()->{
