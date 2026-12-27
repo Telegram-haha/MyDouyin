@@ -58,6 +58,8 @@ if not wall_names:
 names = re.findall(r'"([^"]+)"', wall_names.group(1))
 if len(names) < 5 or len(names) != len(set(names)):
     fail("at least five uniquely named built-in themes are required")
+if not any("月夜蓝" in name for name in names) or not any("武士" in name for name in names):
+    fail("moonlit blue and the requested samurai theme must be present")
 
 colors = re.search(r"WALL_COLORS\s*=\s*\{(.*?)\n  \};", java, re.S)
 if not colors:
@@ -74,13 +76,17 @@ if not raw.startswith(bytes.fromhex("FFD8FF")):
     fail("embedded launcher wallpaper is not a JPEG image")
 
 wallpaper_drawable = wallpaper_drawable_path.read_text(encoding="utf-8")
-for scene in ("drawSakura", "drawSpring", "drawForest", "drawPalace", "drawHarbour"):
+for scene in ("drawSakura", "drawSamurai", "drawForest", "drawPalace", "drawHarbour"):
     if scene not in wallpaper_drawable:
         fail(f"offline wallpaper scene is missing: {scene}")
 if "takePersistableUriPermission" not in java or "自定义壁纸（从设备选择）" not in java:
     fail("custom wallpaper selection and persistent permission flow are missing")
 if "The product is permanently ad-free" not in java:
     fail("remote advertising must remain disabled")
+if "/api/analytics" in java or "/api/search" in java:
+    fail("device analytics and search terms must not be uploaded")
+if "play.setOnClickListener" not in java:
+    fail("music status control must have a working action")
 
 proxy = proxy_path.read_text(encoding="utf-8")
 proxy_ui = proxy_activity_path.read_text(encoding="utf-8")

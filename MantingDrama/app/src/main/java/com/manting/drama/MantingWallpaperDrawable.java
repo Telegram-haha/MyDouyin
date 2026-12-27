@@ -16,8 +16,8 @@ public final class MantingWallpaperDrawable extends Drawable {
   private final int theme;
   private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final int[][] colors = {
-    {0xFF17152F,0xFF56365F,0xFFB56E91},
-    {0xFF3F2834,0xFF9B5D63,0xFFE7B68C},
+    {0xFF101B3D,0xFF294675,0xFF777EAE},
+    {0xFF241B43,0xFF674A8A,0xFFC58AC8},
     {0xFF0D2942,0xFF245C78,0xFF6B9DAE},
     {0xFF351F1B,0xFF87532F,0xFFD0A15A},
     {0xFF0C2D42,0xFF26718A,0xFF75B4B7}
@@ -37,7 +37,7 @@ public final class MantingWallpaperDrawable extends Drawable {
     paint.setShader(null);
     switch(theme) {
       case 0: drawSakura(canvas,w,h); break;
-      case 1: drawSpring(canvas,w,h); break;
+      case 1: drawSamurai(canvas,w,h); break;
       case 2: drawForest(canvas,w,h); break;
       case 3: drawPalace(canvas,w,h); break;
       default: drawHarbour(canvas,w,h); break;
@@ -66,13 +66,26 @@ public final class MantingWallpaperDrawable extends Drawable {
     Path hill=new Path();hill.moveTo(0,h*.82f);hill.quadTo(w*.4f,h*.72f,w*.66f,h*.88f);hill.quadTo(w*.85f,h*.94f,w,h*.78f);hill.lineTo(w,h);hill.lineTo(0,h);hill.close();path(c,hill,0xAA251F3D);
   }
 
-  private void drawSpring(Canvas c,float w,float h) {
-    circle(c,w*.76f,h*.25f,Math.min(w,h)*.12f,0xFFFFD79B);
-    Path hill1=new Path();hill1.moveTo(0,h*.7f);hill1.quadTo(w*.25f,h*.5f,w*.52f,h*.72f);hill1.quadTo(w*.78f,h*.84f,w,h*.62f);hill1.lineTo(w,h);hill1.lineTo(0,h);hill1.close();path(c,hill1,0xAA6D4955);
-    Path hill2=new Path();hill2.moveTo(0,h*.84f);hill2.quadTo(w*.4f,h*.7f,w*.7f,h*.86f);hill2.quadTo(w*.86f,h*.95f,w,h*.83f);hill2.lineTo(w,h);hill2.lineTo(0,h);hill2.close();path(c,hill2,0xCC3E4C49);
-    stroke(c,0xFF573A35,Math.max(5,w*.012f));Path trunk=new Path();trunk.moveTo(w*.17f,h*.91f);trunk.cubicTo(w*.2f,h*.7f,w*.12f,h*.57f,w*.25f,h*.43f);c.drawPath(trunk,paint);
-    for(int i=0;i<18;i++){float x=w*(.12f+((i*31)%100)/260f);float y=h*(.35f+((i*19)%100)/250f);circle(c,x,y,5+(i%4)*2,i%2==0?0xFFFFC5A6:0xFFFFD9B5);}
-    for(int i=0;i<14;i++)circle(c,w*(.05f+((i*71)%90)/100f),h*(.79f+((i*17)%16)/100f),2.5f,0xFFFFE5B2);
+  private void drawSamurai(Canvas c,float w,float h) {
+    stars(c,w,h,0xBFFFFFFF);
+    circle(c,w*.28f,h*.23f,Math.min(w,h)*.115f,0xFFFFE7E8);
+    circle(c,w*.32f,h*.20f,Math.min(w,h)*.105f,0xFF5A3B7C);
+    Path farHill=new Path();farHill.moveTo(0,h*.72f);farHill.quadTo(w*.25f,h*.58f,w*.48f,h*.72f);farHill.quadTo(w*.72f,h*.82f,w,h*.63f);farHill.lineTo(w,h);farHill.lineTo(0,h);farHill.close();path(c,farHill,0xAA30244F);
+
+    // A stylized female warrior silhouette with a long Japanese sword.
+    fill(c,0xFF211A35);
+    Path hair=new Path();hair.moveTo(w*.59f,h*.34f);hair.cubicTo(w*.52f,h*.26f,w*.62f,h*.20f,w*.70f,h*.29f);hair.cubicTo(w*.78f,h*.34f,w*.77f,h*.47f,w*.88f,h*.53f);hair.cubicTo(w*.75f,h*.52f,w*.70f,h*.45f,w*.66f,h*.42f);hair.close();c.drawPath(hair,paint);
+    circle(c,w*.64f,h*.37f,h*.045f,0xFFE8C6B6);
+    Path bun=new Path();bun.moveTo(w*.60f,h*.34f);bun.quadTo(w*.63f,h*.26f,w*.69f,h*.31f);bun.quadTo(w*.68f,h*.37f,w*.62f,h*.39f);bun.close();path(c,bun,0xFF171326);
+    Path body=new Path();body.moveTo(w*.61f,h*.43f);body.cubicTo(w*.54f,h*.49f,w*.54f,h*.63f,w*.46f,h*.92f);body.lineTo(w*.79f,h*.92f);body.cubicTo(w*.72f,h*.73f,w*.72f,h*.55f,w*.67f,h*.43f);body.close();path(c,body,0xFF32234E);
+    Path robe=new Path();robe.moveTo(w*.62f,h*.48f);robe.lineTo(w*.49f,h*.88f);robe.lineTo(w*.63f,h*.92f);robe.lineTo(w*.69f,h*.56f);robe.close();path(c,robe,0xFF8A5C9F);
+    Path sleeve=new Path();sleeve.moveTo(w*.64f,h*.48f);sleeve.quadTo(w*.73f,h*.46f,w*.78f,h*.55f);sleeve.lineTo(w*.71f,h*.65f);sleeve.quadTo(w*.62f,h*.60f,w*.59f,h*.55f);sleeve.close();path(c,sleeve,0xFF6C4B8C);
+    stroke(c,0xFFE8C6B6,Math.max(3,w*.008f));c.drawLine(w*.70f,h*.53f,w*.78f,h*.42f,paint);
+    // Silver blade and dark hilt.
+    Path blade=new Path();blade.moveTo(w*.76f,h*.43f);blade.lineTo(w*.93f,h*.17f);blade.lineTo(w*.90f,h*.34f);blade.lineTo(w*.79f,h*.48f);blade.close();path(c,blade,0xFFE6EDF4);
+    stroke(c,0xFF4B2D2C,Math.max(4,w*.012f));c.drawLine(w*.73f,h*.48f,w*.80f,h*.40f,paint);
+    stroke(c,0xFFFFD7A0,Math.max(2,w*.004f));c.drawLine(w*.77f,h*.44f,w*.91f,h*.22f,paint);
+    for(int i=0;i<18;i++){float x=((i*71)%997)/997f*w;float y=((i*43+17)%997)/997f*h*.72f;if(x<w*.55f)circle(c,x,y,2.5f+(i%3),i%2==0?0xFFFFC5DD:0xFFFFE6E8);}
   }
 
   private void drawForest(Canvas c,float w,float h) {
