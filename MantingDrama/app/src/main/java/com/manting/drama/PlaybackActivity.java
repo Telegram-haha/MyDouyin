@@ -110,8 +110,18 @@ public class PlaybackActivity extends Activity {
       try {
         org.json.JSONArray backups = new org.json.JSONArray(backupUrlSets.get(index));
         for (int i = 0; i < backups.length(); i++) {
-          String backup = backups.optString(i, "");
-          if (valid(backup) && !candidateUrls.contains(backup)) candidateUrls.add(backup);
+          org.json.JSONObject route = backups.optJSONObject(i);
+          if (route == null) continue;
+          String backup = route.optString("url", "");
+          String sourceType = route.optString("sourceType", "");
+          boolean routeVerified = route.optBoolean("freeVerified", false)
+              && route.optBoolean("licenseVerified", false)
+              && route.optBoolean("regionVerified", false)
+              && route.optBoolean("regionAllowed", false)
+              && route.optBoolean("playableVerified", false)
+              && ("direct_stream".equals(sourceType) || "authorized_stream".equals(sourceType));
+          if (routeVerified && valid(backup) && !candidateUrls.contains(backup))
+            candidateUrls.add(backup);
         }
       } catch (org.json.JSONException ignored) { }
     }
