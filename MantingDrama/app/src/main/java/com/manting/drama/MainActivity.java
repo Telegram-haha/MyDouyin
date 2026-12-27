@@ -743,9 +743,10 @@ public class MainActivity extends Activity {
       }
       if(which==1){
         new AlertDialog.Builder(this).setTitle("选择20张月亮主题壁纸").setItems(WALLPAPER_NAMES,(wd,index)->{
-          wallpaperIndex=index;customWallpaperUri="";getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(WALL_SCENE_KEY,index).remove(CUSTOM_WALL_KEY).apply();
-          rootView.setBackground(new MantingWallpaperDrawable(wallpaperIndex));applyHeroWallpaper();
-          showInfo("壁纸已切换","当前壁纸："+WALLPAPER_NAMES[index]+"。选择已保存在本机。");
+          wallpaperIndex=index;themeIndex=index/4;customWallpaperUri="";applyThemePalette();
+          getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(WALL_KEY,themeIndex).putInt(WALL_SCENE_KEY,index).remove(CUSTOM_WALL_KEY).apply();
+          rootView.setBackground(new MantingWallpaperDrawable(wallpaperIndex));sideNav.setBackground(shape(panel,18));applyHeroWallpaper();rebuildNavigation();renderLibrary();renderTrending();
+          showInfo("壁纸已切换","当前壁纸："+WALLPAPER_NAMES[index]+"；所属主题："+WALL_NAMES[themeIndex]+"。选择已保存在本机。");
         }).setNegativeButton("取消",null).show();
         return;
       }
