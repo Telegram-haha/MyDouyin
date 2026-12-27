@@ -186,6 +186,9 @@ jobs:
       - name: Install, launch and test D-pad on Android 9
         id: android9_smoke
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub-hosted Linux runners may lack KVM; explicitly allow QEMU TCG.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 28
           target: google_apis
