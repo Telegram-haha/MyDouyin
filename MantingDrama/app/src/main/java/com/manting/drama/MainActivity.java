@@ -8,6 +8,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.BitmapDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -33,6 +34,8 @@ public class MainActivity extends Activity {
   private static final String PREFS = "manting_settings";
   private static final String CACHE_KEY = "catalog_json";
   private static final String WALL_KEY = "wallpaper";
+  private static final String CUSTOM_WALL_KEY = "custom_wallpaper_uri";
+  private static final int REQUEST_CUSTOM_WALLPAPER = 7314;
   private static String[] WALL_NAMES = {"月夜蓝","星云紫","海湾月光","午夜森林","极光深蓝"};
   private static int[][] WALL_COLORS = {
     {Color.rgb(5,13,29), Color.rgb(17,43,83), Color.rgb(30,42,77)},
@@ -106,6 +109,7 @@ public class MainActivity extends Activity {
     RuntimeModuleManager.activate(this, RuntimeModuleManager.VOD);
     getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     buildShell();
+    applyCustomWallpaper();
     if (loadedBundledSeed || !CatalogCacheStore.isFresh(this, 6L*60L*60L*1000L)) refreshCatalog(false);
     reportAnalytics("open", "");
   }
@@ -775,7 +779,8 @@ public class MainActivity extends Activity {
     String[] options={
       "选择应用壁纸","直播源管理","软件中心","代理订阅设置",
       "匿名使用统计（"+(analyticsEnabled?"已开启":"默认关闭")+"）",
-      "长期记忆中心","曼婷智能助手","跨设备投屏接收器"
+      "长期记忆中心","曼婷智能助手","跨设备投屏接收器",
+      "从相册自定义壁纸","恢复内置壁纸"
     };
     new AlertDialog.Builder(this).setTitle("设置").setItems(options,(d,which)->{
       if(which==1){try{startActivity(new Intent(this,SourceManagerActivity.class));}catch(Exception e){showInfo("无法打开","直播源管理暂时无法打开。");}return;}
@@ -784,6 +789,20 @@ public class MainActivity extends Activity {
       if(which==5){try{startActivity(new Intent(this,MemoryCenterActivity.class));}catch(Exception e){showInfo("无法打开","长期记忆中心暂时无法打开。");}return;}
       if(which==6){try{startActivity(new Intent(this,ChatAssistantActivity.class));}catch(Exception e){showInfo("无法打开","智能助手暂时无法打开。");}return;}
       if(which==7){try{startActivity(new Intent(this,CastReceiverActivity.class));}catch(Exception e){showInfo("无法打开","投屏接收器暂时无法打开。");}return;}
+      if(which==8){
+        Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        pick.addCategory(Intent.CATEGORY_OPENABLE);
+        pick.setType("image/*");
+        pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try{startActivityForResult(pick,REQUEST_CUSTOM_WALLPAPER);}catch(Exception e){showInfo("无法打开","当前设备无法打开图片选择器。");}
+        return;
+      }
+      if(which==9){
+        getSharedPreferences(PREFS,MODE_PRIVATE).edit().remove(CUSTOM_WALL_KEY).apply();
+        rootView.setBackgroundColor(bg());applyHeroWallpaper();
+        showInfo("已恢复内置壁纸","已恢复当前主题的内置背景。");
+        return;
+      }
       if(which==4){
         boolean enabled=!getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("analytics_opt_in",false);
         getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("analytics_opt_in",enabled).apply();
@@ -801,6 +820,37 @@ public class MainActivity extends Activity {
       }).setNegativeButton("取消",null).show();
     }).setNegativeButton("取消",null).show();
   }
+  private void applyCustomWallpaper(){
+    String saved=getSharedPreferences(PREFS,MODE_PRIVATE).getString(CUSTOM_WALL_KEY,"");
+    if(saved==null||saved.isEmpty()||rootView==null)return;
+    try{
+      Uri uri=Uri.parse(saved);
+      android.graphics.Bitmap bitmap;
+      try(java.io.InputStream in=getContentResolver().openInputStream(uri)){bitmap=BitmapFactory.decodeStream(in);}
+      if(bitmap==null)return;
+      BitmapDrawable wallpaper=new BitmapDrawable(getResources(),bitmap);
+      wallpaper.setGravity(Gravity.FILL);
+      rootView.setBackground(wallpaper);
+      if(heroView!=null){
+        BitmapDrawable heroWallpaper=new BitmapDrawable(getResources(),bitmap);
+        heroWallpaper.setGravity(Gravity.FILL);
+        heroView.setBackground(heroWallpaper);
+      }
+    }catch(Exception ignored){ }
+  }
+
+  @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+    super.onActivityResult(requestCode,resultCode,data);
+    if(requestCode!=REQUEST_CUSTOM_WALLPAPER||resultCode!=RESULT_OK||data==null||data.getData()==null)return;
+    Uri uri=data.getData();
+    try{
+      getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString(CUSTOM_WALL_KEY,uri.toString()).apply();
+      applyCustomWallpaper();
+      showInfo("自定义壁纸已应用","已使用你选择的图片作为应用背景。以后重新打开应用仍会保留；可在设置中恢复内置壁纸。");
+    }catch(Exception e){showInfo("应用失败","无法读取这张图片，请换一张图片再试。");}
+  }
+
   private void showInfo(String title,String message){new AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("知道了",(d,w)->d.dismiss()).show();}
 
   private void refreshCatalog(boolean manual){
