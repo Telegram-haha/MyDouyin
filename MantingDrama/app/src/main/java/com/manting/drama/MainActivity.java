@@ -227,11 +227,71 @@ public class MainActivity extends Activity {
   private void renderImportedSources(){
     if(sourceResultList==null)return;sourceResultList.removeAllViews();
     addSourceHeader("已导入的 TVBox 站点",importedSites.length());
-    for(int i=0;i<importedSites.length();i++){JSONObject o=importedSites.optJSONObject(i);if(o==null)continue;TextView t=label("▣  "+o.optString("name","未命名站点")+"  ·  "+o.optString("type","")+"\n"+o.optString("api",""),12,true,fg);t.setPadding(dp(12),dp(8),dp(12),dp(8));t.setBackground(glassShape(0xAA4C526F,12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(5);sourceResultList.addView(t,p);}
+    for(int i=0;i<importedSites.length();i++){JSONObject o=importedSites.optJSONObject(i);if(o==null)continue;final JSONObject site=o;TextView t=label("▣  "+o.optString("name","未命名站点")+"  ·  "+o.optString("type","")+"\n"+o.optString("api","")+"\n点击浏览（标准 MacCMS JSON API）",12,true,fg);t.setPadding(dp(12),dp(8),dp(12),dp(8));t.setBackground(glassShape(0xAA4C526F,12));t.setFocusable(true);t.setClickable(true);t.setOnClickListener(v->browseCmsSite(site));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(5);sourceResultList.addView(t,p);}
     addSourceHeader("M3U 直播频道（播放前确认授权）",importedChannels.length());
     for(int i=0;i<importedChannels.length();i++){JSONObject o=importedChannels.optJSONObject(i);if(o==null)continue;final String name=o.optString("name","频道"),url=o.optString("url","");TextView t=label("▶  "+name,13,true,fg);t.setPadding(dp(12),dp(10),dp(12),dp(10));t.setBackground(glassShape(0xAA3D6270,12));t.setFocusable(true);t.setClickable(true);t.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("播放前确认").setMessage("请确认你拥有该频道的合法观看权限，且该来源允许在当前地区播放。").setNegativeButton("取消",null).setPositiveButton("我有权观看",(d,w)->{Intent play=new Intent(this,PlayerActivity.class);play.putExtra(PlayerActivity.EXTRA_URL,url);play.putExtra(PlayerActivity.EXTRA_TITLE,name);startActivity(play);}).show());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(5);sourceResultList.addView(t,p);}
     addSourceHeader("EPG 节目单（最多展示前 30 条）",importedPrograms.length());
     for(int i=0;i<Math.min(importedPrograms.length(),30);i++){JSONObject o=importedPrograms.optJSONObject(i);if(o!=null)sourceResultList.addView(label(o.optString("channel","")+" · "+o.optString("title",""),12,false,muted));}
+  }
+  private String cmsEndpoint(String api,String query){
+    String base=api.trim();if(base.isEmpty())return "";
+    if(base.contains("?"))return base+(base.endsWith("?")||base.endsWith("&")?"":"&")+query;
+    return base+"?"+query;
+  }
+  private void browseCmsSite(JSONObject site){
+    String api=site.optString("api","").trim();
+    if(!api.startsWith("https://")){showInfo("暂不支持","该站点不是 HTTPS JSON API，或需要 TVBox 专有爬虫/扩展。");return;}
+    EditText q=new EditText(this);q.setSingleLine(true);q.setHint("输入影视名称；留空加载最新内容");
+    new AlertDialog.Builder(this).setTitle(site.optString("name","影视站点"))
+      .setMessage("当前内置兼容模式支持标准 MacCMS JSON API 的列表、搜索及基础播放地址解析。")
+      .setView(q).setNegativeButton("取消",null)
+      .setPositiveButton("搜索 / 加载",(d,w)->loadCmsList(site,q.getText().toString().trim())).show();
+  }
+  private void loadCmsList(JSONObject site,String keyword){
+    String api=site.optString("api","").trim();String query="ac=list&pg=1&limit=30";
+    if(!keyword.isEmpty())query+="&wd="+Uri.encode(keyword);
+    fetchCmsJson(cmsEndpoint(api,query),data->{
+      JSONArray rows=data.optJSONArray("list");if(rows==null&&data.optJSONObject("data")!=null)rows=data.optJSONObject("data").optJSONArray("list");
+      if(rows==null){showInfo("接口格式不兼容","该接口没有返回标准 MacCMS list 数组。可能需要专有爬虫或其他协议。");return;}
+      JSONArray found=rows;
+      String[] names=new String[found.length()];
+      for(int i=0;i<found.length();i++){JSONObject item=found.optJSONObject(i);names[i]=item==null?"未命名":item.optString("vod_name",item.optString("name","未命名"));}
+      if(names.length==0){showInfo("没有搜索结果","接口已连接，但没有返回影视条目。");return;}
+      new AlertDialog.Builder(this).setTitle(site.optString("name","影视列表")).setItems(names,(dialog,which)->{
+        JSONObject item=found.optJSONObject(which);if(item!=null)loadCmsDetail(site,item);
+      }).setNegativeButton("关闭",null).show();
+    });
+  }
+  private interface CmsResult{void onResult(JSONObject data);}
+  private void fetchCmsJson(String address,CmsResult callback){
+    if(!address.startsWith("https://")){showInfo("地址无效","仅允许 HTTPS API。");return;}
+    new Thread(()->{HttpURLConnection c=null;try{
+      c=(HttpURLConnection)new URL(address).openConnection();c.setConnectTimeout(8000);c.setReadTimeout(12000);c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","MantingDrama/2.3");
+      int code=c.getResponseCode();if(code<200||code>=300)throw new Exception("HTTP "+code);
+      BufferedReader br=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));StringBuilder b=new StringBuilder();String line;while((line=br.readLine())!=null&&b.length()<2500000)b.append(line);br.close();
+      JSONObject json=new JSONObject(b.toString());main.post(()->callback.onResult(json));
+    }catch(Exception e){main.post(()->showInfo("影视接口请求失败",e.getMessage()==null?"返回内容无法识别":e.getMessage()));}finally{if(c!=null)c.disconnect();}}).start();
+  }
+  private void loadCmsDetail(JSONObject site,JSONObject item){
+    String api=site.optString("api","");String id=item.optString("vod_id",item.optString("id",""));
+    if(id.isEmpty()){showInfo("无法读取详情","站点没有提供标准 vod_id。");return;}
+    fetchCmsJson(cmsEndpoint(api,"ac=detail&ids="+Uri.encode(id)),data->{
+      JSONArray rows=data.optJSONArray("list");if(rows==null&&data.optJSONObject("data")!=null)rows=data.optJSONObject("data").optJSONArray("list");
+      JSONObject detail=rows!=null&&rows.length()>0?rows.optJSONObject(0):null;
+      if(detail==null){showInfo("详情不可用","站点没有返回标准详情数据。");return;}
+      String title=detail.optString("vod_name",item.optString("vod_name","影视内容"));
+      String play=detail.optString("vod_play_url","");
+      if(play.isEmpty()){showInfo("暂无播放地址","该条目可能需要登录、会员或专有播放器，暂不能播放。");return;}
+      java.util.ArrayList<String> routes=new java.util.ArrayList<>();
+      String[] sources=play.split("\\$\\$\\$");
+      for(String source:sources){String[] eps=source.split("#");for(String ep:eps){int p=ep.indexOf("$");if(p<0)continue;String u=ep.substring(p+1).trim();if(u.startsWith("https://")&&!routes.contains(u))routes.add(u);}}
+      if(routes.isEmpty()){showInfo("没有可用线路","未解析到 HTTPS 播放地址。不会自动打开不安全的 HTTP 链接。");return;}
+      String[] choices=new String[routes.size()];for(int i=0;i<routes.size();i++)choices[i]="线路 "+(i+1);
+      new AlertDialog.Builder(this).setTitle(title).setMessage("请确认该站点拥有该影视内容的合法播放授权，且允许你所在地区观看。")
+        .setItems(choices,(d,which)->new AlertDialog.Builder(this).setTitle("播放确认").setMessage("只有在你确认该来源合法、免费且允许当前地区观看时才继续。").setNegativeButton("取消",null).setPositiveButton("确认播放",(dd,ww)->{
+          Intent playIntent=new Intent(this,PlayerActivity.class);playIntent.putExtra(PlayerActivity.EXTRA_URL,routes.get(which));playIntent.putExtra(PlayerActivity.EXTRA_TITLE,title);startActivity(playIntent);
+        }).show()).setNegativeButton("取消",null).show();
+    });
   }
   private void addSourceHeader(String title,int count){TextView h=label(title+"  ("+count+")",14,true,fg);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(34));p.topMargin=dp(8);sourceResultList.addView(h,p);}
   private void showSourceManagerDialog(){showSingleSourceDialog("source_vod","影视数据源接口（TVBox JSON）");}
