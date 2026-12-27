@@ -44,8 +44,11 @@ def validate(apk=None):
         raise SystemExit("The app does not load its bundled theme presets.")
     themes = read_json(ROOT / "MantingDrama/app/src/main/assets/themes.json")
     names = [item.get("name") for item in themes.get("themes", [])]
-    if themes.get("defaultTheme") != "月夜蓝" or names != ["月夜蓝", "星云紫", "海湾月光", "午夜森林", "极光深蓝"]:
-        raise SystemExit("The bundled theme set or default theme does not match the approved Manting design.")
+    expected_names = ["月下樱庭", "紫藤茶寮", "湖畔晚霞", "灯影书阁", "水墨花庭"]
+    if themes.get("defaultTheme") != "月下樱庭" or names != expected_names:
+        raise SystemExit("The bundled warm-lavender theme set or default theme does not match the approved Manting design.")
+    if "REQUEST_CUSTOM_WALLPAPER" not in main_source or "ACTION_OPEN_DOCUMENT" not in main_source or "takePersistableUriPermission" not in main_source:
+        raise SystemExit("The app does not support selecting and retaining a custom wallpaper from device storage.")
     if apk:
         with zipfile.ZipFile(apk) as archive:
             embedded = json.loads(archive.read("assets/catalog-seed.json").decode("utf-8"))
