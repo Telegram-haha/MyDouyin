@@ -22,6 +22,11 @@ import android.text.TextWatcher;
 import android.text.Editable;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import androidx.work.Constraints;
+import androidx.work.ExistingPeriodicWorkPolicy;
+import androidx.work.NetworkType;
+import androidx.work.PeriodicWorkRequest;
+import androidx.work.WorkManager;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
@@ -189,12 +194,41 @@ public class MainActivity extends Activity {
   }
 
   // Home layout: music player and poster-first trending shelf.
+  private void scheduleMusicHealthCheck(){
+    try{
+      Constraints constraints=new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
+      PeriodicWorkRequest request=new PeriodicWorkRequest.Builder(MusicHealthWorker.class,1,java.util.concurrent.TimeUnit.DAYS)
+        .setConstraints(constraints).build();
+      WorkManager.getInstance(getApplicationContext()).enqueueUniquePeriodicWork(
+        "manting_music_health_daily",ExistingPeriodicWorkPolicy.KEEP,request);
+    }catch(Exception e){
+      android.util.Log.w("MantingDrama","Daily music health check could not be scheduled",e);
+    }
+  }
+
+  private void showMusicHealthStatus(){
+    android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);
+    long last=p.getLong("music_health_last_check",0L);
+    int checked=p.getInt("music_health_checked_count",0);
+    int healthy=p.getInt("music_health_available_count",0);
+    int failed=p.getInt("music_health_failed_count",0);
+    String message;
+    if(last<=0){
+      message="已安排每日周期检查（需要设备联网并由系统调度执行）。目前没有通过免费、合法授权和可播放性核验的音乐来源，因此不会展示未经核验的歌曲。";
+    }else{
+      String when=java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(last));
+      message="上次检查："+when+"\n核验来源："+checked+"\n可用来源："+healthy+"\n失效来源："+failed+
+        (checked==0?"\n目前没有符合免费与合法授权条件的音乐来源，不会展示歌曲。":"");
+    }
+    showInfo("免费音乐源健康检查",message);
+  }
+
   private void buildMusicAndTrending(LinearLayout body){
     LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);
     LinearLayout music=new LinearLayout(this);music.setOrientation(LinearLayout.VERTICAL);music.setPadding(dp(18),dp(14),dp(18),dp(14));music.setBackground(glassShape(0xCC101B31,18));
     music.addView(label("♫  音乐播放器",18,true,fg));
     music.addView(label("免费授权曲目将在核验后显示",12,false,muted));
-    TextView play=label("查看音乐状态",13,true,fg);play.setGravity(Gravity.CENTER);play.setBackground(glassShape(0xAA315D8B,18));play.setFocusable(true);play.setClickable(true);play.setOnClickListener(v->showInfo("免费音乐","目前没有同时通过免费、合法授权和稳定播放核验的曲目，因此暂不展示或播放未核验歌曲。音乐源按每天一次的规则检查。"));
+    TextView play=label("查看音乐状态",13,true,fg);play.setGravity(Gravity.CENTER);play.setBackground(glassShape(0xAA315D8B,18));play.setFocusable(true);play.setClickable(true);play.setOnClickListener(v->showMusicHealthStatus());
     LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(dp(112),dp(34));pp.topMargin=dp(12);music.addView(play,pp);
     row.addView(music,new LinearLayout.LayoutParams(dp(250),dp(142)));
     LinearLayout trending=new LinearLayout(this);trending.setOrientation(LinearLayout.VERTICAL);trending.setPadding(dp(16),dp(10),dp(8),dp(8));
