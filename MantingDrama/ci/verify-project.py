@@ -46,17 +46,17 @@ if not isinstance(data.get("categories"), list):
     fail("catalog.categories must be an array")
 
 java = java_path.read_text(encoding="utf-8")
-wall_names = re.search(r'WALL_NAMES\s*=\s*\{([^}]+)\}', java)
+wall_names = re.search(r"WALL_NAMES\s*=\s*\{([^}]+)\}", java)
 if not wall_names:
     fail("cannot locate built-in wallpaper names")
 names = re.findall(r'"([^"]+)"', wall_names.group(1))
 if len(names) < 5 or len(names) != len(set(names)):
     fail("at least five uniquely named built-in themes are required")
 
-colors = re.search(r'WALL_COLORS\s*=\s*\{(.*?)\n  \};', java, re.S)
+colors = re.search(r"WALL_COLORS\s*=\s*\{(.*?)\n  \};", java, re.S)
 if not colors:
     fail("cannot locate wallpaper color palettes")
-palette_count = len(re.findall(r'\{Color\.rgb\\(', colors.group(1)))
+palette_count = len(re.findall(r"\{Color\.rgb\(", colors.group(1)))
 if palette_count < 5:
     fail("at least five built-in color palettes are required")
 
