@@ -119,19 +119,23 @@ public final class ProxySettings {
 
   /** WebView proxy override is process-wide and only supports unauthenticated HTTP proxies here. */
   public static boolean applyWebViewProxy(Context context, Executor executor, Runnable completion) {
-    if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE) || !isEnabled(context) || !"HTTP".equals(type(context))) return false;
-    String[] auth = credentials(context);
-    if (auth[0] != null && !auth[0].isEmpty()) return false;
-    ProxyConfig config = new ProxyConfig.Builder().addProxyRule(host(context) + ":" + port(context)).build();
-    ProxyController.getInstance().setProxyOverride(config, executor, completion);
-    return true;
+    try {
+      if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE) || !isEnabled(context) || !"HTTP".equals(type(context))) return false;
+      String[] auth = credentials(context);
+      if (auth[0] != null && !auth[0].isEmpty()) return false;
+      ProxyConfig config = new ProxyConfig.Builder().addProxyRule(host(context) + ":" + port(context)).build();
+      ProxyController.getInstance().setProxyOverride(config, executor, completion);
+      return true;
+    } catch (Exception ignored) {
+      return false;
+    }
   }
 
   public static void clearWebViewProxy(Executor executor) {
-    if (WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
-      try { ProxyController.getInstance().clearProxyOverride(executor, () -> {}); }
-      catch (Exception ignored) {}
-    }
+    try {
+      if (WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE))
+        ProxyController.getInstance().clearProxyOverride(executor, () -> {});
+    } catch (Exception ignored) {}
   }
 
   private static SecretKey getKey() throws Exception {
