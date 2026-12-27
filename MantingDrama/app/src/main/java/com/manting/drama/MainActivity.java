@@ -619,7 +619,7 @@ public class MainActivity extends Activity {
       if(bitmap==null)throw new IllegalStateException("图片无法解码");
       BitmapDrawable wallpaper=new BitmapDrawable(getResources(),bitmap);wallpaper.setGravity(Gravity.FILL);
       rootView.setBackground(wallpaper);
-      if(heroView!=null)heroView.setBackground(wallpaper);
+      if(heroView!=null){BitmapDrawable heroWallpaper=new BitmapDrawable(getResources(),bitmap);heroWallpaper.setGravity(Gravity.FILL);heroView.setBackground(heroWallpaper);}
     }catch(Exception e){
       customWallpaperUri="";
       getSharedPreferences(PREFS,MODE_PRIVATE).edit().remove(CUSTOM_WALL_KEY).apply();
