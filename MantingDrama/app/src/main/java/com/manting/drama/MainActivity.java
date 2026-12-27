@@ -229,7 +229,7 @@ public class MainActivity extends Activity {
     addSourceHeader("已导入的 TVBox 站点",importedSites.length());
     for(int i=0;i<importedSites.length();i++){JSONObject o=importedSites.optJSONObject(i);if(o==null)continue;final JSONObject site=o;TextView t=label("▣  "+o.optString("name","未命名站点")+"  ·  "+o.optString("type","")+"\n"+o.optString("api","")+"\n点击浏览（标准 MacCMS JSON API）",12,true,fg);t.setPadding(dp(12),dp(8),dp(12),dp(8));t.setBackground(glassShape(0xAA4C526F,12));t.setFocusable(true);t.setClickable(true);t.setOnClickListener(v->browseCmsSite(site));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(5);sourceResultList.addView(t,p);}
     addSourceHeader("M3U 直播频道（播放前确认授权）",importedChannels.length());
-    for(int i=0;i<importedChannels.length();i++){JSONObject o=importedChannels.optJSONObject(i);if(o==null)continue;final String name=o.optString("name","频道"),url=o.optString("url","");TextView t=label("▶  "+name,13,true,fg);t.setPadding(dp(12),dp(10),dp(12),dp(10));t.setBackground(glassShape(0xAA3D6270,12));t.setFocusable(true);t.setClickable(true);t.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("播放前确认").setMessage("请确认你拥有该频道的合法观看权限，且该来源允许在当前地区播放。").setNegativeButton("取消",null).setPositiveButton("我有权观看",(d,w)->{Intent play=new Intent(this,PlayerActivity.class);play.putExtra(PlayerActivity.EXTRA_URL,url);play.putExtra(PlayerActivity.EXTRA_TITLE,name);startActivity(play);}).show());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(5);sourceResultList.addView(t,p);}
+    for(int i=0;i<importedChannels.length();i++){JSONObject o=importedChannels.optJSONObject(i);if(o==null)continue;final String name=o.optString("name","频道"),url=o.optString("url","");String epg=findProgramForChannel(o);TextView t=label("▶  "+name+"   ·   "+o.optString("group","未分组")+"\\n"+(epg.isEmpty()?"暂无匹配节目单":"正在播出/节目单："+epg),13,true,fg);t.setPadding(dp(12),dp(10),dp(12),dp(10));t.setBackground(glassShape(0xAA3D6270,12));t.setFocusable(true);t.setClickable(true);t.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("播放前确认").setMessage("请确认你拥有该频道的合法观看权限，且该来源允许在当前地区播放。").setNegativeButton("取消",null).setPositiveButton("我有权观看",(d,w)->{Intent play=new Intent(this,PlayerActivity.class);play.putExtra(PlayerActivity.EXTRA_URL,url);play.putExtra(PlayerActivity.EXTRA_TITLE,name);startActivity(play);}).show());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(5);sourceResultList.addView(t,p);}
     addSourceHeader("EPG 节目单（最多展示前 30 条）",importedPrograms.length());
     for(int i=0;i<Math.min(importedPrograms.length(),30);i++){JSONObject o=importedPrograms.optJSONObject(i);if(o!=null)sourceResultList.addView(label(o.optString("channel","")+" · "+o.optString("title",""),12,false,muted));}
   }
@@ -293,6 +293,11 @@ public class MainActivity extends Activity {
         }).show()).setNegativeButton("取消",null).show();
     });
   }
+  private String findProgramForChannel(JSONObject channel){
+    String id=channel.optString("tvgId","").trim(),name=channel.optString("name","").trim();
+    for(int i=0;i<importedPrograms.length();i++){JSONObject p=importedPrograms.optJSONObject(i);if(p==null)continue;String ch=p.optString("channel","");if((!id.isEmpty()&&id.equalsIgnoreCase(ch))||(!name.isEmpty()&&name.equalsIgnoreCase(ch)))return p.optString("title","");}
+    return "";
+  }
   private void addSourceHeader(String title,int count){TextView h=label(title+"  ("+count+")",14,true,fg);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(34));p.topMargin=dp(8);sourceResultList.addView(h,p);}
   private void showSourceManagerDialog(){showSingleSourceDialog("source_vod","影视数据源接口（TVBox JSON）");}
   private void showSingleSourceDialog(String key,String title){
@@ -310,8 +315,11 @@ public class MainActivity extends Activity {
       BufferedReader br=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));StringBuilder data=new StringBuilder();String line;while((line=br.readLine())!=null&&data.length()<3000000)data.append(line).append("\n");br.close();
       String body=data.toString();int count=0;String kind;JSONArray parsed=new JSONArray();
       if("source_live".equals(key)){
-        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?m)^#EXTINF:[^,]*(?:,([^\\r\\n]*))?\\r?\\n([^#\\r\\n]+)",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);
-        while(m.find()){String title=m.group(1)==null?"频道":m.group(1).trim();String stream=m.group(2).trim();if(!stream.startsWith("https://"))continue;JSONObject item=new JSONObject();item.put("name",title);item.put("url",stream);parsed.put(item);count++;}
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?m)^#EXTINF:([^\\r\\n]*),([^\\r\\n]*)\\r?\\n([^#\\r\\n]+)",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);
+        while(m.find()){String attrs=m.group(1),title=m.group(2).trim(),stream=m.group(3).trim();if(!stream.startsWith("https://"))continue;JSONObject item=new JSONObject();item.put("name",title.isEmpty()?"频道":title);item.put("url",stream);
+          java.util.regex.Matcher tvg=java.util.regex.Pattern.compile("tvg-id=[\\\"']([^\\\"']+)",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(attrs);if(tvg.find())item.put("tvgId",tvg.group(1));
+          java.util.regex.Matcher grp=java.util.regex.Pattern.compile("group-title=[\\\"']([^\\\"']+)",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(attrs);if(grp.find())item.put("group",grp.group(1));
+          parsed.put(item);count++;}
         kind="M3U 频道";
       }else if("source_epg".equals(key)){
         java.util.regex.Matcher m=java.util.regex.Pattern.compile("<programme\\b[^>]*channel=[\\\"']([^\\\"']+)[\\\"'][^>]*>(.*?)</programme>",java.util.regex.Pattern.CASE_INSENSITIVE|java.util.regex.Pattern.DOTALL).matcher(body);
