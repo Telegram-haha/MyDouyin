@@ -28,7 +28,7 @@ android {
         applicationId 'com.manting.drama'
         minSdk 23
         targetSdk 28
-        versionCode 6
-        versionName '2.2-player-preview'
+        versionCode 7
+        versionName '2.3-cms-source-preview'
     }
 }
