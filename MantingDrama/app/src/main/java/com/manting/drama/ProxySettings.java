@@ -2,12 +2,12 @@ package com.manting.drama;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Build;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
-import android.webkit.ProxyConfig;
-import android.webkit.ProxyController;
+import androidx.webkit.ProxyConfig;
+import androidx.webkit.ProxyController;
+import androidx.webkit.WebViewFeature;
 
 import java.net.InetSocketAddress;
 import java.net.Proxy;
@@ -119,7 +119,7 @@ public final class ProxySettings {
 
   /** WebView proxy override is process-wide and only supports unauthenticated HTTP proxies here. */
   public static boolean applyWebViewProxy(Context context, Executor executor, Runnable completion) {
-    if (Build.VERSION.SDK_INT < 28 || !isEnabled(context) || !"HTTP".equals(type(context))) return false;
+    if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE) || !isEnabled(context) || !"HTTP".equals(type(context))) return false;
     String[] auth = credentials(context);
     if (auth[0] != null && !auth[0].isEmpty()) return false;
     ProxyConfig config = new ProxyConfig.Builder().addProxyRule(host(context) + ":" + port(context)).build();
