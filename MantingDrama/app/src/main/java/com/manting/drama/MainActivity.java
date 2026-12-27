@@ -542,19 +542,28 @@ public class MainActivity extends Activity {
   }
   private void loadFeaturedImage(String imageUrl){
     Thread t=new Thread(()->{
-      HttpURLConnection c=null;
       try{
-        c=(HttpURLConnection)new URL(imageUrl).openConnection();c.setConnectTimeout(7000);c.setReadTimeout(7000);
-        c.setRequestProperty("User-Agent","MantingDrama/2.1");
+        Request request=new Request.Builder().url(imageUrl).header("User-Agent","MantingDrama/2.7").get().build();
+        byte[] bytes;
+        try(Response response=ProxySettings.createClient(this).newCall(request).execute()){
+          if(!response.isSuccessful()||response.body()==null)throw new Exception("图片请求失败");
+          if(response.body().contentLength()>3*1024*1024)throw new Exception("图片超过3MB安全限制");
+          java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+          try(java.io.InputStream in=response.body().byteStream()){
+            byte[] buffer=new byte[8192];int count;
+            while((count=in.read(buffer))!=-1){if(out.size()+count>3*1024*1024)throw new Exception("图片超过3MB安全限制");out.write(buffer,0,count);}
+          }
+          bytes=out.toByteArray();
+        }
         BitmapFactory.Options bounds=new BitmapFactory.Options();bounds.inJustDecodeBounds=true;
-        BitmapFactory.decodeStream(c.getInputStream(),null,bounds);c.disconnect();c=null;
+        BitmapFactory.decodeByteArray(bytes,0,bytes.length,bounds);
         int sample=1;while(bounds.outWidth/sample>900||bounds.outHeight/sample>700)sample*=2;
-        c=(HttpURLConnection)new URL(imageUrl).openConnection();c.setConnectTimeout(7000);c.setReadTimeout(7000);
-        c.setRequestProperty("User-Agent","MantingDrama/2.1");BitmapFactory.Options opts=new BitmapFactory.Options();opts.inSampleSize=sample;
-        Bitmap bitmap=BitmapFactory.decodeStream(c.getInputStream(),null,opts);
+        BitmapFactory.Options opts=new BitmapFactory.Options();opts.inSampleSize=sample;
+        Bitmap bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);
         if(bitmap!=null)main.post(()->{if(featuredImageView!=null)featuredImageView.setImageBitmap(bitmap);});
-      }catch(Exception ignored){}finally{if(c!=null)c.disconnect();}
-    });t.setDaemon(true);t.start();
+      }catch(Exception ignored){}
+    });
+    t.setDaemon(true);t.start();
   }
 
   private void buildLibrarySection(LinearLayout body){
