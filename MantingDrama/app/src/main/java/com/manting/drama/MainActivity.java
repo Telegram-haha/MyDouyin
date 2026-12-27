@@ -537,6 +537,13 @@ public class MainActivity extends Activity {
   private void openCatalogItem(JSONObject item,String title,String url,boolean portal){
     String id=item.optString("id",title);recordHistory(id);reportAnalytics("content_open",id);
     try{
+      if(portal){
+        Intent open=new Intent(this,PortalActivity.class);
+        open.putExtra(PortalActivity.EXTRA_URL,url);
+        open.putExtra(PortalActivity.EXTRA_TITLE,title);
+        startActivity(open);
+        return;
+      }
       if(!portal){
         java.util.ArrayList<String> safeRoutes=new java.util.ArrayList<>();
         JSONArray routes=item.optJSONArray("playbackRoutes");
