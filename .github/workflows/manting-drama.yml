@@ -84,6 +84,7 @@ jobs:
               {
                 echo
                 echo "Second attempt exit code: ${second_status}"
+                cat build-diagnostics/attempt-2.log >> build-diagnostics/failure-summary.txt
                 echo "Automatic recovery exhausted. No blind source edits were made."
                 echo "Review the compiler/manifest/dependency diagnostics above."
               } >> build-diagnostics/failure-summary.txt
