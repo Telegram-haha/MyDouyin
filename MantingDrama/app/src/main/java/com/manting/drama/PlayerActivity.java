@@ -95,6 +95,9 @@ public class PlayerActivity extends Activity {
           clearPlaybackPosition();
         }
       }
+      @Override public void onPositionDiscontinuity(Player.PositionInfo oldPosition,Player.PositionInfo newPosition,int reason) {
+        if(reason==Player.DISCONTINUITY_REASON_SEEK)resumePositionMs=newPosition.positionMs;
+      }
       @Override public void onPlayerError(PlaybackException error) {
         if(player!=null)resumePositionMs=Math.max(resumePositionMs,player.getCurrentPosition());
         savePlaybackPosition();
