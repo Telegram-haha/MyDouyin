@@ -48,13 +48,13 @@ public class PlayerActivity extends Activity {
       String url=getIntent().getStringExtra(EXTRA_URL);
       if(url!=null)routes.add(url);
     }
-    sortRoutesByLocalReliability();
     routeHealth=getSharedPreferences("manting_route_health",MODE_PRIVATE);
     for(String route:routes){
       if(route==null||!route.startsWith("https://")){
         Toast.makeText(this,"播放地址无效或不安全",Toast.LENGTH_LONG).show();finish();return;
       }
     }
+    sortRoutesByLocalReliability();
     if(routes.isEmpty()){Toast.makeText(this,"没有经过授权和播放核验的线路",Toast.LENGTH_LONG).show();finish();return;}
     playerView=new PlayerView(this);
     playerView.setUseController(true);
