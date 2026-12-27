@@ -40,6 +40,14 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      # Preserve the same debug signing identity between APK builds so users can
+      # install an update without uninstalling the previous personal-use build.
+      - name: Restore stable personal-use signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: manting-debug-signing-v1
+
       - name: Verify catalogue, themes and Android package inputs
         shell: bash
         run: |
@@ -103,6 +111,12 @@ jobs:
           BADGING="$("$AAPT" dump badging "$APK")"
           grep -q "package: name='com.manting.drama'" <<< "$BADGING"
           grep -q "application-label:'曼婷专享港剧'" <<< "$BADGING"
+          grep -q "sdkVersion:'23'" <<< "$BADGING"
+          grep -q "targetSdkVersion:'28'" <<< "$BADGING"
+          if grep -q "^native-code:" <<< "$BADGING"; then
+            echo "Unexpected native ABI restriction; this TV APK must remain architecture-neutral."
+            exit 1
+          fi
           cp "$APK" '曼婷专享港剧.apk'
           sha256sum '曼婷专享港剧.apk' | tee build-diagnostics/apk-sha256.txt
 
