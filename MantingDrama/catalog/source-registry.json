@@ -171,6 +171,28 @@
         "Verify that the full film and soundtrack are included in the public-domain designation",
         "Test target-region access and Android 9 hardware decode"
       ]
+    },
+    {
+      "id": "tvb-anywhere-sgmy-youtube",
+      "name": "TVB Anywhere（SG MY）官方 YouTube 港剧频道",
+      "contentTypes": [
+        "series",
+        "drama",
+        "episode"
+      ],
+      "region": "Singapore and Malaysia; individual video availability may vary",
+      "url": "https://www.youtube.com/@tvbanywhere_sgmy",
+      "status": "official_portal_added",
+      "access": "Verified official TVB channel. Channel description advertises a free drama area and regular uploads. Viewing stays on YouTube's official page; video reuse, direct stream extraction, downloading, and native in-app playback are not permitted by this integration.",
+      "integration": "OfficialPortalActivity WebView to the official YouTube channel only; no stream extraction or native playback",
+      "evidence": [
+        "https://www.youtube.com/channel/UC6xVm161oqITVgVJ5AIW-Xw"
+      ],
+      "nextChecks": [
+        "Check each title's free/paid status and target-region availability on YouTube",
+        "Confirm Android 9 WebView and TV/projector navigation on the target device",
+        "Keep all videos out of the native playback catalogue"
+      ]
     }
   ],
   "contentExclusions": {
