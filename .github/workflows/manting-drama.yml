@@ -1,0 +1,43 @@
+name: Build Manting HK Drama APK
+on:
+  push:
+    branches: [manting-hk-drama]
+    paths:
+      - 'MantingDrama/app/**'
+      - 'MantingDrama/catalog/**'
+      - 'MantingDrama/build.gradle'
+      - 'MantingDrama/settings.gradle'
+      - 'MantingDrama/gradle.properties'
+      - '.github/workflows/manting-drama.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build APK
+        run: gradle --no-daemon -p MantingDrama assembleDebug
+      - name: Verify APK package
+        run: |
+          APK='MantingDrama/app/build/outputs/apk/debug/app-debug.apk'
+          test -s "$APK"
+          unzip -t "$APK"
+          unzip -l "$APK" | grep -q 'classes.dex'
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/aapt" dump badging "$APK" | grep -E "package: name='com.manting.drama'|application-label:'曼婷专享港剧'"
+      - name: Publish APK
+        run: cp MantingDrama/app/build/outputs/apk/debug/app-debug.apk '曼婷专享港剧.apk'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 曼婷专享港剧-APK
+          path: 曼婷专享港剧.apk
+          retention-days: 90
