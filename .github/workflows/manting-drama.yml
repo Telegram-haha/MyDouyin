@@ -1,43 +1,119 @@
 name: Build Manting HK Drama APK
+
 on:
   push:
     branches: [manting-hk-drama]
     paths:
       - 'MantingDrama/app/**'
       - 'MantingDrama/catalog/**'
+      - 'MantingDrama/ci/**'
       - 'MantingDrama/build.gradle'
       - 'MantingDrama/settings.gradle'
       - 'MantingDrama/gradle.properties'
       - '.github/workflows/manting-drama.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: manting-drama-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  verify-and-build:
+    name: Verify, diagnose and build APK
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Build APK
-        run: gradle --no-daemon -p MantingDrama assembleDebug
-      - name: Verify APK package
+
+      - name: Verify catalogue, themes and Android package inputs
+        run: python3 MantingDrama/ci/verify-project.py
+
+      - name: Build APK with bounded automatic recovery
+        id: build
+        shell: bash
         run: |
+          set -uo pipefail
+          mkdir -p build-diagnostics
           APK='MantingDrama/app/build/outputs/apk/debug/app-debug.apk'
+          run_build() {
+            local attempt="$1"
+            shift
+            echo "===== BUILD ATTEMPT ${attempt} =====" | tee "build-diagnostics/attempt-${attempt}.log"
+            gradle --no-daemon --stacktrace -p MantingDrama "$@" assembleDebug 2>&1 | tee -a "build-diagnostics/attempt-${attempt}.log"
+            return "${PIPESTATUS[0]}"
+          }
+
+          if run_build 1; then
+            echo "build_status=success" >> "$GITHUB_OUTPUT"
+          else
+            first_status=$?
+            echo "First build failed (exit ${first_status}); classifying failure and applying safe recovery."
+            cat build-diagnostics/attempt-1.log > build-diagnostics/failure-summary.txt
+            {
+              echo "Detected failure classes:"
+              grep -E -i 'Could not resolve|Could not GET|timed out|Connection reset|No space left|daemon disappeared|corrupt|cannot find symbol|error:|Manifest merger failed|Duplicate class|Unsupported class file' build-diagnostics/attempt-1.log | tail -n 80 || true
+            } >> build-diagnostics/failure-summary.txt
+
+            # Safe recovery only: stop stale daemons and remove generated project outputs.
+            # Source files, user data and global Gradle caches are never deleted.
+            gradle --stop || true
+            rm -rf MantingDrama/.gradle MantingDrama/app/build MantingDrama/build
+
+            # Refresh dependency metadata and retry once. This can recover transient
+            # repository/network/cache failures without rewriting application source.
+            if run_build 2 --refresh-dependencies; then
+              echo "build_status=recovered_on_retry" >> "$GITHUB_OUTPUT"
+            else
+              second_status=$?
+              echo "build_status=failed" >> "$GITHUB_OUTPUT"
+              {
+                echo
+                echo "Second attempt exit code: ${second_status}"
+                echo "Automatic recovery exhausted. No blind source edits were made."
+                echo "Review the compiler/manifest/dependency diagnostics above."
+              } >> build-diagnostics/failure-summary.txt
+              exit "${second_status}"
+            fi
+          fi
+
           test -s "$APK"
-          unzip -t "$APK"
+          unzip -t "$APK" | tee build-diagnostics/apk-zip-check.txt
           unzip -l "$APK" | grep -q 'classes.dex'
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/aapt" dump badging "$APK" | grep -E "package: name='com.manting.drama'|application-label:'曼婷专享港剧'"
-      - name: Publish APK
-        run: cp MantingDrama/app/build/outputs/apk/debug/app-debug.apk '曼婷专享港剧.apk'
-      - uses: actions/upload-artifact@v4
+          AAPT="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)/aapt"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          grep -q "package: name='com.manting.drama'" <<< "$BADGING"
+          grep -q "application-label:'曼婷专享港剧'" <<< "$BADGING"
+          cp "$APK" '曼婷专享港剧.apk'
+          sha256sum '曼婷专享港剧.apk' | tee build-diagnostics/apk-sha256.txt
+
+      - name: Upload APK
+        if: success()
+        uses: actions/upload-artifact@v4
         with:
           name: 曼婷专享港剧-APK
           path: 曼婷专享港剧.apk
           retention-days: 90
+
+      - name: Upload diagnostics (including failed attempts)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: manting-build-diagnostics
+          path: build-diagnostics/
+          if-no-files-found: warn
+          retention-days: 30
