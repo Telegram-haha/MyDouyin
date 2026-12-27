@@ -157,7 +157,13 @@ public class MainActivity extends Activity {
     buildTopBar();
     ScrollView scroll=new ScrollView(this); LinearLayout body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(0,dp(10),0,dp(18)); scroll.addView(body);
     page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-    buildMusicAndTrending(body); buildLibrarySection(body); buildRecentSection(body); buildSourceManager(body);
+    buildHero(body);
+    buildCategorySection(body);
+    buildMusicAndTrending(body);
+    buildOwnerPanel(body);
+    buildLibrarySection(body);
+    buildRecentSection(body);
+    buildSourceManager(body);
     setContentView(rootView); applyCustomWallpaper(); if(selectedNav!=null) selectedNav.requestFocus();
   }
   private void rebuildNavigation(){
@@ -195,7 +201,7 @@ public class MainActivity extends Activity {
     TextView badge=label("  云端片库 · 内容持续更新  ",12,true,Color.WHITE); badge.setGravity(Gravity.CENTER); badge.setBackground(shape(accent,16));
     LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,dp(30)); bp.topMargin=dp(12); copy.addView(badge,bp);
     heroView.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-    TextView moon=label("🌕",78,true,Color.WHITE); moon.setGravity(Gravity.CENTER); heroView.addView(moon,new LinearLayout.LayoutParams(dp(160),dp(150)));
+    ImageView heroArt=new ImageView(this);heroArt.setImageDrawable(new MantingWallpaperDrawable(1));heroArt.setScaleType(ImageView.ScaleType.CENTER_CROP);heroArt.setBackground(shape(panel2,14));heroArt.setClipToOutline(true);heroView.addView(heroArt,new LinearLayout.LayoutParams(dp(160),dp(150)));
     LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(190)); hp.bottomMargin=dp(18); body.addView(heroView,hp);
   }
   private void applyHeroWallpaper(){
