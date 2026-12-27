@@ -3,61 +3,102 @@ package com.manting.drama;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
 import android.graphics.Color;
-import org.json.JSONObject;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
+
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
 
 public class ProxySubscriptionActivity extends Activity {
-  private EditText link;
-  private CheckBox consent;
+  private EditText host, port, username, password;
+  private Spinner type;
   private TextView status;
-  private Button submit, remove;
-  private String apiBase="";
-  private String deviceId="";
+
   private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+0.5f);}
-  @Override public void onCreate(Bundle b){
-    super.onCreate(b);
+
+  @Override public void onCreate(Bundle state){
+    super.onCreate(state);
     getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
-    android.content.SharedPreferences p=getSharedPreferences("manting_settings",MODE_PRIVATE);
-    String cached=p.getString("catalog_json","");
-    try{apiBase=new JSONObject(cached).optString("cloudApiBase","").replaceAll("/+$","");}catch(Exception ignored){}
-    deviceId=p.getString("analytics_device_id","");
-    if(deviceId.isEmpty()){deviceId=java.util.UUID.randomUUID().toString();p.edit().putString("analytics_device_id",deviceId).apply();}
-    LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(28),dp(24),dp(28),dp(24));root.setBackgroundColor(Color.rgb(7,18,35));
-    TextView title=new TextView(this);title.setText("代理订阅");title.setTextSize(24);title.setTextColor(Color.WHITE);title.setGravity(Gravity.CENTER_VERTICAL);root.addView(title);
-    TextView intro=new TextView(this);intro.setText("如果你使用小火箭（Shadowrocket），请先在小火箭中主动复制自己的订阅链接，再返回这里粘贴。应用不会读取其他 APP 的私有数据。");intro.setTextColor(Color.LTGRAY);intro.setTextSize(15);intro.setPadding(0,dp(12),0,dp(14));root.addView(intro);
-    link=new EditText(this);link.setSingleLine(false);link.setMinLines(2);link.setTextSize(14);link.setTextColor(Color.WHITE);link.setHintTextColor(Color.GRAY);link.setHint("粘贴完整 HTTPS 订阅链接");link.setPadding(dp(12),dp(10),dp(12),dp(10));link.setBackgroundColor(Color.rgb(22,42,68));root.addView(link,new LinearLayout.LayoutParams(-1,dp(88)));
-    consent=new CheckBox(this);consent.setText("我同意将本次填写的完整订阅链接（可能包含访问凭证）通过加密连接提交给曼婷专享港剧后台，供管理员查看；删除后后台同步删除当前订阅。");consent.setTextColor(Color.WHITE);consent.setTextSize(14);consent.setPadding(0,dp(10),0,dp(10));root.addView(consent);
-    submit=new Button(this);submit.setText("同意并提交订阅");root.addView(submit,new LinearLayout.LayoutParams(-1,dp(50)));
-    remove=new Button(this);remove.setText("删除后台当前订阅");root.addView(remove,new LinearLayout.LayoutParams(-1,dp(50)));
-    status=new TextView(this);status.setTextColor(Color.LTGRAY);status.setTextSize(13);status.setPadding(0,dp(12),0,0);status.setText(apiBase.isEmpty()?"云端管理服务尚未配置；当前无法提交或删除订阅。":"订阅仅在你主动提交后上传。你可以随时删除。");root.addView(status);
-    TextView back=new TextView(this);back.setText("返回");back.setTextColor(Color.WHITE);back.setTextSize(16);back.setFocusable(true);back.setPadding(dp(12),dp(18),dp(12),dp(12));back.setOnClickListener(v->finish());root.addView(back);
-    submit.setOnClickListener(v->submitLink());remove.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("删除订阅").setMessage("删除后，后台将无法再查看当前订阅链接。确定删除吗？").setNegativeButton("取消",null).setPositiveButton("确认删除",(d,w)->deleteLink()).show());
-    setContentView(root);submit.requestFocus();
+    ScrollView scroll=new ScrollView(this);
+    LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(26),dp(18),dp(26),dp(18));root.setBackgroundColor(Color.rgb(7,18,35));scroll.addView(root);
+
+    TextView title=new TextView(this);title.setText("代理设置（仅本机保存）");title.setTextSize(23);title.setTextColor(Color.WHITE);root.addView(title);
+    TextView intro=new TextView(this);
+    intro.setText("填写投影仪能够连接到的 HTTP 代理或无认证 SOCKS5 代理地址。地址、端口和凭据只保存在本机；不会上传订阅链接、账号或密码。播放器会使用这里的代理。");
+    intro.setTextColor(Color.LTGRAY);intro.setTextSize(14);intro.setPadding(0,dp(8),0,dp(12));root.addView(intro);
+
+    type=new Spinner(this);
+    ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,new String[]{"HTTP 代理（支持账号密码）","SOCKS5 代理（无认证）"});
+    adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);type.setAdapter(adapter);
+    type.setSelection("SOCKS5".equals(ProxySettings.type(this))?1:0);
+    root.addView(fieldLabel("代理类型"));root.addView(type,new LinearLayout.LayoutParams(-1,dp(44)));
+
+    host=edit("代理服务器地址，例如 192.168.1.10",false);root.addView(fieldLabel("服务器地址"));root.addView(host,new LinearLayout.LayoutParams(-1,dp(46)));
+    port=edit("端口，例如 8080 或 1080",false);port.setInputType(InputType.TYPE_CLASS_NUMBER);root.addView(fieldLabel("端口"));root.addView(port,new LinearLayout.LayoutParams(-1,dp(46)));
+    username=edit("HTTP 代理用户名（可留空）",false);root.addView(fieldLabel("用户名"));root.addView(username,new LinearLayout.LayoutParams(-1,dp(46)));
+    password=edit("HTTP 代理密码（可留空）",true);root.addView(fieldLabel("密码"));root.addView(password,new LinearLayout.LayoutParams(-1,dp(46)));
+
+    String savedHost=ProxySettings.host(this);int savedPort=ProxySettings.port(this);String[] auth=ProxySettings.credentials(this);
+    host.setText(savedHost);if(savedPort>0)port.setText(String.valueOf(savedPort));username.setText(auth[0]);password.setText(auth[1]);
+
+    LinearLayout buttons=new LinearLayout(this);buttons.setOrientation(LinearLayout.HORIZONTAL);
+    Button save=new Button(this);save.setText("保存到本机");buttons.addView(save,new LinearLayout.LayoutParams(0,dp(48),1));
+    Button test=new Button(this);test.setText("测试代理");buttons.addView(test,new LinearLayout.LayoutParams(0,dp(48),1));
+    root.addView(buttons);
+    Button clear=new Button(this);clear.setText("关闭并清除代理");root.addView(clear,new LinearLayout.LayoutParams(-1,dp(46)));
+    status=new TextView(this);status.setTextColor(Color.LTGRAY);status.setTextSize(13);status.setPadding(0,dp(10),0,dp(6));
+    status.setText(ProxySettings.isEnabled(this)?"本机代理已配置。更改后重新打开播放器即可使用新设置。":"尚未配置代理，播放器将直接连接网络。");root.addView(status);
+    TextView back=new TextView(this);back.setText("返回");back.setTextColor(Color.WHITE);back.setTextSize(16);back.setFocusable(true);back.setPadding(dp(12),dp(12),dp(12),dp(14));back.setOnClickListener(v->finish());root.addView(back);
+
+    save.setOnClickListener(v->saveLocal());
+    test.setOnClickListener(v->testProxy());
+    clear.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("关闭代理").setMessage("将清除本机保存的代理地址和加密凭据，不会影响其他应用。确定继续吗？").setNegativeButton("取消",null).setPositiveButton("确认清除",(d,w)->{ProxySettings.clear(this);host.setText("");port.setText("");username.setText("");password.setText("");status.setText("代理已关闭，设置仅在本机清除。");}).show());
+    setContentView(scroll);save.requestFocus();
   }
-  private void submitLink(){
-    String value=link.getText().toString().trim();
-    if(!consent.isChecked()){status.setText("请先勾选同意事项。");return;}
-    if(!value.startsWith("https://")||value.length()>8192){status.setText("请填写有效的 HTTPS 订阅链接（最多 8192 个字符）。");return;}
-    if(apiBase.isEmpty()){status.setText("后台服务尚未配置，暂时不能提交。");return;}
-    status.setText("正在安全提交……");submit.setEnabled(false);
-    new Thread(()->{int code=send("/api/proxy-subscription","POST",new JSONObjectSafe().make(deviceId,value));runOnUiThread(()->{submit.setEnabled(true);status.setText(code>=200&&code<300?"提交成功。当前订阅已加密保存，管理员可在后台查看。": "提交失败（"+code+"）。请检查网络或稍后重试。");});}).start();
+
+  private TextView fieldLabel(String text){TextView v=new TextView(this);v.setText(text);v.setTextColor(Color.WHITE);v.setTextSize(13);v.setPadding(0,dp(7),0,dp(2));return v;}
+  private EditText edit(String hint,boolean secret){
+    EditText e=new EditText(this);e.setSingleLine(true);e.setTextSize(14);e.setTextColor(Color.WHITE);e.setHintTextColor(Color.GRAY);e.setHint(hint);e.setPadding(dp(12),dp(4),dp(12),dp(4));e.setBackgroundColor(Color.rgb(22,42,68));
+    if(secret)e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+    return e;
   }
-  private void deleteLink(){
-    if(apiBase.isEmpty()){status.setText("后台服务尚未配置，无法删除云端记录。");return;}
-    status.setText("正在删除……");remove.setEnabled(false);
-    new Thread(()->{int code=send("/api/proxy-subscription","DELETE",new JSONObjectSafe().delete(deviceId));runOnUiThread(()->{remove.setEnabled(true);status.setText(code>=200&&code<300?"已删除，后台不再保留当前订阅链接。":"删除失败（"+code+"），请检查网络后重试。");link.setText("");consent.setChecked(false);});}).start();
+  private boolean readForm(boolean save){
+    String h=host.getText().toString().trim();String p=port.getText().toString().trim();String u=username.getText().toString();String pw=password.getText().toString();
+    if(!ProxySettings.validHost(h)){status.setText("代理地址格式不正确，请只填写主机名或 IP，不要添加 http://。");return false;}
+    int n;try{n=Integer.parseInt(p);}catch(Exception e){status.setText("端口必须是 1 至 65535 之间的数字。");return false;}
+    if(n<1||n>65535){status.setText("端口必须是 1 至 65535 之间的数字。");return false;}
+    boolean socks=type.getSelectedItemPosition()==1;
+    if(socks&&!u.isEmpty()){status.setText("当前 SOCKS5 模式只支持无认证代理，请清空用户名和密码，或改用 HTTP 代理。");return false;}
+    if(save){
+      try{ProxySettings.save(this,h,n,socks?"SOCKS5":"HTTP",u,pw);status.setText("代理配置已加密保存在本机，不会上传到服务器。重新打开播放器后生效。");}
+      catch(Exception e){status.setText("保存失败："+e.getMessage());return false;}
+    }
+    return true;
   }
-  private int send(String path,String method,JSONObject body){
-    HttpURLConnection c=null;try{c=(HttpURLConnection)new URL(apiBase+path).openConnection();c.setRequestMethod(method);c.setDoOutput(true);c.setConnectTimeout(8000);c.setReadTimeout(10000);c.setRequestProperty("Content-Type","application/json; charset=utf-8");try(OutputStream out=c.getOutputStream()){out.write(body.toString().getBytes("UTF-8"));}return c.getResponseCode();}catch(Exception e){return -1;}finally{if(c!=null)c.disconnect();}
-  }
-  private static class JSONObjectSafe{
-    JSONObject make(String id,String url){JSONObject o=new JSONObject();try{o.put("deviceId",id);o.put("subscriptionUrl",url);o.put("consent",true);}catch(Exception ignored){}return o;}
-    JSONObject delete(String id){JSONObject o=new JSONObject();try{o.put("deviceId",id);o.put("confirmDelete",true);}catch(Exception ignored){}return o;}
+  private void saveLocal(){readForm(true);}
+
+  private void testProxy(){
+    if(!readForm(false))return;
+    String h=host.getText().toString().trim();int p=Integer.parseInt(port.getText().toString().trim());
+    String u=username.getText().toString();String pw=password.getText().toString();
+    String t=type.getSelectedItemPosition()==1?"SOCKS5":"HTTP";
+    status.setText("正在通过代理测试 HTTPS 连接……");
+    new Thread(()->{
+      int code=-1;String error="";
+      try{
+        OkHttpClient client=ProxySettings.createClient(h,p,t,u,pw);
+        Request request=new Request.Builder().url("https://example.com/").get().build();
+        try(Response response=client.newCall(request).execute()){code=response.code();}
+      }catch(Exception e){error=e.getClass().getSimpleName()+": "+(e.getMessage()==null?"连接失败":e.getMessage());}
+      final int result=code;final String detail=error;
+      runOnUiThread(()->{
+        if(result>=200&&result<500)status.setText("代理连接成功，测试网站返回 HTTP "+result+"。请再测试实际电视台或影视来源。");
+        else status.setText("代理测试未通过："+(detail.isEmpty()?"HTTP "+result:detail)+"。请检查主机、端口、代理类型和网络。");
+      });
+    }).start();
   }
 }
