@@ -148,6 +148,14 @@ jobs:
           "$APKSIGNER" verify --print-certs '曼婷专享港剧.apk' | tee build-diagnostics/apk-certificate.txt
           keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep -E 'SHA256:|SHA1:' | tee build-diagnostics/debug-keystore-fingerprint.txt
 
+      - name: Upload APK
+        if: steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: 曼婷专享港剧-APK
+          path: 曼婷专享港剧.apk
+          retention-days: 90
+
       - name: Android 9 API 28 emulator smoke test
         id: android9_smoke
         timeout-minutes: 5
@@ -176,14 +184,6 @@ jobs:
       - name: Record Android 9 smoke-test status
         if: steps.android9_smoke.outcome == 'failure'
         run: echo "Android 9 emulator smoke test failed or timed out; APK build itself succeeded. Review diagnostics before claiming device compatibility." > build-diagnostics/android9-smoke-status.txt
-
-      - name: Upload APK
-        if: steps.build.outcome == 'success'
-        uses: actions/upload-artifact@v4
-        with:
-          name: 曼婷专享港剧-APK
-          path: 曼婷专享港剧.apk
-          retention-days: 90
 
       - name: Upload diagnostics (including failed attempts)
         if: always()
