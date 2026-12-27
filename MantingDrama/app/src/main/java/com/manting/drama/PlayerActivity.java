@@ -153,6 +153,7 @@ public class PlayerActivity extends Activity {
     player.play();
     if(resumePositionMs>5000L)Toast.makeText(this,"已从上次观看进度继续",Toast.LENGTH_SHORT).show();
   }
+  @Override protected void onStart(){super.onStart();if(player!=null&&!playbackEnded)player.play();}
   @Override protected void onStop(){savePlaybackPosition();super.onStop();if(player!=null)player.pause();}
   @Override protected void onDestroy(){savePlaybackPosition();if(playerView!=null)playerView.setPlayer(null);if(player!=null){player.release();player=null;}super.onDestroy();}
 }
