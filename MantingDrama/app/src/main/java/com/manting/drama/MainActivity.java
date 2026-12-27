@@ -496,20 +496,49 @@ public class MainActivity extends Activity {
     java.util.ArrayList<JSONObject> rows=new java.util.ArrayList<>();
     for(int i=0;i<hotRecommendations.length();i++){JSONObject o=hotRecommendations.optJSONObject(i);if(o!=null)rows.add(o);}
     java.util.Collections.sort(rows,(a,b)->Double.compare(trendScore(b),trendScore(a)));
+    int target=Math.max(3,Math.min(10,getSharedPreferences(PREFS,MODE_PRIVATE).getInt("hot_recommendation_count",3)));
+    int shown=0;
     for(JSONObject o:rows){
+      if(shown>=target)break;
       String title=o.optString("title","").trim();if(title.isEmpty())continue;
       String score=o.optBoolean("scoreVerified",false)&&o.has("doubanScore")?"豆瓣 "+o.optString("doubanScore"):"评分待核验";
       String heat=o.optString("heatLabel","近期热度上升");
-      LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(10),dp(8),dp(10),dp(8));card.setBackground(glassShape(0xCC172A46,12));
-      TextView name=label(title,14,true,fg);card.addView(name);
-      TextView meta=label(score+" · "+heat,10,true,Color.rgb(255,211,137));LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,dp(24));mp.topMargin=dp(3);card.addView(meta,mp);
+      LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(7),dp(6),dp(7),dp(5));card.setBackground(glassShape(0xCC172A46,12));
+      ImageView poster=new ImageView(this);poster.setScaleType(ImageView.ScaleType.CENTER_CROP);poster.setBackground(shape(WALL_COLORS[shown%5][1],9));
+      card.addView(poster,new LinearLayout.LayoutParams(-1,dp(58)));
+      String image=o.optString("imageUrl","");if(image.startsWith("https://"))loadPosterImage(image,poster);
+      TextView name=label(title,12,true,fg);name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(20));np.topMargin=dp(3);card.addView(name,np);
+      TextView meta=label(score+" · "+heat,9,true,Color.rgb(255,211,137));meta.setSingleLine(true);meta.setEllipsize(android.text.TextUtils.TruncateAt.END);card.addView(meta);
       String url=o.optString("url","");if(url.startsWith("https://")){card.setFocusable(true);card.setClickable(true);card.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){showInfo("无法打开","官方播放入口暂时无法打开。");}});}
-      LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(220),-1);cp.rightMargin=dp(8);hotRow.addView(card,cp);
+      LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(148),-1);cp.rightMargin=dp(7);hotRow.addView(card,cp);shown++;
     }
-    if(rows.isEmpty()){
-      TextView empty=label("热门榜单正在等待云端更新。评分和热度信息核验后才会展示。",13,false,muted);
-      empty.setGravity(Gravity.CENTER);empty.setBackground(shape(panel,14));hotRow.addView(empty,new LinearLayout.LayoutParams(dp(420),-1));
+    while(shown<target){
+      LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER);card.setPadding(dp(7),dp(6),dp(7),dp(5));card.setBackground(glassShape(0xCC172A46,12));
+      TextView poster=label(shown%2==0?"☾":"✦",26,true,Color.WHITE);poster.setGravity(Gravity.CENTER);poster.setBackground(shape(WALL_COLORS[shown%5][1],9));card.addView(poster,new LinearLayout.LayoutParams(-1,dp(58)));
+      TextView name=label("推荐位 "+(shown+1),12,true,fg);name.setGravity(Gravity.CENTER);card.addView(name);
+      TextView meta=label("等待管理员配置",9,false,muted);meta.setGravity(Gravity.CENTER);card.addView(meta);
+      LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(148),-1);cp.rightMargin=dp(7);hotRow.addView(card,cp);shown++;
     }
+  }
+  private void loadPosterImage(String imageUrl,ImageView target){
+    Thread worker=new Thread(()->{
+      try{
+        Request request=new Request.Builder().url(imageUrl).header("User-Agent","MantingDrama/2.7").get().build();
+        byte[] bytes;
+        try(Response response=ProxySettings.createClient(this).newCall(request).execute()){
+          if(!response.isSuccessful()||response.body()==null||response.body().contentLength()>1500000)return;
+          java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+          try(java.io.InputStream in=response.body().byteStream()){
+            byte[] buffer=new byte[8192];int count;while((count=in.read(buffer))!=-1){if(out.size()+count>1500000)return;out.write(buffer,0,count);}
+          }
+          bytes=out.toByteArray();
+        }
+        BitmapFactory.Options bounds=new BitmapFactory.Options();bounds.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(bytes,0,bytes.length,bounds);
+        int sample=1;while(bounds.outWidth/sample>600||bounds.outHeight/sample>400)sample*=2;
+        BitmapFactory.Options opts=new BitmapFactory.Options();opts.inSampleSize=sample;Bitmap bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);
+        if(bitmap!=null)main.post(()->target.setImageBitmap(bitmap));
+      }catch(Exception ignored){}
+    });worker.setDaemon(true);worker.start();
   }
   private double trendScore(JSONObject o){
     double rating=o.optBoolean("scoreVerified",false)?o.optDouble("doubanScore",0):0;
@@ -688,10 +717,18 @@ public class MainActivity extends Activity {
     for(int i=0;i<sideNav.getChildCount();i++){View c=sideNav.getChildAt(i);if(c instanceof ScrollView){LinearLayout l=(LinearLayout)((ScrollView)c).getChildAt(0);for(int j=0;j<l.getChildCount();j++){TextView v=(TextView)l.getChildAt(j);boolean active=v.getText().toString().endsWith(item);v.setBackground(shape(active?Color.rgb(27,91,164):panel2,12));v.setTypeface(Typeface.DEFAULT,active?Typeface.BOLD:Typeface.NORMAL);if(active)selectedNav=v;}}}
   }
   private void showSettings(){
-    String[] options={"选择预设主题","选择预设壁纸（20张月亮主题）","影视数据源与直播源","代理设置（本机）","自定义壁纸（从设备选择）"};
+    String[] options={"选择预设主题","选择预设壁纸（20张月亮主题）","影视数据源与直播源","代理设置（本机）","自定义壁纸（从设备选择）","自定义首页推荐位数量"};
     new AlertDialog.Builder(this).setTitle("设置").setItems(options,(d,which)->{
       if(which==2){showSourceManagerDialog();return;}
       if(which==3){try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}return;}
+      if(which==5){
+        String[] counts={"3个","4个","5个","6个","8个","10个"};
+        new AlertDialog.Builder(this).setTitle("首页热门推荐位数量").setItems(counts,(cd,index)->{
+          int[] values={3,4,5,6,8,10};getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt("hot_recommendation_count",values[index]).apply();
+          renderTrending();showInfo("已保存","首页推荐位数量已调整为 "+values[index]+" 个。");
+        }).setNegativeButton("取消",null).show();
+        return;
+      }
       if(which==4){
         Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");
         pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
