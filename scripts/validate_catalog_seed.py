@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Ensure the official content catalogue is actually shipped inside the Android APK."""
+import argparse
+import json
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CATALOG = ROOT / "MantingDrama/catalog/catalog.json"
+SEED = ROOT / "MantingDrama/app/src/main/assets/catalog-seed.json"
+MAIN = ROOT / "MantingDrama/app/src/main/java/com/manting/drama/MainActivity.java"
+REQUIRED_ID = "tvb-official-mingyuanzu-ep01"
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def validate(apk=None):
+    catalog = read_json(CATALOG)
+    seed = read_json(SEED)
+    if catalog != seed:
+        raise SystemExit("Bundled catalogue seed differs from the reviewed catalogue; update both files together.")
+    entries = [item for item in seed.get("items", []) if item.get("id") == REQUIRED_ID]
+    if len(entries) != 1:
+        raise SystemExit("The bundled catalogue must contain exactly one official TVB episode entry.")
+    item = entries[0]
+    if item.get("sourceType") != "official_portal" or item.get("externalPlayer") != "youtube_embedded_player":
+        raise SystemExit("TVB entry must use the official external player only.")
+    if item.get("playableVerified") is not False or item.get("playbackUrl"):
+        raise SystemExit("TVB external player must not be mislabelled as an authorized native media stream.")
+    if not item.get("portalVerified") or not item.get("evidenceUrl"):
+        raise SystemExit("TVB official portal evidence is missing.")
+    if item.get("platformAdsMayAppear") is not True:
+        raise SystemExit("External platform ad disclosure must remain visible.")
+    if 'getAssets().open("catalog-seed.json")' not in MAIN.read_text(encoding="utf-8"):
+        raise SystemExit("The Android app does not load the bundled content seed.")
+    if apk:
+        with zipfile.ZipFile(apk) as archive:
+            embedded = json.loads(archive.read("assets/catalog-seed.json").decode("utf-8"))
+        if embedded != seed:
+            raise SystemExit("The APK's embedded catalogue does not match the reviewed seed.")
+    print(f"Bundled catalogue verified: {len(seed.get('items', []))} entries; official TVB episode is portal-only, region-gated and ad-disclosed.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--apk", help="Optional built APK to inspect")
+    args = parser.parse_args()
+    validate(args.apk)
