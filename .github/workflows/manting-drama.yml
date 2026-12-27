@@ -155,11 +155,29 @@ jobs:
           name: 曼婷专享港剧-APK
           path: 曼婷专享港剧.apk
           retention-days: 90
+      - name: Upload diagnostics (including failed attempts)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: manting-build-diagnostics
+          path: build-diagnostics/
+          if-no-files-found: warn
+          retention-days: 30
 
-      - name: Android 9 API 28 emulator smoke test
+  android9-smoke:
+    name: Android 9 API 28 emulator smoke test
+    needs: verify-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download verified APK
+        uses: actions/download-artifact@v4
+        with:
+          name: 曼婷专享港剧-APK
+          path: .
+
+      - name: Install, launch and test D-pad on Android 9
         id: android9_smoke
-        timeout-minutes: 5
-        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 28
@@ -169,6 +187,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           script: |
+            mkdir -p build-diagnostics
             adb install -r '曼婷专享港剧.apk'
             adb shell am start -n com.manting.drama/.MainActivity
             sleep 12
@@ -183,13 +202,13 @@ jobs:
 
       - name: Record Android 9 smoke-test status
         if: steps.android9_smoke.outcome == 'failure'
-        run: echo "Android 9 emulator smoke test failed or timed out; APK build itself succeeded. Review diagnostics before claiming device compatibility." > build-diagnostics/android9-smoke-status.txt
+        run: echo "Android 9 emulator smoke test failed. APK build and signature verification are in the separate successful build job." > build-diagnostics/android9-smoke-status.txt
 
-      - name: Upload diagnostics (including failed attempts)
+      - name: Upload Android 9 smoke diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: manting-build-diagnostics
+          name: manting-android9-smoke-diagnostics
           path: build-diagnostics/
           if-no-files-found: warn
           retention-days: 30
