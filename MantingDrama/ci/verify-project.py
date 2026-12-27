@@ -93,7 +93,7 @@ if "play.setOnClickListener" not in java:
 if "scheduleMusicHealthCheck" not in java or "enqueueUniquePeriodicWork" not in java:
     fail("daily music health check is not scheduled")
 music_worker = music_worker_path.read_text(encoding="utf-8")
-for required in ("freeVerified", "licenseVerified", "playableVerified", "Range", "no_verified_sources"):
+for required in ("freeVerified", "licenseVerified", "playableVerified", "Range", "no_verified_sources", "ProxySettings.createClient(context)"):
     if required not in music_worker:
         fail(f"daily music worker is missing validation: {required}")
 
