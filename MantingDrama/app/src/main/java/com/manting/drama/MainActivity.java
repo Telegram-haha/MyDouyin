@@ -89,11 +89,15 @@ public class MainActivity extends Activity {
     muted=Color.rgb(220,202,239);
     accent=Color.rgb(194,157,232);
   }
+  // Shared frosted-glass surface. 20% translucency means a mostly opaque
+  // lavender-tinted pane so text remains readable over the wallpaper.
   private GradientDrawable glassSurface(int radius){
     GradientDrawable d=new GradientDrawable();
-    d.setColor(0x332B1B49);
+    int alpha=getSharedPreferences(PREFS,MODE_PRIVATE).getInt("glass_alpha_global",204);
+    alpha=Math.max(120,Math.min(242,alpha));
+    d.setColor(Color.argb(alpha,43,27,73));
     d.setCornerRadius(dp(radius));
-    d.setStroke(dp(1),0x66E9D8FF);
+    d.setStroke(dp(1),0x88E9D8FF);
     return d;
   }
   private GradientDrawable shape(int color, int radius) {
@@ -117,9 +121,12 @@ public class MainActivity extends Activity {
   }
   private GradientDrawable focusDrawable(boolean selected, boolean focused) {
     GradientDrawable d = new GradientDrawable();
-    d.setColor(focused ? 0xCC8050D8 : selected ? 0xAA6845B5 : 0x44231D45);
+    int alpha=getSharedPreferences(PREFS,MODE_PRIVATE).getInt("glass_alpha_global",204);
+    alpha=Math.max(120,Math.min(242,alpha));
+    int base=Color.argb(alpha,43,27,73);
+    d.setColor(focused ? 0xD98558D8 : selected ? 0xC86F4DB7 : base);
     d.setCornerRadius(dp(14));
-    d.setStroke(dp(focused ? 2 : 1), focused ? 0xFFF1E5FF : selected ? 0xCCCAA5FF : 0x55FFFFFF);
+    d.setStroke(dp(focused ? 2 : 1), focused ? 0xFFF1E5FF : selected ? 0xCCCAA5FF : 0x88FFFFFF);
     return d;
   }
 
@@ -1100,26 +1107,53 @@ public class MainActivity extends Activity {
   }
 
   private void showSettings(){
-    String[] options={"自定义首页壁纸（不改变毛玻璃界面）","毛玻璃效果说明","影视数据源与直播源","代理设置（本机）","自定义首页推荐位数量","手机扫码局域网控制"};
-    new AlertDialog.Builder(this).setTitle("设置").setItems(options,(d,which)->{
-      if(which==5){showLanControlDialog();return;}
-      if(which==2){showSourceManagerDialog();return;}
-      if(which==3){try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}return;}
-      if(which==4){
-        String[] counts={"3个","4个","5个","6个","8个","10个"};
-        new AlertDialog.Builder(this).setTitle("首页热门推荐位数量").setItems(counts,(cd,index)->{
-          int[] values={3,4,5,6,8,10};getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt("hot_recommendation_count",values[index]).apply();
-          renderTrending();showInfo("已保存","首页推荐位数量已调整为 "+values[index]+" 个。");
-        }).setNegativeButton("取消",null).show();
-        return;
-      }
-      if(which==1){showInfo("月光淡紫色毛玻璃","首页只保留你确认的月光淡紫色主题。毛玻璃前景保持独立半透明层；壁纸只替换底层图片，不覆盖卡片、播放器、文字或按钮。模糊强度目标约为20%，后续以电视实机视觉验收并开放后台调节。");return;}
-      if(which==0){
-        Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");
-        pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        try{startActivityForResult(pick,REQ_CUSTOM_WALLPAPER);}catch(Exception e){showInfo("无法选择图片","当前系统没有可用的图片文件选择器。");}
-      }
-    }).setNegativeButton("取消",null).show();
+    ScrollView scroll=new ScrollView(this);
+    LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+    list.setPadding(dp(12),dp(10),dp(12),dp(10));scroll.addView(list);
+    addSettingsGlassOption(list,"🖼  自定义底层壁纸","更换壁纸只改变最底层图片，不覆盖按钮和毛玻璃",()->{
+      Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");
+      pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+      try{startActivityForResult(pick,REQ_CUSTOM_WALLPAPER);}catch(Exception e){showInfo("无法选择图片","当前系统没有可用的图片文件选择器。");}
+    });
+    addSettingsGlassOption(list,"✨  毛玻璃外观调节","统一调整各页面选项框的玻璃底色浓度；初始约20%透光",()->showGlassAppearanceDialog());
+    addSettingsGlassOption(list,"📺  影视数据源与直播源","管理影视和直播来源",()->showSourceManagerDialog());
+    addSettingsGlassOption(list,"🌐  代理设置（本机）","配置本机网络代理",()->{try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}});
+    addSettingsGlassOption(list,"🎬  首页热门推荐数量","自定义首页推荐卡片数量",()->{
+      String[] counts={"3个","4个","5个","6个","8个","10个"};
+      new AlertDialog.Builder(this).setTitle("首页热门推荐位数量").setItems(counts,(cd,index)->{
+        int[] values={3,4,5,6,8,10};getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt("hot_recommendation_count",values[index]).apply();
+        renderTrending();showInfo("已保存","首页推荐位数量已调整为 "+values[index]+" 个。");
+      }).setNegativeButton("取消",null).show();
+    });
+    addSettingsGlassOption(list,"📱  手机扫码局域网控制","使用同一 Wi-Fi 的手机管理数据源",()->showLanControlDialog());
+    AlertDialog dialog=new AlertDialog.Builder(this).setTitle("设置 · 月光淡紫毛玻璃").setView(scroll).setNegativeButton("关闭",null).create();
+    dialog.show();
+  }
+  private void addSettingsGlassOption(LinearLayout parent,String title,String subtitle,Runnable action){
+    LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);
+    card.setPadding(dp(14),dp(10),dp(14),dp(10));card.setBackground(glassSurface(14));
+    TextView heading=label(title,15,true,fg);card.addView(heading);
+    TextView detail=label(subtitle,11,false,muted);card.addView(detail);
+    card.setFocusable(true);card.setClickable(true);focusStyle(card,false);card.setOnClickListener(v->action.run());
+    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(62));lp.bottomMargin=dp(8);parent.addView(card,lp);
+  }
+  private void showGlassAppearanceDialog(){
+    LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(16),dp(8),dp(16),dp(8));
+    int current=getSharedPreferences(PREFS,MODE_PRIVATE).getInt("glass_alpha_global",204);
+    TextView value=label("玻璃底色不透明度："+Math.round(current*100f/255f)+"%（约20%透光）",13,true,fg);
+    panel.addView(value);
+    SeekBar opacity=new SeekBar(this);opacity.setMax(122);opacity.setProgress(current-120);panel.addView(opacity);
+    opacity.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+      public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){int a=120+progress;value.setText("玻璃底色不透明度："+Math.round(a*100f/255f)+"%（透光约"+(100-Math.round(a*100f/255f))+"%）");}
+      public void onStartTrackingTouch(SeekBar bar){}
+      public void onStopTrackingTouch(SeekBar bar){}
+    });
+    new AlertDialog.Builder(this).setTitle("毛玻璃外观").setView(panel)
+      .setNegativeButton("取消",null).setPositiveButton("保存",(d,w)->{
+        getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt("glass_alpha_global",120+opacity.getProgress()).apply();
+        if(rootView!=null)buildShell();
+        showInfo("已保存","毛玻璃底色浓度已保存。各组件独立模糊和 Android 9 实时背景模糊仍需后续实现与实机验收。");
+      }).show();
   }
 
   private void applyCustomWallpaper(){
