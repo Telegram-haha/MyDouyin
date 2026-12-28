@@ -306,7 +306,16 @@ public class MainActivity extends Activity {
     LinearLayout music = new LinearLayout(this);
     music.setOrientation(LinearLayout.VERTICAL);
     music.setGravity(Gravity.CENTER_VERTICAL);
-    music.addView(label("♫  正在播放", 18, true, fg));
+    LinearLayout musicHeader = new LinearLayout(this);
+    musicHeader.setGravity(Gravity.CENTER_VERTICAL);
+    musicHeader.addView(label("♫  正在播放", 18, true, fg), new LinearLayout.LayoutParams(0, dp(34), 1f));
+    TextView play = label("来源状态", 11, true, fg);
+    play.setGravity(Gravity.CENTER);
+    play.setPadding(dp(10), dp(6), dp(10), dp(6));
+    focusStyle(play, false);
+    play.setOnClickListener(v -> showMusicHealthStatus());
+    musicHeader.addView(play);
+    music.addView(musicHeader);
     LinearLayout details = new LinearLayout(this);
     details.setOrientation(LinearLayout.HORIZONTAL);
     details.setGravity(Gravity.CENTER_VERTICAL);
