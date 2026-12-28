@@ -165,7 +165,6 @@ title_match = re.search(r"<title[^>]*>(.*?)</title>", tag_match.group(2),
 if not title_match or title_match.group(1).replace("&amp;", "&") != "晚间新闻 & 天气":
     fail("XMLTV programme title/entity decoding sample failed")
 
-local_media_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "LocalMediaActivity.java"
 if not local_media_path.is_file():
     fail("USB/local media centre activity is missing")
 local_media = local_media_path.read_text(encoding="utf-8")
