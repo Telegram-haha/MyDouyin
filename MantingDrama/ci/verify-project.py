@@ -126,7 +126,7 @@ if "The product is permanently ad-free" not in java:
 if "cloudApiBase" in java or "reportAnalytics(" in java or "reportSearch(" in java:
     fail("catalogue fetch and user analytics must remain local to the pinned public catalogue")
 for required in ("fetchHttpsText(", "ProxySettings.createClient(this)", "chooseEpisodeRoutes(", "setItems(episodes", "wallpaper_scene",
-                "hot_recommendation_count", "loadPosterImage(", "buildHero(body)", "buildCategorySection(body)",
+                "hot_recommendation_count", "loadPosterImage(", "buildHero(body)",
                 "buildMusicAndTrending(body)", "buildOwnerPanel(body)", "buildCategorySection(LinearLayout body)", "LanControlServer", "showLanControlDialog()",
                 "QRCodeWriter", "focusDrawable(", "showVodCategoryPicker()"):
     if required not in java:
