@@ -180,7 +180,7 @@ public class LocalMediaActivity extends Activity {
     list.setOnItemClickListener((parent, view, position, id) -> play(mediaItems.get(position)));
     root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-    TextView foot = text("选择歌曲或视频即可播放。拔出 U 盘后，该设备中的文件会暂时无法访问；重新插入后可再次扫描。", 12, false);
+    TextView foot = text("选择歌曲或视频即可播放；歌曲和视频会分别组成连续播放列表。拔出 U 盘后，文件会暂时无法访问。", 12, false);
     foot.setPadding(0, dp(8), 0, 0);
     root.addView(foot, new LinearLayout.LayoutParams(-1, dp(42)));
     setContentView(root);
@@ -329,6 +329,19 @@ public class LocalMediaActivity extends Activity {
     intent.putExtra(PlayerActivity.EXTRA_URL, item.uri);
     intent.putExtra(PlayerActivity.EXTRA_TITLE, item.name);
     intent.putExtra("manting_local_media", true);
+    ArrayList<String> playlistUris = new ArrayList<>();
+    ArrayList<String> playlistTitles = new ArrayList<>();
+    int startIndex = 0;
+    for (MediaEntry candidate : mediaItems) {
+      if (candidate.audio == item.audio) {
+        if (candidate.uri.equals(item.uri)) startIndex = playlistUris.size();
+        playlistUris.add(candidate.uri);
+        playlistTitles.add(candidate.name);
+      }
+    }
+    intent.putStringArrayListExtra(PlayerActivity.EXTRA_PLAYLIST_URIS, playlistUris);
+    intent.putStringArrayListExtra(PlayerActivity.EXTRA_PLAYLIST_TITLES, playlistTitles);
+    intent.putExtra(PlayerActivity.EXTRA_START_INDEX, startIndex);
     startActivity(intent);
   }
 
