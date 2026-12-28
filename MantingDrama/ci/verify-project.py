@@ -114,6 +114,10 @@ for required in ("sortRoutesByLocalReliability", "recordRouteResult(true)", "rec
         fail(f"local playback reliability tracking is missing: {required}")
 if "/api/analytics" in java or "/api/search" in java:
     fail("device analytics and search terms must not be uploaded")
+for required in ("parseXmltvTime(", "xmlAttribute(", "formatEpgRange(", "startMs", "stopMs", "正在播出：", "接下来："):
+    if required not in java:
+        fail(f"XMLTV EPG time parsing/current-next programme matching is missing: {required}")
+
 if "play.setOnClickListener" not in java:
     fail("music status control must have a working action")
 if "scheduleMusicHealthCheck" not in java or "enqueueUniquePeriodicWork" not in java:
