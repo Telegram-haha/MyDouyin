@@ -23,6 +23,9 @@ public class PlayerActivity extends Activity {
   public static final String EXTRA_URL = "manting_player_url";
   public static final String EXTRA_ROUTES = "manting_player_routes";
   public static final String EXTRA_TITLE = "manting_player_title";
+  public static final String EXTRA_PLAYLIST_URIS = "manting_player_playlist_uris";
+  public static final String EXTRA_PLAYLIST_TITLES = "manting_player_playlist_titles";
+  public static final String EXTRA_START_INDEX = "manting_player_start_index";
   private ExoPlayer player;
   private PlayerView playerView;
   private ArrayList<String> routes;
@@ -33,6 +36,9 @@ public class PlayerActivity extends Activity {
   private String playbackKey="";
   private long resumePositionMs=0L;
   private boolean playbackEnded=false;
+  private ArrayList<MediaItem> playlistItems;
+  private int playlistStartIndex=0;
+  private int lastPlaylistIndex=-1;
   private static Cache playbackCache;
   private static synchronized Cache getPlaybackCache(android.content.Context context) {
     if (playbackCache == null) {
@@ -51,6 +57,25 @@ public class PlayerActivity extends Activity {
     if(routes.isEmpty()){
       String url=getIntent().getStringExtra(EXTRA_URL);
       if(url!=null)routes.add(url);
+    }
+    ArrayList<String> playlistUris = getIntent().getStringArrayListExtra(EXTRA_PLAYLIST_URIS);
+    ArrayList<String> playlistTitles = getIntent().getStringArrayListExtra(EXTRA_PLAYLIST_TITLES);
+    if (playlistUris != null && !playlistUris.isEmpty()) {
+      playlistItems = new ArrayList<>();
+      for (int i = 0; i < playlistUris.size(); i++) {
+        String itemUri = playlistUris.get(i);
+        String itemScheme = itemUri == null ? "" : android.net.Uri.parse(itemUri).getScheme();
+        if (itemUri == null || !("https".equalsIgnoreCase(itemScheme)
+            || "content".equalsIgnoreCase(itemScheme) || "file".equalsIgnoreCase(itemScheme))) continue;
+        String itemTitle = playlistTitles != null && i < playlistTitles.size()
+            ? playlistTitles.get(i) : "本地媒体";
+        androidx.media3.common.MediaMetadata metadata = new androidx.media3.common.MediaMetadata.Builder()
+            .setTitle(itemTitle).build();
+        playlistItems.add(new MediaItem.Builder().setUri(itemUri).setMediaMetadata(metadata).build());
+      }
+      playlistStartIndex = Math.max(0, Math.min(
+          getIntent().getIntExtra(EXTRA_START_INDEX, 0), playlistItems.size() - 1));
+      if (playlistItems.isEmpty()) playlistItems = null;
     }
     routeHealth=getSharedPreferences("manting_route_health",MODE_PRIVATE);
     playbackProgress=getSharedPreferences("manting_playback_progress",MODE_PRIVATE);
@@ -97,6 +122,18 @@ public class PlayerActivity extends Activity {
         if(state==Player.STATE_ENDED){
           playbackEnded=true;
           clearPlaybackPosition();
+        }
+      }
+      @Override public void onMediaItemTransition(MediaItem mediaItem, int reason) {
+        if (mediaItem != null && mediaItem.mediaMetadata.title != null) {
+          playbackKey = routeKey("content:" + mediaItem.mediaMetadata.title.toString());
+        }
+        if (player != null) {
+          int index = player.getCurrentMediaItemIndex();
+          if (lastPlaylistIndex != index) {
+            if (lastPlaylistIndex >= 0 || index != playlistStartIndex) resumePositionMs = 0L;
+            lastPlaylistIndex = index;
+          }
         }
       }
       @Override public void onPositionDiscontinuity(Player.PositionInfo oldPosition,Player.PositionInfo newPosition,int reason) {
@@ -155,7 +192,11 @@ public class PlayerActivity extends Activity {
   private void playCurrentRoute(){
     if(player==null||routeIndex<0||routeIndex>=routes.size())return;
     routeReadyRecorded=false;
-    player.setMediaItem(MediaItem.fromUri(routes.get(routeIndex)),resumePositionMs);
+    if (playlistItems != null && !playlistItems.isEmpty()) {
+      player.setMediaItems(playlistItems, playlistStartIndex, resumePositionMs);
+    } else {
+      player.setMediaItem(MediaItem.fromUri(routes.get(routeIndex)), resumePositionMs);
+    }
     player.prepare();
     player.play();
     if(resumePositionMs>5000L)Toast.makeText(this,"已从上次观看进度继续",Toast.LENGTH_SHORT).show();
