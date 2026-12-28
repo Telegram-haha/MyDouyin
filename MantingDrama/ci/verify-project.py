@@ -55,13 +55,13 @@ if not isinstance(data.get("categories"), list):
     fail("catalog.categories must be an array")
 
 java = java_path.read_text(encoding="utf-8")
-wall_names = re.search(r"WALL_NAMES\\s*=\\s*\\{([^}]+)\\}", java)
+wall_names = re.search(r"WALL_NAMES\s*=\s*\{([^}]+)\}", java)
 if not wall_names:
     fail("cannot locate the approved built-in theme")
 names = re.findall(r'"([^"]+)"', wall_names.group(1))
 if names != ["月光淡紫色"]:
     fail("only the user-approved moonlit lavender theme may be included")
-wallpaper_names_match = re.search(r"WALLPAPER_NAMES\\s*=\\s*\\{([^}]+)\\}", java)
+wallpaper_names_match = re.search(r"WALLPAPER_NAMES\s*=\s*\{([^}]+)\}", java)
 if not wallpaper_names_match:
     fail("custom wallpaper metadata is missing")
 if "自定义首页壁纸" not in java or "ACTION_OPEN_DOCUMENT" not in java:
@@ -70,10 +70,10 @@ if "glassSurface" not in java or "0x33" not in java:
     fail("translucent glass foreground surfaces are required")
 if "heroWallpaper" in java:
     fail("custom wallpaper must not replace the foreground hero/card layer")
-colors = re.search(r"WALL_COLORS\\s*=\\s*\\{(.*?)\\n  \\};", java, re.S)
+colors = re.search(r"WALL_COLORS\s*=\s*\{(.*?)\n  \};", java, re.S)
 if not colors:
     fail("cannot locate the single lavender color palette")
-palette_count = len(re.findall(r"\\{Color\\.rgb\\(", colors.group(1)))
+palette_count = len(re.findall(r"\{Color\.rgb\(", colors.group(1)))
 if palette_count != 1:
     fail("exactly one approved lavender color palette is required")
 
