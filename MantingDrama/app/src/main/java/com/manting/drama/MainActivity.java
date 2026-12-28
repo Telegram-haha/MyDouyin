@@ -243,16 +243,22 @@ public class MainActivity extends Activity {
   }
 
   private void buildHero(LinearLayout body){
-    // No marketing/intro panel: keep the approved moonlit artwork visible behind the functional home controls.
+    // The approved heroine artwork is the home backdrop, not a text-heavy introduction card.
     heroView = new LinearLayout(this);
     heroView.setOrientation(LinearLayout.VERTICAL);
     heroView.setBackgroundColor(Color.TRANSPARENT);
+    ImageView heroine = new ImageView(this);
+    heroine.setImageResource(R.drawable.moon_heroine);
+    heroine.setContentDescription("月光下持刀的长发女侠");
+    heroine.setScaleType(ImageView.ScaleType.CENTER_CROP);
+    heroView.addView(heroine, new LinearLayout.LayoutParams(-1, -1));
     LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, dp(142));
     hp.bottomMargin = dp(4);
     body.addView(heroView, hp);
   }
   private void applyHeroWallpaper(){
-    if(heroView!=null)heroView.setBackgroundColor(Color.TRANSPARENT);
+    if(heroView!=null && heroView.getChildCount()>0 && heroView.getChildAt(0) instanceof ImageView)
+      ((ImageView)heroView.getChildAt(0)).setImageResource(R.drawable.moon_heroine);
   }
 
   // Home layout: music player and poster-first trending shelf.
