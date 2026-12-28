@@ -215,9 +215,16 @@ jobs:
             mkdir -p build-diagnostics
             adb logcat -c
             adb install -r '曼婷专享港剧.apk'
+            # Capture the real app home screen in a 16:9 TV-sized emulator frame.
+            adb shell wm size 1920x1080
+            adb shell wm density 160
+            adb shell settings put system accelerometer_rotation 0
+            adb shell settings put system user_rotation 1
             adb shell am start -W -n com.manting.drama/.MainActivity
-            sleep 8
+            sleep 10
             adb shell pidof com.manting.drama | grep -q '[0-9]'
+            adb shell screencap -p /sdcard/manting-home.png
+            adb pull /sdcard/manting-home.png build-diagnostics/manting-home.png
             adb shell input keyevent 19
             adb shell input keyevent 23
             adb logcat -d -s AndroidRuntime:E > build-diagnostics/android9-logcat.txt
