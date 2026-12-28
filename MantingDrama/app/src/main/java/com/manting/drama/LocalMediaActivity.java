@@ -77,6 +77,38 @@ public class LocalMediaActivity extends Activity {
     }
   }
 
+  private android.content.BroadcastReceiver mediaMountReceiver;
+
+  @Override protected void onStart() {
+    super.onStart();
+    if (mediaMountReceiver != null) return;
+    mediaMountReceiver = new android.content.BroadcastReceiver() {
+      @Override public void onReceive(android.content.Context context, Intent intent) {
+        if (!Intent.ACTION_MEDIA_MOUNTED.equals(intent.getAction())) return;
+        boolean enabled = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_AUTO_SCAN, false);
+        if (!enabled) return;
+        new AlertDialog.Builder(LocalMediaActivity.this)
+            .setTitle("检测到新存储设备")
+            .setMessage("是否添加并扫描刚插入的 U 盘？系统会先让你选择要授权的设备。")
+            .setNegativeButton("稍后", (dialog, which) -> dialog.dismiss())
+            .setPositiveButton("选择并扫描", (dialog, which) -> openTreePicker())
+            .show();
+      }
+    };
+    android.content.IntentFilter filter = new android.content.IntentFilter(Intent.ACTION_MEDIA_MOUNTED);
+    filter.addDataScheme("file");
+    try { registerReceiver(mediaMountReceiver, filter); }
+    catch (Exception e) { mediaMountReceiver = null; android.util.Log.w("MantingDrama", "USB media listener unavailable", e); }
+  }
+
+  @Override protected void onStop() {
+    if (mediaMountReceiver != null) {
+      try { unregisterReceiver(mediaMountReceiver); } catch (Exception ignored) { }
+      mediaMountReceiver = null;
+    }
+    super.onStop();
+  }
+
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
     buildUi();
