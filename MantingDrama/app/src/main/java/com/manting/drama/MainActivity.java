@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
   private JSONArray importedPrograms = new JSONArray();
   private ImageView featuredImageView;
   private TextView featuredTitleView, featuredBodyView;
-  private final String[] defaultNav = {"首页","电视直播","CCTV中央台","香港频道","地方台","港剧","日剧","韩剧","韩国短剧","泰剧","国产剧","港台剧","AI短剧","电影","动漫","综艺","纪录片","音乐","AV","收藏","观看记录","设置"};
+  private final String[] defaultNav = {"首页","音乐","电视直播","CCTV中央台","香港地方台","地方台","点播影视","数据源","搜索","收藏","观看记录","本地媒体","设置"};
   private final String[] defaultCategories = {"港剧","日剧","韩剧","泰剧","国产剧","电影","动漫","综艺","短剧","音乐"};
   private int wallpaperIndex = 0;
   private int themeIndex = 0;
@@ -213,10 +213,8 @@ public class MainActivity extends Activity {
     buildHero(body);
     buildCategorySection(body);
     buildMusicAndTrending(body);
-    buildOwnerPanel(body);
     buildLibrarySection(body);
     buildRecentSection(body);
-    buildSourceManager(body);
     setContentView(rootView); applyCustomWallpaper(); if(selectedNav!=null) selectedNav.requestFocus();
   }
   private void rebuildNavigation(){
@@ -719,29 +717,35 @@ public class MainActivity extends Activity {
     if(hotRow==null)return;hotRow.removeAllViews();
     java.util.ArrayList<JSONObject> rows=new java.util.ArrayList<>();
     for(int i=0;i<hotRecommendations.length();i++){JSONObject o=hotRecommendations.optJSONObject(i);if(o!=null)rows.add(o);}
+    if(rows.isEmpty()){
+      for(int i=0;i<catalogItems.length();i++){
+        JSONObject item=catalogItems.optJSONObject(i);
+        if(item==null)continue;
+        boolean verified=item.optBoolean("freeVerified",false)&&item.optBoolean("licenseVerified",false)&&item.optBoolean("playableVerified",false);
+        if(verified&&item.optString("url","").startsWith("https://"))rows.add(item);
+      }
+    }
     java.util.Collections.sort(rows,(a,b)->Double.compare(trendScore(b),trendScore(a)));
     int target=Math.max(3,Math.min(10,getSharedPreferences(PREFS,MODE_PRIVATE).getInt("hot_recommendation_count",3)));
     int shown=0;
     for(JSONObject o:rows){
       if(shown>=target)break;
-      String title=o.optString("title","").trim();if(title.isEmpty())continue;
+      String title=o.optString("title",o.optString("vod_name","")).trim();if(title.isEmpty())continue;
       String score=o.optBoolean("scoreVerified",false)&&o.has("doubanScore")?"豆瓣 "+o.optString("doubanScore"):"评分待核验";
       String heat=o.optString("heatLabel","近期热度上升");
       LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(7),dp(6),dp(7),dp(5));card.setBackground(glassShape(0xCC172A46,12));
       ImageView poster=new ImageView(this);poster.setScaleType(ImageView.ScaleType.CENTER_CROP);poster.setBackground(shape(WALL_COLORS[shown%5][1],9));
       card.addView(poster,new LinearLayout.LayoutParams(-1,dp(58)));
-      String image=o.optString("imageUrl","");if(image.startsWith("https://"))loadPosterImage(image,poster);
+      String image=o.optString("imageUrl",o.optString("vod_pic",""));if(image.startsWith("https://"))loadPosterImage(image,poster);
       TextView name=label(title,12,true,fg);name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(20));np.topMargin=dp(3);card.addView(name,np);
       TextView meta=label(score+" · "+heat,9,true,Color.rgb(255,211,137));meta.setSingleLine(true);meta.setEllipsize(android.text.TextUtils.TruncateAt.END);card.addView(meta);
-      String url=o.optString("url","");if(url.startsWith("https://")){card.setFocusable(true);card.setClickable(true);card.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){showInfo("无法打开","官方播放入口暂时无法打开。");}});}
+      String url=o.optString("url",o.optString("vod_url",""));if(url.startsWith("https://")){card.setFocusable(true);card.setClickable(true);card.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){showInfo("无法打开","官方播放入口暂时无法打开。");}});}
       LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(148),-1);cp.rightMargin=dp(7);hotRow.addView(card,cp);shown++;
     }
-    while(shown<target){
-      LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER);card.setPadding(dp(7),dp(6),dp(7),dp(5));card.setBackground(glassShape(0xCC172A46,12));
-      TextView poster=label(shown%2==0?"☾":"✦",26,true,Color.WHITE);poster.setGravity(Gravity.CENTER);poster.setBackground(shape(WALL_COLORS[shown%5][1],9));card.addView(poster,new LinearLayout.LayoutParams(-1,dp(58)));
-      TextView name=label("推荐位 "+(shown+1),12,true,fg);name.setGravity(Gravity.CENTER);card.addView(name);
-      TextView meta=label("等待管理员配置",9,false,muted);meta.setGravity(Gravity.CENTER);card.addView(meta);
-      LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(148),-1);cp.rightMargin=dp(7);hotRow.addView(card,cp);shown++;
+    if(shown==0){
+      TextView empty=label("暂无已核验的热门内容",13,false,muted);
+      empty.setGravity(Gravity.CENTER);
+      hotRow.addView(empty,new LinearLayout.LayoutParams(dp(240),dp(130)));
     }
   }
   private void loadPosterImage(String imageUrl,ImageView target){
@@ -827,9 +831,63 @@ public class MainActivity extends Activity {
     renderLibrary();
   }
 
+  private void renderLiveChannels(String query){
+    if(libraryList==null)return;
+    libraryList.removeAllViews();
+    int shown=0;
+    for(int i=0;i<importedChannels.length();i++){
+      JSONObject channel=importedChannels.optJSONObject(i);
+      if(channel==null)continue;
+      String name=channel.optString("name","频道");
+      String group=channel.optString("group","未分组");
+      String hay=(name+" "+group).toLowerCase();
+      if(!query.isEmpty()&&!hay.contains(query))continue;
+      if("CCTV中央台".equals(currentCategory)&&!(hay.contains("cctv")||hay.contains("央视")||hay.contains("中央")))continue;
+      if("香港地方台".equals(currentCategory)&&!(hay.contains("香港")||hay.contains("tvb")||hay.contains("hk")))continue;
+      if("地方台".equals(currentCategory)&&(hay.contains("香港")||hay.contains("tvb")||hay.contains("cctv")||hay.contains("央视")||hay.contains("中央")))continue;
+      String url=channel.optString("url","");
+      LinearLayout card=new LinearLayout(this);
+      card.setOrientation(LinearLayout.VERTICAL);
+      card.setPadding(dp(14),dp(10),dp(14),dp(10));
+      card.setBackground(glassShape(0x77362B60,14));
+      card.setFocusable(true);card.setClickable(true);
+      card.addView(label("▶  "+name,16,true,fg));
+      card.addView(label(group+" · "+(findProgramForChannel(channel).isEmpty()?"节目单未知":findProgramForChannel(channel)),11,false,muted));
+      card.setOnFocusChangeListener((v,focused)->{
+        v.setBackground(focusDrawable(false,focused));
+        if(focused)v.playSoundEffect(android.view.SoundEffectConstants.CLICK);
+      });
+      card.setOnClickListener(v->{
+        if(!url.startsWith("https://")&&!url.startsWith("http://")){showInfo("频道地址无效","此频道没有可用的 HTTP/HTTPS 播放地址。");return;}
+        new AlertDialog.Builder(this).setTitle("播放前确认")
+          .setMessage("请确认该频道来源具有合法播放授权，且允许在当前地区观看。")
+          .setNegativeButton("取消",null)
+          .setPositiveButton("播放",(d,w)->{
+            Intent play=new Intent(this,PlayerActivity.class);
+            play.putExtra(PlayerActivity.EXTRA_URL,url);
+            play.putExtra(PlayerActivity.EXTRA_TITLE,name);
+            startActivity(play);
+          }).show();
+      });
+      LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+      lp.bottomMargin=dp(8);
+      libraryList.addView(card,lp);
+      shown++;
+    }
+    if(shown==0){
+      TextView empty=label(importedChannels.length()==0?"尚未导入直播源。请进入「数据源」添加 M3U 频道列表。":"当前分类没有匹配的频道。",14,false,muted);
+      empty.setGravity(Gravity.CENTER);
+      libraryList.addView(empty,new LinearLayout.LayoutParams(-1,dp(130)));
+    }
+  }
+
   private void renderLibrary(){
     if(libraryList==null)return; libraryList.removeAllViews();
     String query=search==null?"":search.getText().toString().trim().toLowerCase();
+    if ("电视直播".equals(currentCategory) || "CCTV中央台".equals(currentCategory) || "香港地方台".equals(currentCategory) || "地方台".equals(currentCategory)) {
+      renderLiveChannels(query);
+      return;
+    }
     int shown=0;
     for(int i=0;i<catalogItems.length();i++){
       JSONObject item=catalogItems.optJSONObject(i); if(item==null)continue;
