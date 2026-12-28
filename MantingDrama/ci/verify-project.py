@@ -79,9 +79,12 @@ if not wallpaper_names_match:
     fail("custom wallpaper metadata is missing")
 if not any(name in java for name in ("自定义首页壁纸", "自定义底层壁纸")) or "ACTION_OPEN_DOCUMENT" not in java:
     fail("user-selectable custom wallpaper flow is required")
-# Glass surfaces may use a persisted configurable ARGB alpha rather than a
-# fixed 0x33 color literal. Validate the actual configurable implementation.
-if "glassSurface" not in java or not ("Color.argb(alpha" in java or "0x33" in java):
+# Glass rendering is centralized in MantingThemeComponents. Validate the
+# shared component implementation rather than requiring its code to live in
+# MainActivity (which only consumes the shared API).
+if ("MantingThemeComponents.glassSurface(this, radius)" not in java
+        or "Color.argb(glassAlpha(context)" not in theme_components
+        or "DEFAULT_GLASS_ALPHA = 204" not in theme_components):
     fail("configurable translucent glass foreground surfaces are required")
 if "heroWallpaper" in java:
     fail("custom wallpaper must not replace the foreground hero/card layer")
