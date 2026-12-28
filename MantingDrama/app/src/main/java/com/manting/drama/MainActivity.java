@@ -573,7 +573,16 @@ public class MainActivity extends Activity {
     return next==null?"":"接下来："+next.optString("title","")+"（"+formatEpgRange(next)+"）";
   }
   private void addSourceHeader(String title,int count){TextView h=label(title+"  ("+count+")",14,true,fg);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(34));p.topMargin=dp(8);sourceResultList.addView(h,p);}
-  private void showSourceManagerDialog(){showSingleSourceDialog("source_vod","影视数据源接口（TVBox JSON）");}
+  private void showSourceManagerDialog(){
+    String[] options={"影视数据源（TVBox JSON）","电视直播源（M3U / TXT）","EPG 电子节目单（XMLTV）","手机扫码局域网控制"};
+    String[] keys={"source_vod","source_live","source_epg"};
+    new AlertDialog.Builder(this).setTitle("数据源管理")
+      .setItems(options,(dialog,which)->{
+        if(which==3){showLanControlDialog();return;}
+        String[] titles={"影视数据源接口（TVBox JSON）","电视直播源接口（M3U / TXT）","EPG 电子节目单接口（XMLTV）"};
+        showSingleSourceDialog(keys[which],titles[which]);
+      }).setNegativeButton("取消",null).show();
+  }
   private void showSingleSourceDialog(String key,String title){
     android.content.SharedPreferences prefs=getSharedPreferences(PREFS,MODE_PRIVATE);
     EditText input=new EditText(this);input.setSingleLine(true);input.setText(prefs.getString(key,""));input.setHint("https://…");input.setTextSize(14);
@@ -615,7 +624,7 @@ public class MainActivity extends Activity {
       final JSONArray result=parsed;final int total=count;final String label=kind;
       main.post(()->{getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString(key,address).putString(key+"_parsed",result.toString()).apply();
         if("source_live".equals(key))importedChannels=result;else if("source_epg".equals(key))importedPrograms=result;else importedSites=result;
-        renderImportedSources();showInfo("接口测试完成","HTTP "+code+"；识别到 "+total+" 个"+label+"。播放前需确认授权；TVBox 站点信息已识别，但专有爬虫/扩展仍未执行。");});
+        renderImportedSources();renderLibrary();showInfo("接口测试完成","HTTP "+code+"；识别到 "+total+" 个"+label+"。当前支持标准 MacCMS JSON 站点与 M3U/XMLTV 基础格式；Spider/JAR/JS 专有爬虫仍需独立兼容引擎。");});
     }catch(Exception e){main.post(()->showInfo("接口测试失败","无法连接或格式不符合预期："+e.getMessage()));}}).start();
   }
   private LinearLayout recentRow;
