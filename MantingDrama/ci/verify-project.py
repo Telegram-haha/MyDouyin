@@ -165,6 +165,20 @@ if not title_match or title_match.group(1).replace("&amp;", "&") != "晚间新�
 
 gradle_config = gradle_path.read_text(encoding="utf-8")
 manifest = manifest_path.read_text(encoding="utf-8")
+browser_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "BrowserActivity.java"
+if not browser_path.is_file():
+    fail("embedded GeckoView browser activity is missing")
+browser = browser_path.read_text(encoding="utf-8")
+for required in ("GeckoRuntime.create", "new GeckoSession()", "new GeckoView(this)", "loadUri(target)", "https://www.bing.com/search?q=", "https://www.baidu.com/s?wd=", "https://www.google.com/search?q=", "https://duckduckgo.com/?q=", "createTab(", "switchTab(", "goBack()", "goForward()"):
+    if required not in browser:
+        fail(f"embedded GeckoView browser is missing required capability: {required}")
+if "org.mozilla.geckoview:geckoview:164.0.20261224045323" not in gradle_config or "maven.mozilla.org/maven2" not in (root / "settings.gradle").read_text(encoding="utf-8"):
+    fail("Mozilla GeckoView dependency or Maven repository is missing")
+if "JavaVersion.VERSION_17" not in gradle_config or "minSdk 26" not in gradle_config:
+    fail("GeckoView Java 17 and Android 8+ compatibility configuration is missing")
+if 'android:name=".BrowserActivity"' not in manifest or '"互联网"' not in java:
+    fail("embedded browser is not registered and reachable from Manting navigation")
+
 if not local_media_path.is_file():
     fail("USB/local media centre activity is missing")
 local_media = local_media_path.read_text(encoding="utf-8")
@@ -219,7 +233,7 @@ for required in ("MIXED_CONTENT_NEVER_ALLOW", "setSafeBrowsingEnabled(true)", "h
 if "handler.proceed()" in portal:
     fail("official portal browser must never bypass TLS certificate errors")
 
-for required in ("compileSdk 35", "minSdk 23", "targetSdk 28", "versionCode 12", "androidx.webkit:webkit:1.12.1", "media3-datasource-okhttp:1.5.1", "androidx.work:work-runtime:2.10.0"):
+for required in ("compileSdk 35", "minSdk 26", "targetSdk 28", "versionCode 12", "androidx.webkit:webkit:1.12.1", "media3-datasource-okhttp:1.5.1", "androidx.work:work-runtime:2.10.0"):
     if required not in gradle_config:
         fail(f"Android build configuration is missing Konka compatibility setting: {required}")
 
