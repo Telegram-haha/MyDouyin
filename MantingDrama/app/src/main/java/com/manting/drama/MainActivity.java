@@ -210,7 +210,7 @@ public class MainActivity extends Activity {
     ScrollView scroll=new ScrollView(this); LinearLayout body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(0,dp(10),0,dp(18)); scroll.addView(body);
     page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
     buildHero(body);
-    buildCategorySection(body);
+    buildHomeShortcutSection(body);
     buildMusicAndTrending(body);
     buildOwnerPanel(body);
     buildLibrarySection(body);
@@ -240,6 +240,22 @@ public class MainActivity extends Activity {
     focusStyle(syncLabel,false); syncLabel.setOnClickListener(v->refreshCatalog(true));
     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(42)); lp.leftMargin=dp(10); top.addView(syncLabel,lp); page.addView(top);
     search.addTextChangedListener(new TextWatcher(){ public void beforeTextChanged(CharSequence s,int st,int c,int a){} public void onTextChanged(CharSequence s,int st,int before,int count){renderLibrary();} public void afterTextChanged(Editable e){} });
+  }
+
+
+  // Approved reference layout: five large home shortcuts, separate from the genre filters.
+  private void buildHomeShortcutSection(LinearLayout body){
+    LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);
+    String[][] items={{"🎞","点播影视","点播影视"},{"▣","电视直播","电视直播"},{"♫","音乐","音乐"},{"★","收藏","收藏"},{"◷","观看历史","观看记录"}};
+    for(String[] item:items){
+      LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER);
+      card.setPadding(dp(6),dp(8),dp(6),dp(8));card.setBackground(glassSurface(16));card.setFocusable(true);card.setClickable(true);
+      TextView glyph=label(item[0],30,true,fg);glyph.setGravity(Gravity.CENTER);card.addView(glyph,new LinearLayout.LayoutParams(-1,dp(48)));
+      TextView caption=label(item[1],15,true,fg);caption.setGravity(Gravity.CENTER);card.addView(caption,new LinearLayout.LayoutParams(-1,dp(30)));
+      focusStyle(card,false);card.setOnClickListener(v->selectNav(item[2]));
+      LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(92),1f);lp.rightMargin=dp(10);row.addView(card,lp);
+    }
+    LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(100));rp.bottomMargin=dp(12);body.addView(row,rp);
   }
 
   private void buildHero(LinearLayout body){
