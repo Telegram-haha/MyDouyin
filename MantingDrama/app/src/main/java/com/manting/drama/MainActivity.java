@@ -756,7 +756,7 @@ public class MainActivity extends Activity {
       String score=o.optBoolean("scoreVerified",false)&&o.has("doubanScore")?"豆瓣 "+o.optString("doubanScore"):"评分待核验";
       String heat=o.optString("heatLabel","近期热度上升");
       LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(7),dp(6),dp(7),dp(5));card.setBackground(glassShape(0xCC172A46,12));
-      ImageView poster=new ImageView(this);poster.setScaleType(ImageView.ScaleType.CENTER_CROP);poster.setBackground(shape(WALL_COLORS[shown%5][1],9));
+      ImageView poster=new ImageView(this);poster.setScaleType(ImageView.ScaleType.CENTER_CROP);poster.setBackground(shape(WALL_COLORS[0][1],9));
       card.addView(poster,new LinearLayout.LayoutParams(-1,dp(58)));
       String image=o.optString("imageUrl",o.optString("vod_pic",""));if(image.startsWith("https://"))loadPosterImage(image,poster);
       TextView name=label(title,12,true,fg);name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(20));np.topMargin=dp(3);card.addView(name,np);
@@ -940,10 +940,10 @@ public class MainActivity extends Activity {
       if(currentCategory.equals("观看记录") && !hasHistory(item.optString("id",title)))continue;
       if(!currentCategory.equals("首页")&&!currentCategory.equals("电视直播")&&!currentCategory.equals("收藏")&&!currentCategory.equals("观看记录")&&!currentCategory.equals("设置")&&!category.equals(currentCategory))continue;
       if(!query.isEmpty()&&!hay.contains(query))continue;
-      LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(16),dp(12),dp(16),dp(12));card.setBackground(shape(panel,14));card.setFocusable(true);card.setClickable(true);
+      LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(16),dp(12),dp(16),dp(12));card.setBackground(glassSurface(14));card.setFocusable(true);card.setClickable(true);
       TextView name=label(title,17,true,fg);card.addView(name);String kind=portal?"官方平台入口（非直播放流）":"已核验播放资源";
       TextView desc=label(kind+"  ·  "+item.optString("description","官方播放入口"),12,false,muted);card.addView(desc);
-      card.setOnFocusChangeListener((v,f)->v.setBackground(shape(f?Color.rgb(35,67,108):panel,14)));
+      card.setOnFocusChangeListener((v,f)->v.setBackground(f?focusDrawable(false,true):glassSurface(14)));
       card.setOnClickListener(v->openCatalogItem(item,title,url,portal));
       LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
       TextView favorite=label(isSaved(item.optString("id",title))?"★ 已收藏":"☆ 收藏",12,true,Color.rgb(255,211,137));favorite.setGravity(Gravity.CENTER);favorite.setPadding(dp(14),dp(7),dp(14),dp(7));favorite.setFocusable(true);favorite.setClickable(true);favorite.setOnClickListener(v->{toggleFavorite(item.optString("id",title));renderLibrary();});
@@ -951,7 +951,7 @@ public class MainActivity extends Activity {
       LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(8);libraryList.addView(card,cp);shown++;
     }
     if(shown==0){
-      LinearLayout empty=new LinearLayout(this);empty.setOrientation(LinearLayout.VERTICAL);empty.setGravity(Gravity.CENTER);empty.setPadding(dp(18),dp(22),dp(18),dp(22));empty.setBackground(shape(panel,16));
+      LinearLayout empty=new LinearLayout(this);empty.setOrientation(LinearLayout.VERTICAL);empty.setGravity(Gravity.CENTER);empty.setPadding(dp(18),dp(22),dp(18),dp(22));empty.setBackground(glassSurface(16));
       TextView icon=label("☾",34,true,Color.rgb(255,224,165));icon.setGravity(Gravity.CENTER);empty.addView(icon,new LinearLayout.LayoutParams(-1,dp(48)));
       String emptyTitle,emptyMessage;
       if(!query.isEmpty()){emptyTitle="没有找到匹配内容";emptyMessage="试试其他剧名或关键词。";}
