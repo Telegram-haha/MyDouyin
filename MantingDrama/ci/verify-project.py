@@ -115,10 +115,13 @@ if "The product is permanently ad-free" not in java:
 if "cloudApiBase" in java or "reportAnalytics(" in java or "reportSearch(" in java:
     fail("catalogue fetch and user analytics must remain local to the pinned public catalogue")
 for required in ("fetchHttpsText(", "ProxySettings.createClient(this)", "chooseEpisodeRoutes(", "setItems(episodes", "wallpaper_scene",
-                "hot_recommendation_count", "loadPosterImage(", "推荐位 ",
-                "buildHero(body)", "buildCategorySection(body)", "buildOwnerPanel(body)"):
+                "hot_recommendation_count", "loadPosterImage(", "buildHero(body)", "buildCategorySection(body)",
+                "buildMusicAndTrending(body)", "buildOwnerPanel(body)", "LanControlServer", "showLanControlDialog()",
+                "QRCodeWriter", "focusDrawable(", "showVodCategoryPicker()"):
     if required not in java:
-        fail(f"app is missing required local-proxy, episode-selection, poster or wallpaper feature: {required}")
+        fail(f"app is missing required local-proxy, episode-selection, LAN-control, focus or wallpaper feature: {required}")
+if "推荐位 " in java or "等待管理员配置" in java:
+    fail("the home page must not show fake recommendation slots or administrator-waiting placeholders")
 player_source = player_path.read_text(encoding="utf-8")
 for required in ("sortRoutesByLocalReliability", "recordRouteResult(true)", "recordRouteResult(false)", "manting_route_health", "manting_playback_progress", "savePlaybackPosition", "clearPlaybackPosition", "setMediaItem(", "MediaItem.fromUri(routes.get(routeIndex))"):
     if required not in player_source:
