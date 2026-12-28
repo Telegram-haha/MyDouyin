@@ -76,6 +76,7 @@ public class PlayerActivity extends Activity {
       .build();
     OkHttpDataSource.Factory httpFactory = new OkHttpDataSource.Factory(ProxySettings.createClient(this))
       .setUserAgent("MantingDrama/2.4");
+    // DefaultDataSource resolves user-authorized SAF content:// and file:// items, while OkHttp handles HTTPS routes.
     androidx.media3.datasource.DataSource.Factory defaultDataSourceFactory =
       new androidx.media3.datasource.DefaultDataSource.Factory(this, httpFactory);
     CacheDataSource.Factory cacheFactory = new CacheDataSource.Factory()
