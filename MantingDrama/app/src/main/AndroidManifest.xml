@@ -9,7 +9,7 @@
         android:roundIcon="@drawable/moon_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="true">
-        <activity android:name=".LocalMediaActivity" android:exported="false" />
+        <activity android:name=".BrowserActivity" android:screenOrientation="landscape" android:exported="false" android:windowSoftInputMode="adjustResize" />\n        <activity android:name=".LocalMediaActivity" android:exported="false" />
         <activity android:name=".PlayerActivity" android:screenOrientation="landscape" android:exported="false" />
         <activity android:name=".ProxySubscriptionActivity" android:screenOrientation="landscape" android:exported="false" />
         <activity android:name=".PortalActivity" android:screenOrientation="landscape" android:exported="false" />
