@@ -19,7 +19,10 @@ import android.widget.Toast;
 import androidx.documentfile.provider.DocumentFile;
 
 import org.json.JSONArray;
+import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -329,19 +332,28 @@ public class LocalMediaActivity extends Activity {
     intent.putExtra(PlayerActivity.EXTRA_URL, item.uri);
     intent.putExtra(PlayerActivity.EXTRA_TITLE, item.name);
     intent.putExtra("manting_local_media", true);
-    ArrayList<String> playlistUris = new ArrayList<>();
-    ArrayList<String> playlistTitles = new ArrayList<>();
+    JSONArray queue = new JSONArray();
     int startIndex = 0;
     for (MediaEntry candidate : mediaItems) {
       if (candidate.audio == item.audio) {
-        if (candidate.uri.equals(item.uri)) startIndex = playlistUris.size();
-        playlistUris.add(candidate.uri);
-        playlistTitles.add(candidate.name);
+        if (candidate.uri.equals(item.uri)) startIndex = queue.length();
+        JSONObject entry = new JSONObject();
+        try {
+          entry.put("uri", candidate.uri);
+          entry.put("title", candidate.name);
+          queue.put(entry);
+        } catch (Exception ignored) { }
       }
     }
-    intent.putStringArrayListExtra(PlayerActivity.EXTRA_PLAYLIST_URIS, playlistUris);
-    intent.putStringArrayListExtra(PlayerActivity.EXTRA_PLAYLIST_TITLES, playlistTitles);
-    intent.putExtra(PlayerActivity.EXTRA_START_INDEX, startIndex);
+    File queueFile = new File(getCacheDir(), "manting-playlist-" + System.nanoTime() + ".json");
+    try (FileOutputStream output = new FileOutputStream(queueFile)) {
+      output.write(queue.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+      intent.putExtra(PlayerActivity.EXTRA_PLAYLIST_FILE, queueFile.getAbsolutePath());
+      intent.putExtra(PlayerActivity.EXTRA_START_INDEX, startIndex);
+    } catch (Exception e) {
+      android.util.Log.w("MantingDrama", "Could not persist local playback queue", e);
+      Toast.makeText(this, "播放列表创建失败，将尝试播放当前文件。", Toast.LENGTH_LONG).show();
+    }
     startActivity(intent);
   }
 
