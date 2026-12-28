@@ -84,6 +84,7 @@ public class MainActivity extends Activity {
   private final Handler main = new Handler(Looper.getMainLooper());
 
   private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
+  private boolean isHttpUrl(String value) { return value != null && (value.startsWith("https://") || value.startsWith("http://")); }
   private int bg() { return WALL_COLORS[themeIndex][0]; }
   private void applyThemePalette(){
     int[][] p={
@@ -423,7 +424,7 @@ public class MainActivity extends Activity {
   }
   private void browseCmsSite(JSONObject site){
     String api=site.optString("api","").trim();
-    if(!api.startsWith("https://")){showInfo("暂不支持","该站点不是 HTTPS JSON API，或需要 TVBox 专有爬虫/扩展。");return;}
+    if(!isHttpUrl(api)){showInfo("暂不支持","该站点不是 HTTPS JSON API，或需要 TVBox 专有爬虫/扩展。");return;}
     EditText q=new EditText(this);q.setSingleLine(true);q.setHint("输入影视名称；留空加载最新内容");
     new AlertDialog.Builder(this).setTitle(site.optString("name","影视站点"))
       .setMessage("当前内置兼容模式支持标准 MacCMS JSON API 的列表、搜索及基础播放地址解析。")
@@ -447,7 +448,7 @@ public class MainActivity extends Activity {
   }
   private interface CmsResult{void onResult(JSONObject data);}
   private String fetchHttpsText(String address,int maxChars) throws Exception {
-    if(address==null||!address.startsWith("https://"))throw new Exception("仅允许 HTTPS 地址");
+    if(!isHttpUrl(address))throw new Exception("仅允许 HTTPS 地址");
     OkHttpClient client=ProxySettings.createClient(this);
     Request request=new Request.Builder().url(address).header("Accept","application/json, application/xml, audio/x-mpegurl, */*")
       .header("User-Agent","MantingDrama/2.6").get().build();
@@ -462,7 +463,7 @@ public class MainActivity extends Activity {
     }
   }
   private void fetchCmsJson(String address,CmsResult callback){
-    if(!address.startsWith("https://")){showInfo("地址无效","仅允许 HTTPS API。");return;}
+    if(!isHttpUrl(address)){showInfo("地址无效","仅允许 HTTPS API。");return;}
     new Thread(()->{try{
       JSONObject json=new JSONObject(fetchHttpsText(address,2500000));
       main.post(()->callback.onResult(json));
@@ -488,7 +489,7 @@ public class MainActivity extends Activity {
           int split=ep.indexOf("$");if(split<0)continue;
           String episode=ep.substring(0,split).trim();
           String url=ep.substring(split+1).trim();
-          if(!url.startsWith("https://"))continue;
+          if(!isHttpUrl(url))continue;
           if(episode.isEmpty())episode="第"+(episodeRoutes.size()+1)+"集";
           java.util.ArrayList<String> routes=episodeRoutes.get(episode);
           if(routes==null){routes=new java.util.ArrayList<>();episodeRoutes.put(episode,routes);}
@@ -602,19 +603,19 @@ public class MainActivity extends Activity {
   private void showSingleSourceDialog(String key,String title){
     android.content.SharedPreferences prefs=getSharedPreferences(PREFS,MODE_PRIVATE);
     EditText input=new EditText(this);input.setSingleLine(true);input.setText(prefs.getString(key,""));input.setHint("https://…");input.setTextSize(14);
-    new AlertDialog.Builder(this).setTitle(title).setMessage("请输入你有权使用的 HTTPS 地址。保存后可进行格式和连通性检查。")
+    new AlertDialog.Builder(this).setTitle(title).setMessage("请输入你信任且有权使用的 HTTP/HTTPS 地址。保存后可进行格式和连通性检查。")
       .setView(input).setNegativeButton("取消",null)
       .setNeutralButton("测试",(d,w)->testSource(key,input.getText().toString().trim()))
-      .setPositiveButton("保存",(d,w)->{String value=input.getText().toString().trim();if(!value.isEmpty()&&!value.startsWith("https://")){showInfo("地址格式不正确","目前只接受 HTTPS 地址。");return;}prefs.edit().putString(key,value).apply();showInfo("已保存","接口地址已保存在本机。可再次点击“编辑 / 测试”检查格式。");}).show();
+      .setPositiveButton("保存",(d,w)->{String value=input.getText().toString().trim();if(!value.isEmpty()&&!isHttpUrl(value)){showInfo("地址格式不正确","目前只接受 HTTP/HTTPS 地址。");return;}prefs.edit().putString(key,value).apply();showInfo("已保存","接口地址已保存在本机。可再次点击“编辑 / 测试”检查格式。");}).show();
   }
   private void testSource(String key,String address){
-    if(!address.startsWith("https://")){showInfo("地址无效","请填写 HTTPS 地址。");return;}
+    if(!isHttpUrl(address)){showInfo("地址无效","请填写 HTTP/HTTPS 地址。");return;}
     new Thread(()->{try{
       String body=fetchHttpsText(address,3000000);int code=200;
       int count=0;String kind;JSONArray parsed=new JSONArray();
       if("source_live".equals(key)){
         java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?m)^#EXTINF:([^\\r\\n]*),([^\\r\\n]*)\\r?\\n([^#\\r\\n]+)",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);
-        while(m.find()){String attrs=m.group(1),title=m.group(2).trim(),stream=m.group(3).trim();if(!stream.startsWith("https://"))continue;JSONObject item=new JSONObject();item.put("name",title.isEmpty()?"频道":title);item.put("url",stream);
+        while(m.find()){String attrs=m.group(1),title=m.group(2).trim(),stream=m.group(3).trim();if(!isHttpUrl(stream))continue;JSONObject item=new JSONObject();item.put("name",title.isEmpty()?"频道":title);item.put("url",stream);
           String tvgId=xmlAttribute(attrs,"tvg-id");if(!tvgId.isEmpty())item.put("tvgId",tvgId);
           String groupTitle=xmlAttribute(attrs,"group-title");if(!groupTitle.isEmpty())item.put("group",groupTitle);
           parsed.put(item);count++;}
@@ -747,7 +748,7 @@ public class MainActivity extends Activity {
         JSONObject item=catalogItems.optJSONObject(i);
         if(item==null)continue;
         boolean verified=item.optBoolean("freeVerified",false)&&item.optBoolean("licenseVerified",false)&&item.optBoolean("playableVerified",false);
-        if(verified&&item.optString("url","").startsWith("https://"))rows.add(item);
+        if(verified&&isHttpUrl(item.optString("url","")))rows.add(item);
       }
     }
     java.util.Collections.sort(rows,(a,b)->Double.compare(trendScore(b),trendScore(a)));
@@ -764,7 +765,7 @@ public class MainActivity extends Activity {
       String image=o.optString("imageUrl",o.optString("vod_pic",""));if(image.startsWith("https://"))loadPosterImage(image,poster);
       TextView name=label(title,12,true,fg);name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(20));np.topMargin=dp(3);card.addView(name,np);
       TextView meta=label(score+" · "+heat,9,true,Color.rgb(255,211,137));meta.setSingleLine(true);meta.setEllipsize(android.text.TextUtils.TruncateAt.END);card.addView(meta);
-      String url=o.optString("url",o.optString("vod_url",""));if(url.startsWith("https://")){card.setFocusable(true);card.setClickable(true);card.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){showInfo("无法打开","官方播放入口暂时无法打开。");}});}
+      String url=o.optString("url",o.optString("vod_url",""));if(isHttpUrl(url)){card.setFocusable(true);card.setClickable(true);card.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){showInfo("无法打开","官方播放入口暂时无法打开。");}});}
       LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(148),-1);cp.rightMargin=dp(7);hotRow.addView(card,cp);shown++;
     }
     if(shown==0){
@@ -935,7 +936,7 @@ public class MainActivity extends Activity {
       String hay=(title+" "+category+" "+item.optString("description","")).toLowerCase();
       if(hay.matches("(?s).*(购物|电视购物|直播带货|带货|商城|秒杀|团购|促销|优惠券|商品推荐|购物频道).*"))continue;
       if(!portal && (!item.optBoolean("freeVerified",false)||!item.optBoolean("licenseVerified",false)||!item.optBoolean("playableVerified",false)))continue;
-      String url=item.optString("url",""); if(!url.startsWith("https://"))continue;
+      String url=item.optString("url",""); if(!isHttpUrl(url))continue;
       if(currentCategory.equals("首页")&&portal)continue;
       // The live-TV shelf must contain verified live streams only, never generic portal links.
       if(currentCategory.equals("电视直播") && (portal || !item.optBoolean("live",false)))continue;
@@ -1003,9 +1004,9 @@ public class MainActivity extends Activity {
             JSONObject route=routes.optJSONObject(i);if(route==null)continue;
             String routeUrl=route.optString("url","");
             boolean verified=route.optBoolean("freeVerified",false)&&route.optBoolean("licenseVerified",false)&&route.optBoolean("playableVerified",false);
-            if(verified&&routeUrl.startsWith("https://")&&!safeRoutes.contains(routeUrl))safeRoutes.add(routeUrl);
+            if(verified&&isHttpUrl(routeUrl)&&!safeRoutes.contains(routeUrl))safeRoutes.add(routeUrl);
           }
-        }else if(item.optBoolean("freeVerified",false)&&item.optBoolean("licenseVerified",false)&&item.optBoolean("playableVerified",false)&&url.startsWith("https://")){
+        }else if(item.optBoolean("freeVerified",false)&&item.optBoolean("licenseVerified",false)&&item.optBoolean("playableVerified",false)&&isHttpUrl(url)){
           safeRoutes.add(url);
         }
         if(!safeRoutes.isEmpty()){
