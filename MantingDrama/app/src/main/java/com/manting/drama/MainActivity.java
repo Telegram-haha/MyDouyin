@@ -104,11 +104,23 @@ public class MainActivity extends Activity {
     t.setGravity(Gravity.CENTER_VERTICAL); if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD); return t;
   }
   private void focusStyle(View v, boolean selected) {
-    v.setBackground(shape(selected ? Color.rgb(27,91,164) : panel2, 12));
+    v.setBackground(focusDrawable(selected, false));
+    v.setFocusable(true);
+    v.setClickable(true);
     v.setOnFocusChangeListener((view, focused) -> {
-      view.setBackground(shape(focused ? Color.rgb(42,115,202) : (selected ? Color.rgb(27,91,164) : panel2), 12));
-      view.setScaleX(focused ? 1.035f : 1f); view.setScaleY(focused ? 1.035f : 1f);
+      view.setBackground(focusDrawable(selected, focused));
+      view.setScaleX(focused ? 1.035f : 1f);
+      view.setScaleY(focused ? 1.035f : 1f);
+      view.setElevation(focused ? dp(8) : 0);
+      if (focused) view.playSoundEffect(android.view.SoundEffectConstants.CLICK);
     });
+  }
+  private GradientDrawable focusDrawable(boolean selected, boolean focused) {
+    GradientDrawable d = new GradientDrawable();
+    d.setColor(focused ? 0xCC8050D8 : selected ? 0xAA6845B5 : 0x44231D45);
+    d.setCornerRadius(dp(14));
+    d.setStroke(dp(focused ? 2 : 1), focused ? 0xFFF1E5FF : selected ? 0xCCCAA5FF : 0x55FFFFFF);
+    return d;
   }
 
   @Override public void onCreate(Bundle state) {
@@ -130,9 +142,11 @@ public class MainActivity extends Activity {
   }
 
   private android.content.BroadcastReceiver localMediaReceiver;
+  private LanControlServer lanControlServer;
 
   @Override protected void onStart() {
     super.onStart();
+    startLanControlServer();
     if (localMediaReceiver != null) return;
     localMediaReceiver = new android.content.BroadcastReceiver() {
       @Override public void onReceive(android.content.Context context, Intent intent) {
@@ -154,6 +168,7 @@ public class MainActivity extends Activity {
   }
 
   @Override protected void onStop() {
+    if (lanControlServer != null) lanControlServer.stop();
     if (localMediaReceiver != null) {
       try { unregisterReceiver(localMediaReceiver); } catch (Exception ignored) { }
       localMediaReceiver = null;
@@ -230,20 +245,16 @@ public class MainActivity extends Activity {
   }
 
   private void buildHero(LinearLayout body){
-    heroView=new LinearLayout(this); heroView.setOrientation(LinearLayout.HORIZONTAL); heroView.setGravity(Gravity.CENTER_VERTICAL);
-    heroView.setPadding(dp(28),dp(18),dp(28),dp(18)); applyHeroWallpaper();
-    LinearLayout copy=new LinearLayout(this); copy.setOrientation(LinearLayout.VERTICAL);
-    copy.addView(label("MOONLIGHT  ·  ASIAN CINEMA",11,true,Color.rgb(169,199,241)));
-    TextView heading=label("好故事，\n在月光下相遇",27,true,fg); heading.setPadding(0,dp(8),0,dp(6)); copy.addView(heading);
-    copy.addView(label("港剧 · 日剧 · 韩剧 · 泰剧 · 电影 · 短剧",13,false,muted));
-    TextView badge=label("  云端片库 · 内容持续更新  ",12,true,Color.WHITE); badge.setGravity(Gravity.CENTER); badge.setBackground(shape(accent,16));
-    LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,dp(30)); bp.topMargin=dp(12); copy.addView(badge,bp);
-    heroView.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-    ImageView heroArt=new ImageView(this);heroArt.setImageResource(R.drawable.moon_heroine);heroArt.setContentDescription("月下持刀女侠");heroArt.setScaleType(ImageView.ScaleType.CENTER_CROP);heroArt.setBackground(shape(panel2,14));heroArt.setClipToOutline(true);heroView.addView(heroArt,new LinearLayout.LayoutParams(dp(190),dp(150)));
-    LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(190)); hp.bottomMargin=dp(18); body.addView(heroView,hp);
+    // No marketing/intro panel: keep the approved moonlit artwork visible behind the functional home controls.
+    heroView = new LinearLayout(this);
+    heroView.setOrientation(LinearLayout.VERTICAL);
+    heroView.setBackgroundColor(Color.TRANSPARENT);
+    LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, dp(142));
+    hp.bottomMargin = dp(4);
+    body.addView(heroView, hp);
   }
   private void applyHeroWallpaper(){
-    if(heroView!=null)heroView.setBackground(new MantingWallpaperDrawable(wallpaperIndex));
+    if(heroView!=null)heroView.setBackgroundColor(Color.TRANSPARENT);
   }
 
   // Home layout: music player and poster-first trending shelf.
@@ -280,24 +291,84 @@ public class MainActivity extends Activity {
   }
 
   private void buildMusicAndTrending(LinearLayout body){
-    LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);
-    LinearLayout music=new LinearLayout(this);music.setOrientation(LinearLayout.VERTICAL);music.setPadding(dp(18),dp(14),dp(18),dp(14));music.setBackground(glassShape(0xCC101B31,18));
-    music.addView(label("♫  音乐与本地媒体",18,true,fg));
-    music.addView(label("授权网络曲目 · U盘音乐与视频",12,false,muted));
-    LinearLayout musicActions=new LinearLayout(this);musicActions.setOrientation(LinearLayout.HORIZONTAL);
-    TextView play=label("在线音乐状态",12,true,fg);play.setGravity(Gravity.CENTER);play.setBackground(glassShape(0xAA315D8B,18));play.setFocusable(true);play.setClickable(true);play.setOnClickListener(v->showMusicHealthStatus());
-    TextView local=label("打开本地媒体库",12,true,fg);local.setGravity(Gravity.CENTER);local.setBackground(glassShape(0xAA315D8B,18));local.setFocusable(true);local.setClickable(true);local.setOnClickListener(v->openLocalMedia(false));
-    LinearLayout.LayoutParams actionParams=new LinearLayout.LayoutParams(0,dp(36),1f);actionParams.rightMargin=dp(8);musicActions.addView(play,actionParams);
-    musicActions.addView(local,new LinearLayout.LayoutParams(0,dp(36),1f));
-    LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(36));pp.topMargin=dp(12);music.addView(musicActions,pp);
-    row.addView(music,new LinearLayout.LayoutParams(dp(250),dp(142)));
-    LinearLayout trending=new LinearLayout(this);trending.setOrientation(LinearLayout.VERTICAL);trending.setPadding(dp(16),dp(10),dp(8),dp(8));
-    trending.addView(label("热门推荐",18,true,fg));
-    hotRow=new LinearLayout(this);hotRow.setOrientation(LinearLayout.HORIZONTAL);
-    HorizontalScrollView hs=new HorizontalScrollView(this);hs.setHorizontalScrollBarEnabled(false);hs.addView(hotRow);
-    trending.addView(hs,new LinearLayout.LayoutParams(-1,dp(104)));
-    row.addView(trending,new LinearLayout.LayoutParams(0,dp(142),1));
-    LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(158));rp.bottomMargin=dp(18);body.addView(row,rp);renderTrending();
+    // One continuous frosted-glass surface: no divider between the player and hot shelf.
+    LinearLayout surface = new LinearLayout(this);
+    surface.setOrientation(LinearLayout.HORIZONTAL);
+    surface.setGravity(Gravity.CENTER_VERTICAL);
+    surface.setPadding(dp(16), dp(12), dp(12), dp(12));
+    surface.setBackground(glassShape(0xA51B1742, 20));
+
+    LinearLayout music = new LinearLayout(this);
+    music.setOrientation(LinearLayout.VERTICAL);
+    music.setGravity(Gravity.CENTER_VERTICAL);
+    music.addView(label("♫  正在播放", 18, true, fg));
+    LinearLayout details = new LinearLayout(this);
+    details.setOrientation(LinearLayout.HORIZONTAL);
+    details.setGravity(Gravity.CENTER_VERTICAL);
+    TextView vinyl = label("●", 56, true, Color.rgb(90, 125, 255));
+    vinyl.setGravity(Gravity.CENTER);
+    GradientDrawable disc = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+      new int[]{Color.rgb(10,10,17), Color.rgb(38,37,52), Color.rgb(5,5,10)});
+    disc.setShape(GradientDrawable.OVAL);
+    disc.setStroke(dp(2), 0xAAE4D4FF);
+    vinyl.setBackground(disc);
+    details.addView(vinyl, new LinearLayout.LayoutParams(dp(92), dp(92)));
+    LinearLayout song = new LinearLayout(this);
+    song.setOrientation(LinearLayout.VERTICAL);
+    song.setPadding(dp(12), 0, 0, 0);
+    song.addView(label("暂无播放曲目", 16, true, fg));
+    song.addView(label("来源：未知", 12, false, muted));
+    song.addView(label("未识别到歌曲时显示黑胶唱片", 10, false, muted));
+    details.addView(song, new LinearLayout.LayoutParams(0, -2, 1f));
+    LinearLayout.LayoutParams detailLp = new LinearLayout.LayoutParams(-1, dp(100));
+    detailLp.topMargin = dp(8);
+    music.addView(details, detailLp);
+
+    LinearLayout controls = new LinearLayout(this);
+    controls.setGravity(Gravity.CENTER_VERTICAL);
+    String[] controlLabels = {"上一首", "暂停", "下一首", "播放列表"};
+    for (String control : controlLabels) {
+      TextView button = label(control, 11, true, fg);
+      button.setGravity(Gravity.CENTER);
+      button.setPadding(dp(8), dp(8), dp(8), dp(8));
+      focusStyle(button, false);
+      button.setOnClickListener(v -> {
+        if ("播放列表".equals(control)) openLocalMedia(false);
+        else showInfo("音乐播放器", "当前没有正在播放的歌曲。请先进入本地媒体中心选择音乐；有播放任务时再执行上一首、暂停和下一首。");
+      });
+      LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(34), 1f);
+      bp.rightMargin = dp(4);
+      controls.addView(button, bp);
+    }
+    LinearLayout.LayoutParams controlsLp = new LinearLayout.LayoutParams(-1, dp(36));
+    controlsLp.topMargin = dp(8);
+    music.addView(controls, controlsLp);
+
+    LinearLayout trending = new LinearLayout(this);
+    trending.setOrientation(LinearLayout.VERTICAL);
+    trending.setPadding(dp(14), dp(2), dp(2), dp(2));
+    LinearLayout heading = new LinearLayout(this);
+    heading.setGravity(Gravity.CENTER_VERTICAL);
+    heading.addView(label("🔥  热门推荐", 18, true, fg), new LinearLayout.LayoutParams(0, dp(32), 1f));
+    TextView more = label("更多 ›", 13, true, fg);
+    more.setGravity(Gravity.CENTER);
+    more.setFocusable(true); more.setClickable(true);
+    more.setOnClickListener(v -> showVodCategoryPicker());
+    heading.addView(more);
+    trending.addView(heading);
+    hotRow = new LinearLayout(this);
+    hotRow.setOrientation(LinearLayout.HORIZONTAL);
+    HorizontalScrollView hs = new HorizontalScrollView(this);
+    hs.setHorizontalScrollBarEnabled(false);
+    hs.addView(hotRow);
+    trending.addView(hs, new LinearLayout.LayoutParams(-1, dp(142)));
+
+    surface.addView(music, new LinearLayout.LayoutParams(0, dp(190), 1.0f));
+    surface.addView(trending, new LinearLayout.LayoutParams(0, dp(190), 1.45f));
+    LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, dp(214));
+    rp.bottomMargin = dp(18);
+    body.addView(surface, rp);
+    renderTrending();
   }
   private GradientDrawable glassShape(int color,int radius){
     GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));d.setStroke(dp(1),0x55FFFFFF);return d;
@@ -565,9 +636,45 @@ public class MainActivity extends Activity {
   }
 
   private void buildCategorySection(LinearLayout body){
-    TextView h=label("分类浏览",19,true,fg); LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(34)); hp.bottomMargin=dp(8); body.addView(h,hp);
-    HorizontalScrollView hs=new HorizontalScrollView(this); hs.setHorizontalScrollBarEnabled(false); categoryRow=new LinearLayout(this); categoryRow.setOrientation(LinearLayout.HORIZONTAL); hs.addView(categoryRow);
-    rebuildCategories(); LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(80)); rp.bottomMargin=dp(20); body.addView(hs,rp);
+    LinearLayout row = new LinearLayout(this);
+    row.setOrientation(LinearLayout.HORIZONTAL);
+    row.setGravity(Gravity.CENTER_VERTICAL);
+    String[][] actions = {
+      {"◉", "点播影视"}, {"▣", "电视直播"}, {"♫", "音乐"}, {"★", "收藏"}, {"◷", "观看历史"}
+    };
+    for (String[] action : actions) {
+      LinearLayout card = new LinearLayout(this);
+      card.setOrientation(LinearLayout.VERTICAL);
+      card.setGravity(Gravity.CENTER);
+      card.setBackground(glassShape(0x553B2A68, 16));
+      TextView icon = label(action[0], 28, true, fg);
+      icon.setGravity(Gravity.CENTER);
+      card.addView(icon, new LinearLayout.LayoutParams(-1, dp(38)));
+      TextView title = label(action[1], 15, true, fg);
+      title.setGravity(Gravity.CENTER);
+      card.addView(title, new LinearLayout.LayoutParams(-1, dp(28)));
+      focusStyle(card, false);
+      card.setOnClickListener(v -> {
+        String target = action[1];
+        if ("点播影视".equals(target)) showVodCategoryPicker();
+        else if ("电视直播".equals(target)) openCategory("电视直播");
+        else if ("音乐".equals(target)) openLocalMedia(false);
+        else if ("收藏".equals(target)) openCategory("收藏");
+        else openCategory("观看历史");
+      });
+      LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(78), 1f);
+      cp.leftMargin = dp(5); cp.rightMargin = dp(5);
+      row.addView(card, cp);
+    }
+    LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, dp(84));
+    rp.bottomMargin = dp(12);
+    body.addView(row, rp);
+  }
+  private void showVodCategoryPicker(){
+    String[] categories = {"港剧","日剧","韩剧","泰剧","国产剧","港台剧","电影","动漫","综艺","纪录片","短剧"};
+    new AlertDialog.Builder(this).setTitle("点播影视 · 分类")
+      .setItems(categories, (dialog, which) -> openCategory(categories[which]))
+      .setNegativeButton("取消", null).show();
   }
   private void rebuildCategories(){
     if(categoryRow==null)return; categoryRow.removeAllViews();
@@ -818,6 +925,10 @@ public class MainActivity extends Activity {
   }
 
   private void selectNav(String item){
+    if ("数据源".equals(item)) { showSourceManagerDialog(); return; }
+    if ("本地媒体".equals(item) || "音乐".equals(item)) { openLocalMedia(false); return; }
+    if ("搜索".equals(item)) { if (search != null) { search.requestFocus(); search.performClick(); } return; }
+    if ("点播影视".equals(item)) { showVodCategoryPicker(); return; }
     if(item.equals("AV")){
       if(!adultCategoryEnabled){showInfo("分类暂未开放","AV 分类默认隐藏，待管理员在云端开启后显示。");return;}
       new AlertDialog.Builder(this).setTitle("成年人内容提示").setMessage("此分类仅供达到所在地法定成年年龄的用户访问。请确认你已达到法定成年年龄，并遵守当地法律及内容平台规则。当前版本仅预留分类入口，尚未配置内容源。")
@@ -826,16 +937,60 @@ public class MainActivity extends Activity {
     openCategory(item);
   }
   private void openCategory(String item){
-    currentCategory=item;
+    currentCategory = "观看历史".equals(item) ? "观看记录" : item;
     if(item.equals("设置")){showSettings();return;}
     // Favorites and viewing history are backed by local SharedPreferences and are rendered by renderLibrary().
     renderLibrary();
     if(selectedNav!=null)selectedNav.setTypeface(Typeface.DEFAULT,Typeface.NORMAL);
     for(int i=0;i<sideNav.getChildCount();i++){View c=sideNav.getChildAt(i);if(c instanceof ScrollView){LinearLayout l=(LinearLayout)((ScrollView)c).getChildAt(0);for(int j=0;j<l.getChildCount();j++){TextView v=(TextView)l.getChildAt(j);boolean active=v.getText().toString().endsWith(item);v.setBackground(shape(active?Color.rgb(27,91,164):panel2,12));v.setTypeface(Typeface.DEFAULT,active?Typeface.BOLD:Typeface.NORMAL);if(active)selectedNav=v;}}}
   }
+  private void startLanControlServer(){
+    if(lanControlServer!=null&&lanControlServer.isRunning())return;
+    lanControlServer=new LanControlServer();
+    boolean started=lanControlServer.start((key,value)->main.post(()->testSource(key,value)));
+    if(!started)android.util.Log.i("MantingLAN","No private LAN IPv4 address; retry when the app returns to foreground.");
+  }
+  private void showLanControlDialog(){
+    if(lanControlServer==null||!lanControlServer.isRunning())startLanControlServer();
+    if(lanControlServer==null||!lanControlServer.isRunning()){
+      showInfo("局域网控制暂不可用","请确认投影仪已连接 Wi-Fi 或网线，然后重新打开此页面。");
+      return;
+    }
+    String url=lanControlServer.getAddress();
+    try{
+      com.google.zxing.common.BitMatrix matrix=new com.google.zxing.qrcode.QRCodeWriter()
+        .encode(url,com.google.zxing.BarcodeFormat.QR_CODE,dp(230),dp(230));
+      Bitmap bitmap=Bitmap.createBitmap(matrix.getWidth(),matrix.getHeight(),Bitmap.Config.ARGB_8888);
+      for(int x=0;x<matrix.getWidth();x++)for(int y=0;y<matrix.getHeight();y++)
+        bitmap.setPixel(x,y,matrix.get(x,y)?Color.BLACK:Color.WHITE);
+      LinearLayout content=new LinearLayout(this);
+      content.setOrientation(LinearLayout.VERTICAL);
+      content.setGravity(Gravity.CENTER);
+      content.setPadding(dp(18),dp(12),dp(18),dp(8));
+      ImageView qr=new ImageView(this);
+      qr.setImageBitmap(bitmap);
+      content.addView(qr,new LinearLayout.LayoutParams(dp(230),dp(230)));
+      TextView address=label(url,14,true,fg);
+      address.setGravity(Gravity.CENTER);
+      address.setPadding(0,dp(10),0,dp(8));
+      content.addView(address);
+      TextView note=label("手机与投影仪连接同一 Wi-Fi 后，用微信扫一扫或浏览器扫码打开。可粘贴影视、直播和 EPG 数据源地址；不提供文件上传。",12,false,muted);
+      note.setGravity(Gravity.CENTER);
+      content.addView(note);
+      new AlertDialog.Builder(this).setTitle("手机局域网控制")
+        .setView(content).setNegativeButton("关闭",null)
+        .setNeutralButton("复制地址",(d,w)->{
+          android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+          cm.setPrimaryClip(android.content.ClipData.newPlainText("曼婷局域网控制地址",url));
+          Toast.makeText(this,"地址已复制",Toast.LENGTH_SHORT).show();
+        }).show();
+    }catch(Exception e){showInfo("二维码生成失败","无法生成局域网二维码，请稍后重试。");}
+  }
+
   private void showSettings(){
-    String[] options={"选择预设主题","选择预设壁纸（20张月亮主题）","影视数据源与直播源","代理设置（本机）","自定义壁纸（从设备选择）","自定义首页推荐位数量"};
+    String[] options={"选择预设主题","选择预设壁纸（20张月亮主题）","影视数据源与直播源","代理设置（本机）","自定义壁纸（从设备选择）","自定义首页推荐位数量","手机扫码局域网控制"};
     new AlertDialog.Builder(this).setTitle("设置").setItems(options,(d,which)->{
+      if(which==6){showLanControlDialog();return;}
       if(which==2){showSourceManagerDialog();return;}
       if(which==3){try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}return;}
       if(which==5){
