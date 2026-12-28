@@ -93,13 +93,7 @@ public class MainActivity extends Activity {
   // Shared frosted-glass surface. 20% translucency means a mostly opaque
   // lavender-tinted pane so text remains readable over the wallpaper.
   private GradientDrawable glassSurface(int radius){
-    GradientDrawable d=new GradientDrawable();
-    int alpha=getSharedPreferences(PREFS,MODE_PRIVATE).getInt("glass_alpha_global",204);
-    alpha=Math.max(120,Math.min(242,alpha));
-    d.setColor(Color.argb(alpha,43,27,73));
-    d.setCornerRadius(dp(radius));
-    d.setStroke(dp(1),0x88E9D8FF);
-    return d;
+    return MantingThemeComponents.glassSurface(this, radius);
   }
   private GradientDrawable shape(int color, int radius) {
     GradientDrawable d = new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius)); return d;
@@ -121,14 +115,7 @@ public class MainActivity extends Activity {
     });
   }
   private GradientDrawable focusDrawable(boolean selected, boolean focused) {
-    GradientDrawable d = new GradientDrawable();
-    int alpha=getSharedPreferences(PREFS,MODE_PRIVATE).getInt("glass_alpha_global",204);
-    alpha=Math.max(120,Math.min(242,alpha));
-    int base=Color.argb(alpha,43,27,73);
-    d.setColor(focused ? 0xD98558D8 : selected ? 0xC86F4DB7 : base);
-    d.setCornerRadius(dp(14));
-    d.setStroke(dp(focused ? 2 : 1), focused ? 0xFFF1E5FF : selected ? 0xCCCAA5FF : 0x88FFFFFF);
-    return d;
+    return MantingThemeComponents.focusSurface(this, selected, focused);
   }
 
   @Override public void onCreate(Bundle state) {
