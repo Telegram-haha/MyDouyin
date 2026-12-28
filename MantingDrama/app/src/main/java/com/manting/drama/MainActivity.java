@@ -129,6 +129,44 @@ public class MainActivity extends Activity {
     scheduleMusicHealthCheck();
   }
 
+  private android.content.BroadcastReceiver localMediaReceiver;
+
+  @Override protected void onStart() {
+    super.onStart();
+    if (localMediaReceiver != null) return;
+    localMediaReceiver = new android.content.BroadcastReceiver() {
+      @Override public void onReceive(android.content.Context context, Intent intent) {
+        if (!Intent.ACTION_MEDIA_MOUNTED.equals(intent.getAction())) return;
+        android.content.SharedPreferences prefs = getSharedPreferences(LocalMediaActivity.PREFS, MODE_PRIVATE);
+        if (!prefs.getBoolean("auto_scan_on_mount", false)) return;
+        new AlertDialog.Builder(MainActivity.this)
+            .setTitle("检测到新存储设备")
+            .setMessage("是否打开本地媒体中心，选择并扫描刚插入的 U 盘？")
+            .setNegativeButton("稍后", (dialog, which) -> dialog.dismiss())
+            .setPositiveButton("选择并扫描", (dialog, which) -> openLocalMedia(true))
+            .show();
+      }
+    };
+    android.content.IntentFilter filter = new android.content.IntentFilter(Intent.ACTION_MEDIA_MOUNTED);
+    filter.addDataScheme("file");
+    try { registerReceiver(localMediaReceiver, filter); }
+    catch (Exception e) { localMediaReceiver = null; android.util.Log.w("MantingDrama", "USB mount listener unavailable", e); }
+  }
+
+  @Override protected void onStop() {
+    if (localMediaReceiver != null) {
+      try { unregisterReceiver(localMediaReceiver); } catch (Exception ignored) { }
+      localMediaReceiver = null;
+    }
+    super.onStop();
+  }
+
+  private void openLocalMedia(boolean forcePicker) {
+    Intent intent = new Intent(this, LocalMediaActivity.class);
+    intent.putExtra(LocalMediaActivity.EXTRA_FORCE_PICKER, forcePicker);
+    startActivity(intent);
+  }
+
   private void buildShell() {
     rootView = new LinearLayout(this); rootView.setOrientation(LinearLayout.HORIZONTAL);
     rootView.setBackground(new MantingWallpaperDrawable(wallpaperIndex)); rootView.setPadding(dp(18),dp(14),dp(18),dp(14));
@@ -244,10 +282,14 @@ public class MainActivity extends Activity {
   private void buildMusicAndTrending(LinearLayout body){
     LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);
     LinearLayout music=new LinearLayout(this);music.setOrientation(LinearLayout.VERTICAL);music.setPadding(dp(18),dp(14),dp(18),dp(14));music.setBackground(glassShape(0xCC101B31,18));
-    music.addView(label("♫  音乐播放器",18,true,fg));
-    music.addView(label("免费授权曲目将在核验后显示",12,false,muted));
-    TextView play=label("查看音乐状态",13,true,fg);play.setGravity(Gravity.CENTER);play.setBackground(glassShape(0xAA315D8B,18));play.setFocusable(true);play.setClickable(true);play.setOnClickListener(v->showMusicHealthStatus());
-    LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(dp(112),dp(34));pp.topMargin=dp(12);music.addView(play,pp);
+    music.addView(label("♫  音乐与本地媒体",18,true,fg));
+    music.addView(label("授权网络曲目 · U盘音乐与视频",12,false,muted));
+    LinearLayout musicActions=new LinearLayout(this);musicActions.setOrientation(LinearLayout.HORIZONTAL);
+    TextView play=label("在线音乐状态",12,true,fg);play.setGravity(Gravity.CENTER);play.setBackground(glassShape(0xAA315D8B,18));play.setFocusable(true);play.setClickable(true);play.setOnClickListener(v->showMusicHealthStatus());
+    TextView local=label("打开本地媒体库",12,true,fg);local.setGravity(Gravity.CENTER);local.setBackground(glassShape(0xAA315D8B,18));local.setFocusable(true);local.setClickable(true);local.setOnClickListener(v->openLocalMedia(false));
+    LinearLayout.LayoutParams actionParams=new LinearLayout.LayoutParams(0,dp(36),1f);actionParams.rightMargin=dp(8);musicActions.addView(play,actionParams);
+    musicActions.addView(local,new LinearLayout.LayoutParams(0,dp(36),1f));
+    LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(36));pp.topMargin=dp(12);music.addView(musicActions,pp);
     row.addView(music,new LinearLayout.LayoutParams(dp(250),dp(142)));
     LinearLayout trending=new LinearLayout(this);trending.setOrientation(LinearLayout.VERTICAL);trending.setPadding(dp(16),dp(10),dp(8),dp(8));
     trending.addView(label("热门推荐",18,true,fg));
