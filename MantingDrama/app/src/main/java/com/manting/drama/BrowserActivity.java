@@ -41,6 +41,9 @@ public class BrowserActivity extends Activity {
   private TextView tabLabel;
   private Button backButton, forwardButton;
   private String currentUrl = "about:blank";
+  private String currentTitle = "新标签页";
+  private boolean canGoBack = false;
+  private boolean canGoForward = false;
 
   private int dp(float v) {
     return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
@@ -151,11 +154,9 @@ public class BrowserActivity extends Activity {
     bottom.setBackgroundColor(Color.rgb(39, 29, 57));
     bottom.addView(button("主页", () -> navigate("https://www.bing.com/")),
         new LinearLayout.LayoutParams(0, dp(38), 1f));
-    bottom.addView(button("书签", () -> Toast.makeText(this,
-        "书签管理将在下一阶段接入", Toast.LENGTH_SHORT).show()),
+    bottom.addView(button("书签", this::showBookmarks),
         new LinearLayout.LayoutParams(0, dp(38), 1f));
-    bottom.addView(button("历史", () -> Toast.makeText(this,
-        "浏览历史将在下一阶段接入", Toast.LENGTH_SHORT).show()),
+    bottom.addView(button("历史", this::showHistory),
         new LinearLayout.LayoutParams(0, dp(38), 1f));
     root.addView(bottom);
     setContentView(root);
@@ -163,12 +164,49 @@ public class BrowserActivity extends Activity {
 
   private void createTab(String initialUrl) {
     GeckoSession session = new GeckoSession();
-    session.setContentDelegate(new GeckoSession.ContentDelegate() {});
+    session.setContentDelegate(new GeckoSession.ContentDelegate() {
+      @Override public void onTitleChange(GeckoSession changed, String title) {
+        if (changed == tabs.get(activeTab)) {
+          currentTitle = (title == null || title.trim().isEmpty()) ? currentUrl : title.trim();
+          updateTabLabel();
+        }
+      }
+      @Override public void onCloseRequest(GeckoSession changed) {
+        int index = tabs.indexOf(changed);
+        if (index >= 0) { activeTab = index; closeCurrentTab(); }
+      }
+    });
+    session.setProgressDelegate(new GeckoSession.ProgressDelegate() {
+      @Override public void onPageStart(GeckoSession changed, String url) {
+        if (changed == tabs.get(activeTab)) {
+          currentUrl = url == null ? "" : url;
+          address.setText(currentUrl);
+        }
+      }
+    });
+    session.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
+      @Override public void onLocationChange(GeckoSession changed, String url,
+          List<GeckoSession.PermissionDelegate.ContentPermission> permissions, Boolean hasUserGesture) {
+        if (changed != tabs.get(activeTab) || url == null || url.isEmpty()) return;
+        currentUrl = url;
+        address.setText(url);
+        if (url.startsWith("http://") || url.startsWith("https://")) addHistoryEntry(currentTitle, url);
+      }
+      @Override public void onCanGoBack(GeckoSession changed, boolean value) {
+        if (changed == tabs.get(activeTab)) { canGoBack = value; updateNavButtons(); }
+      }
+      @Override public void onCanGoForward(GeckoSession changed, boolean value) {
+        if (changed == tabs.get(activeTab)) { canGoForward = value; updateNavButtons(); }
+      }
+    });
     session.open(getRuntime(this));
     tabs.add(session);
     activeTab = tabs.size() - 1;
     web.setSession(session);
     currentUrl = initialUrl;
+    currentTitle = "新标签页";
+    canGoBack = false;
+    canGoForward = false;
     address.setText(initialUrl);
     tabLabel.setText("标签 " + (activeTab + 1) + " / " + tabs.size());
     session.loadUri(initialUrl);
@@ -237,16 +275,118 @@ public class BrowserActivity extends Activity {
   }
 
   private void goBack() {
-    if (!tabs.isEmpty()) tabs.get(activeTab).goBack();
+    if (!tabs.isEmpty() && canGoBack) tabs.get(activeTab).goBack();
   }
 
   private void goForward() {
-    if (!tabs.isEmpty()) tabs.get(activeTab).goForward();
+    if (!tabs.isEmpty() && canGoForward) tabs.get(activeTab).goForward();
   }
 
   private void updateNavButtons() {
-    if (backButton != null) backButton.setEnabled(!tabs.isEmpty());
-    if (forwardButton != null) forwardButton.setEnabled(!tabs.isEmpty());
+    if (backButton != null) backButton.setEnabled(canGoBack);
+    if (forwardButton != null) forwardButton.setEnabled(canGoForward);
+  }
+
+  private void updateTabLabel() {
+    if (tabLabel == null) return;
+    String title = currentTitle == null ? "" : currentTitle;
+    if (title.length() > 26) title = title.substring(0, 23) + "...";
+    tabLabel.setText(title + "  ·  " + (activeTab + 1) + "/" + tabs.size());
+  }
+
+  private org.json.JSONArray readStoredArray(String key) {
+    String raw = getSharedPreferences(PREFS, MODE_PRIVATE).getString(key, "[]");
+    try { return new org.json.JSONArray(raw); }
+    catch (org.json.JSONException e) { return new org.json.JSONArray(); }
+  }
+
+  private void addHistoryEntry(String title, String url) {
+    if (url == null || url.isEmpty() || url.startsWith("about:")) return;
+    org.json.JSONArray old = readStoredArray("history");
+    org.json.JSONArray next = new org.json.JSONArray();
+    try {
+      for (int i = 0; i < old.length(); i++) {
+        org.json.JSONObject item = old.optJSONObject(i);
+        if (item != null && !url.equals(item.optString("url"))) next.put(item);
+      }
+      org.json.JSONObject item = new org.json.JSONObject();
+      item.put("title", title == null || title.isEmpty() ? url : title);
+      item.put("url", url);
+      item.put("visited", System.currentTimeMillis());
+      next.put(item);
+      while (next.length() > 100) {
+        org.json.JSONArray trimmed = new org.json.JSONArray();
+        for (int i = 1; i < next.length(); i++) trimmed.put(next.get(i));
+        next = trimmed;
+      }
+      getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("history", next.toString()).apply();
+    } catch (org.json.JSONException ignored) { }
+  }
+
+  private void showHistory() {
+    org.json.JSONArray entries = readStoredArray("history");
+    if (entries.length() == 0) {
+      Toast.makeText(this, "暂时没有浏览记录", Toast.LENGTH_SHORT).show();
+      return;
+    }
+    String[] labels = new String[entries.length()];
+    String[] urls = new String[entries.length()];
+    for (int i = entries.length() - 1, j = 0; i >= 0; i--, j++) {
+      org.json.JSONObject item = entries.optJSONObject(i);
+      urls[j] = item == null ? "" : item.optString("url");
+      labels[j] = item == null ? urls[j] : item.optString("title", urls[j]);
+    }
+    new AlertDialog.Builder(this).setTitle("浏览历史")
+        .setItems(labels, (dialog, which) -> navigate(urls[which]))
+        .setNeutralButton("清空历史", (dialog, which) ->
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("history", "[]").apply())
+        .setNegativeButton("关闭", null).show();
+  }
+
+  private void showBookmarks() {
+    org.json.JSONArray entries = readStoredArray("bookmarks");
+    List<String> labels = new ArrayList<>();
+    List<String> urls = new ArrayList<>();
+    for (int i = 0; i < entries.length(); i++) {
+      org.json.JSONObject item = entries.optJSONObject(i);
+      if (item != null) {
+        urls.add(item.optString("url"));
+        labels.add(item.optString("title", item.optString("url")));
+      }
+    }
+    String[] actions = new String[labels.size() + 1];
+    for (int i = 0; i < labels.size(); i++) actions[i] = labels.get(i);
+    actions[actions.length - 1] = "＋ 收藏当前网页";
+    new AlertDialog.Builder(this).setTitle("书签")
+        .setItems(actions, (dialog, which) -> {
+          if (which == actions.length - 1) addCurrentBookmark();
+          else navigate(urls.get(which));
+        }).setNegativeButton("关闭", null).show();
+  }
+
+  private void addCurrentBookmark() {
+    if (currentUrl == null || !(currentUrl.startsWith("http://") || currentUrl.startsWith("https://"))) {
+      Toast.makeText(this, "当前页面不能加入书签", Toast.LENGTH_SHORT).show();
+      return;
+    }
+    org.json.JSONArray entries = readStoredArray("bookmarks");
+    for (int i = 0; i < entries.length(); i++) {
+      org.json.JSONObject item = entries.optJSONObject(i);
+      if (item != null && currentUrl.equals(item.optString("url"))) {
+        Toast.makeText(this, "这个网页已经收藏", Toast.LENGTH_SHORT).show();
+        return;
+      }
+    }
+    try {
+      org.json.JSONObject item = new org.json.JSONObject();
+      item.put("title", currentTitle);
+      item.put("url", currentUrl);
+      entries.put(item);
+      getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("bookmarks", entries.toString()).apply();
+      Toast.makeText(this, "已加入书签", Toast.LENGTH_SHORT).show();
+    } catch (org.json.JSONException e) {
+      Toast.makeText(this, "保存书签失败", Toast.LENGTH_SHORT).show();
+    }
   }
 
   private void chooseSearchEngine() {
@@ -263,8 +403,9 @@ public class BrowserActivity extends Activity {
 
   @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
     if (keyCode == KeyEvent.KEYCODE_BACK && !tabs.isEmpty()) {
-      tabs.get(activeTab).goBack();
-      return true;
+      if (canGoBack) { tabs.get(activeTab).goBack(); return true; }
+      if (tabs.size() > 1) { closeCurrentTab(); return true; }
+      return super.onKeyDown(keyCode, event);
     }
     return super.onKeyDown(keyCode, event);
   }
