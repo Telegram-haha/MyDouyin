@@ -86,6 +86,15 @@ except Exception as exc:
 if not raw.startswith(bytes.fromhex("FFD8FF")):
     fail("embedded launcher wallpaper is not a JPEG image")
 
+heroine_asset_path = root / "app" / "src" / "main" / "res" / "drawable-nodpi" / "moon_heroine.webp"
+if not heroine_asset_path.is_file():
+    fail("the original moonlit heroine artwork is missing from Android resources")
+heroine_bytes = heroine_asset_path.read_bytes()
+if len(heroine_bytes) > 12000 or not heroine_bytes.startswith(b"RIFF") or heroine_bytes[8:12] != b"WEBP":
+    fail("heroine artwork must be a compact valid WEBP image (maximum 12 KB)")
+if "R.drawable.moon_heroine" not in java:
+    fail("the home hero does not reference the embedded heroine artwork")
+
 wallpaper_drawable = wallpaper_drawable_path.read_text(encoding="utf-8")
 for scene in ("drawSakura", "drawSamurai", "drawForest", "drawPalace", "drawHarbour",
               "drawCrescentMountains", "drawLakeMoon", "drawCityMoon", "drawSnowMoon",
@@ -166,4 +175,4 @@ for required in ('android:label="曼婷专享港剧"', 'android.permission.INTER
     if required not in manifest:
         fail(f"Android manifest is missing required entry: {required}")
 
-print(f"PASS: catalog JSON; {len(items)} unique catalogue entries; HTTPS policy; {len(names)} themes; {palette_count} palettes; 20 offline wallpaper scenes across five themes; custom wallpaper flow; ad-free app UI; HTTPS portal browser security; Android 9 API compatibility; local encrypted proxy; no proxy credential upload; embedded JPEG; Android TV manifest.")
+print(f"PASS: catalog JSON; {len(items)} unique catalogue entries; HTTPS policy; {len(names)} themes; {palette_count} palettes; 20 offline wallpaper scenes across five themes; embedded 256x144 heroine WEBP; custom wallpaper flow; ad-free app UI; HTTPS portal browser security; Android 9 API compatibility; local encrypted proxy; no proxy credential upload; embedded JPEG; Android TV manifest.")

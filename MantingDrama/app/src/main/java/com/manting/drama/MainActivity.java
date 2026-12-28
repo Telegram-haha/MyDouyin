@@ -201,7 +201,7 @@ public class MainActivity extends Activity {
     TextView badge=label("  云端片库 · 内容持续更新  ",12,true,Color.WHITE); badge.setGravity(Gravity.CENTER); badge.setBackground(shape(accent,16));
     LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,dp(30)); bp.topMargin=dp(12); copy.addView(badge,bp);
     heroView.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-    ImageView heroArt=new ImageView(this);heroArt.setImageDrawable(new MantingWallpaperDrawable(1));heroArt.setScaleType(ImageView.ScaleType.CENTER_CROP);heroArt.setBackground(shape(panel2,14));heroArt.setClipToOutline(true);heroView.addView(heroArt,new LinearLayout.LayoutParams(dp(160),dp(150)));
+    ImageView heroArt=new ImageView(this);heroArt.setImageResource(R.drawable.moon_heroine);heroArt.setContentDescription("月下持刀女侠");heroArt.setScaleType(ImageView.ScaleType.CENTER_CROP);heroArt.setBackground(shape(panel2,14));heroArt.setClipToOutline(true);heroView.addView(heroArt,new LinearLayout.LayoutParams(dp(190),dp(150)));
     LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(190)); hp.bottomMargin=dp(18); body.addView(heroView,hp);
   }
   private void applyHeroWallpaper(){

@@ -11,7 +11,18 @@ tasks.register("decodeMoonLauncher") {
         moonOutput.bytes = java.util.Base64.getDecoder().decode(moonAsset.text.trim())
     }
 }
-tasks.named("preBuild").configure { dependsOn("decodeMoonLauncher") }
+def heroineAsset = file("src/main/assets/moon_heroine.webp.b64")
+def heroineOutput = file("src/main/res/drawable-nodpi/moon_heroine.webp")
+
+tasks.register("decodeMoonHeroine") {
+    inputs.file(heroineAsset)
+    outputs.file(heroineOutput)
+    doLast {
+        heroineOutput.parentFile.mkdirs()
+        heroineOutput.bytes = java.util.Base64.getDecoder().decode(heroineAsset.text.trim())
+    }
+}
+tasks.named("preBuild").configure { dependsOn("decodeMoonLauncher", "decodeMoonHeroine") }
 
 dependencies {
     implementation 'androidx.media3:media3-exoplayer:1.5.1'
