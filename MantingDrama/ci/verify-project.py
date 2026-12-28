@@ -168,6 +168,7 @@ if not title_match or title_match.group(1).replace("&amp;", "&") != "晚间新�
     fail("XMLTV programme title/entity decoding sample failed")
 
 gradle_config = gradle_path.read_text(encoding="utf-8")
+manifest = manifest_path.read_text(encoding="utf-8")
 if not local_media_path.is_file():
     fail("USB/local media centre activity is missing")
 local_media = local_media_path.read_text(encoding="utf-8")
@@ -230,7 +231,6 @@ for required in ("System.getenv('HOME') + '/.android/debug.keystore'", "signingC
     if required not in gradle_config:
         fail(f"APK signing configuration is not bound to the cached debug keystore: {required}")
 
-manifest = manifest_path.read_text(encoding="utf-8")
 if 'android:name=".PortalActivity"' not in manifest:
     fail("official portal browser activity is not registered")
 for required in ('android:label="曼婷专享港剧"', 'android.permission.INTERNET', 'LEANBACK_LAUNCHER'):
