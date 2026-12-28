@@ -171,7 +171,7 @@ if not local_media_path.is_file():
 local_media = local_media_path.read_text(encoding="utf-8")
 for required in ("ACTION_OPEN_DOCUMENT_TREE", "takePersistableUriPermission", "DocumentFile.fromTreeUri",
                  "MAX_MEDIA_ITEMS", '"mp3"', '"m4a"', '"mp4"', '"mkv"', "scanAllTrees",
-                 "EXTRA_FORCE_PICKER", "PlayerActivity.EXTRA_URL", "EXTRA_PLAYLIST_URIS", "EXTRA_PLAYLIST_TITLES"):
+                 "EXTRA_FORCE_PICKER", "PlayerActivity.EXTRA_URL", "EXTRA_PLAYLIST_FILE"):
     if required not in local_media:
         fail(f"USB/local media centre is missing required SAF scan/playback feature: {required}")
 if "androidx.documentfile:documentfile:1.0.1" not in gradle_config:
@@ -180,7 +180,7 @@ if 'android:name=".LocalMediaActivity"' not in manifest:
     fail("Android manifest is missing the local media centre activity")
 player_source_for_local = player_path.read_text(encoding="utf-8")
 for required in ('"content".equalsIgnoreCase(scheme)', 'DefaultDataSource.Factory',
-                 "EXTRA_PLAYLIST_URIS", "setMediaItems(playlistItems, playlistStartIndex, resumePositionMs)"):
+                 "EXTRA_PLAYLIST_FILE", "setMediaItems(playlistItems, playlistStartIndex, resumePositionMs)"):
     if required not in player_source_for_local:
         fail(f"player does not support local content URI playback: {required}")
 if "ACTION_MEDIA_MOUNTED" not in java or "openLocalMedia(true)" not in java:
