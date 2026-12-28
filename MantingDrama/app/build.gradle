@@ -25,6 +25,7 @@ tasks.register("decodeMoonHeroine") {
 tasks.named("preBuild").configure { dependsOn("decodeMoonLauncher", "decodeMoonHeroine") }
 
 dependencies {
+    implementation 'androidx.documentfile:documentfile:1.0.1'
     implementation 'androidx.media3:media3-exoplayer:1.5.1'
     implementation 'androidx.media3:media3-database:1.5.1'
     implementation 'androidx.media3:media3-datasource-okhttp:1.5.1'
