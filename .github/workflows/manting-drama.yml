@@ -225,6 +225,7 @@ jobs:
             adb shell pidof com.manting.drama | grep -q '[0-9]'
             adb shell screencap -p /sdcard/manting-home.png
             adb pull /sdcard/manting-home.png build-diagnostics/manting-home.png
+            python3 MantingDrama/ci/verify-visual-screenshot.py build-diagnostics/manting-home.png
             adb shell input keyevent 19
             adb shell input keyevent 23
             adb logcat -d -s AndroidRuntime:E > build-diagnostics/android9-logcat.txt
