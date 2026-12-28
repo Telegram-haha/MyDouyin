@@ -68,7 +68,7 @@ public class MainActivity extends Activity {
   private JSONArray importedPrograms = new JSONArray();
   private ImageView featuredImageView;
   private TextView featuredTitleView, featuredBodyView;
-  private final String[] defaultNav = {"首页","音乐","电视直播","CCTV中央台","香港地方台","地方台","点播影视","数据源","搜索","收藏","观看记录","本地媒体","设置"};
+  private final String[] defaultNav = {"首页","音乐","电视直播","CCTV中央台","香港地方台","地方台","点播影视","数据源","搜索","收藏","观看记录","本地媒体","互联网","设置"};
   private final String[] defaultCategories = {"港剧","日剧","韩剧","泰剧","国产剧","电影","动漫","综艺","短剧","音乐"};
   private int wallpaperIndex = 0;
   private int themeIndex = 0;
@@ -1022,7 +1022,7 @@ public class MainActivity extends Activity {
 
   private void selectNav(String item){
     if ("数据源".equals(item)) { showSourceManagerDialog(); return; }
-    if ("本地媒体".equals(item) || "音乐".equals(item)) { openLocalMedia(false); return; }
+    if ("本地媒体".equals(item) || "音乐".equals(item)) { openLocalMedia(false); return; }\n    if ("互联网".equals(item)) { startActivity(new Intent(this, BrowserActivity.class)); return; }
     if ("搜索".equals(item)) { if (search != null) { search.requestFocus(); search.performClick(); } return; }
     if ("点播影视".equals(item)) { showVodCategoryPicker(); return; }
     if(item.equals("AV")){
