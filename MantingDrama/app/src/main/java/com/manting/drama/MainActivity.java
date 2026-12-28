@@ -47,7 +47,9 @@ public class MainActivity extends Activity {
   private String customWallpaperUri = "";
   private static final String[] WALL_NAMES = {"月光淡紫色"};
   private static final String[] WALLPAPER_NAMES = {"月光淡紫色原始背景"};
-  private static final int[][] WALL_COLORS = {{Color.rgb(34,22,58), Color.rgb(91,62,126), Color.rgb(174,145,207)}};
+  private static final int[][] WALL_COLORS = {
+    {Color.rgb(34,22,58), Color.rgb(91,62,126), Color.rgb(174,145,207)}
+  };
   private LinearLayout sideNav, page, categoryRow, libraryList, rootView, heroView, ownerPanelCard;
   private EditText search;
   private TextView statusTitle, statusBody, selectedNav, syncLabel;
