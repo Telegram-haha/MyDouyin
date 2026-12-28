@@ -45,15 +45,9 @@ public class MainActivity extends Activity {
   private static final String CUSTOM_WALL_KEY = "custom_wallpaper_uri";
   private static final int REQ_CUSTOM_WALLPAPER = 714;
   private String customWallpaperUri = "";
-  private static final String[] WALL_NAMES = {"月夜蓝·樱花","紫韵武士","梦幻星林","鎏金古韵","东方霓虹"};
-  private static final String[] WALLPAPER_NAMES = {"月上海潮","雪岭弦月","樱庭月桥","云隙满月","松林月影","静湖倒月","霓虹月城","雪山望月","竹海月门","紫樱花雨","沙海月痕","月港灯塔","云海银月","山寺月钟","月下花田","月瀑清潭","海崖听潮","古村灯月","枫红映月","月蚀天幕"};
-  private static final int[][] WALL_COLORS = {
-    {Color.rgb(12,27,58), Color.rgb(40,66,112), Color.rgb(128,128,188)},
-    {Color.rgb(35,24,63), Color.rgb(104,67,135), Color.rgb(199,133,185)},
-    {Color.rgb(14,42,66), Color.rgb(49,104,132), Color.rgb(109,157,174)},
-    {Color.rgb(55,31,28), Color.rgb(130,72,43), Color.rgb(190,137,72)},
-    {Color.rgb(15,47,63), Color.rgb(39,112,130), Color.rgb(116,173,177)}
-  };
+  private static final String[] WALL_NAMES = {"月光淡紫色"};
+  private static final String[] WALLPAPER_NAMES = {"月光淡紫色原始背景"};
+  private static final int[][] WALL_COLORS = {{Color.rgb(34,22,58), Color.rgb(91,62,126), Color.rgb(174,145,207)}};
   private LinearLayout sideNav, page, categoryRow, libraryList, rootView, heroView, ownerPanelCard;
   private EditText search;
   private TextView statusTitle, statusBody, selectedNav, syncLabel;
@@ -87,15 +81,18 @@ public class MainActivity extends Activity {
   private boolean isHttpUrl(String value) { return value != null && (value.startsWith("https://") || value.startsWith("http://")); }
   private int bg() { return WALL_COLORS[themeIndex][0]; }
   private void applyThemePalette(){
-    int[][] p={
-      {Color.rgb(91,58,91),Color.rgb(124,79,117),Color.rgb(255,247,251),Color.rgb(239,205,222),Color.rgb(222,137,168)},
-      {Color.rgb(112,72,66),Color.rgb(158,103,88),Color.rgb(255,249,239),Color.rgb(239,213,187),Color.rgb(218,151,111)},
-      {Color.rgb(30,68,88),Color.rgb(52,105,126),Color.rgb(246,252,255),Color.rgb(193,222,232),Color.rgb(105,177,199)},
-      {Color.rgb(88,53,36),Color.rgb(133,82,47),Color.rgb(255,249,233),Color.rgb(235,211,166),Color.rgb(210,157,83)},
-      {Color.rgb(34,78,88),Color.rgb(54,117,125),Color.rgb(244,253,250),Color.rgb(194,226,222),Color.rgb(100,180,171)}
-    };
-    int[] t=p[Math.max(0,Math.min(themeIndex,p.length-1))];
-    panel=t[0];panel2=t[1];fg=t[2];muted=t[3];accent=t[4];
+    panel=Color.rgb(76,52,103);
+    panel2=Color.rgb(111,82,143);
+    fg=Color.rgb(255,249,255);
+    muted=Color.rgb(220,202,239);
+    accent=Color.rgb(194,157,232);
+  }
+  private GradientDrawable glassSurface(int radius){
+    GradientDrawable d=new GradientDrawable();
+    d.setColor(0x332B1B49);
+    d.setCornerRadius(dp(radius));
+    d.setStroke(dp(1),0x66E9D8FF);
+    return d;
   }
   private GradientDrawable shape(int color, int radius) {
     GradientDrawable d = new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius)); return d;
@@ -127,10 +124,9 @@ public class MainActivity extends Activity {
   @Override public void onCreate(Bundle state) {
     super.onCreate(state);
     android.content.SharedPreferences settings=getSharedPreferences(PREFS, MODE_PRIVATE);
-    themeIndex=settings.getInt(WALL_KEY,0);
-    if(themeIndex<0||themeIndex>=WALL_COLORS.length)themeIndex=0;
-    wallpaperIndex=settings.getInt(WALL_SCENE_KEY,themeIndex*4);
-    if(wallpaperIndex<0||wallpaperIndex>=WALLPAPER_NAMES.length)wallpaperIndex=themeIndex*4;
+    themeIndex=0;
+    wallpaperIndex=0;
+    settings.edit().putInt(WALL_KEY,0).putInt(WALL_SCENE_KEY,0).apply();
     customWallpaperUri = settings.getString(CUSTOM_WALL_KEY, "");
     applyThemePalette();
     try{android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);importedChannels=new JSONArray(p.getString("source_live_parsed","[]"));importedSites=new JSONArray(p.getString("source_vod_parsed","[]"));importedPrograms=new JSONArray(p.getString("source_epg_parsed","[]"));}catch(Exception ignored){}
@@ -187,7 +183,7 @@ public class MainActivity extends Activity {
     rootView = new LinearLayout(this); rootView.setOrientation(LinearLayout.HORIZONTAL);
     rootView.setBackground(new MantingWallpaperDrawable(wallpaperIndex)); rootView.setPadding(dp(18),dp(14),dp(18),dp(14));
     sideNav = new LinearLayout(this); sideNav.setOrientation(LinearLayout.VERTICAL);
-    sideNav.setPadding(dp(8),dp(8),dp(8),dp(8)); sideNav.setBackground(shape(panel,18));
+    sideNav.setPadding(dp(8),dp(8),dp(8),dp(8)); sideNav.setBackground(glassSurface(18));
     rootView.addView(sideNav,new LinearLayout.LayoutParams(dp(178),-1));
     LinearLayout brand = new LinearLayout(this); brand.setOrientation(LinearLayout.VERTICAL); brand.setGravity(Gravity.CENTER);
     brand.setPadding(dp(8),dp(8),dp(8),dp(18));
@@ -1086,12 +1082,12 @@ public class MainActivity extends Activity {
   }
 
   private void showSettings(){
-    String[] options={"选择预设主题","选择预设壁纸（20张月亮主题）","影视数据源与直播源","代理设置（本机）","自定义壁纸（从设备选择）","自定义首页推荐位数量","手机扫码局域网控制"};
+    String[] options={"自定义首页壁纸（不改变毛玻璃界面）","毛玻璃效果说明","影视数据源与直播源","代理设置（本机）","自定义首页推荐位数量","手机扫码局域网控制"};
     new AlertDialog.Builder(this).setTitle("设置").setItems(options,(d,which)->{
-      if(which==6){showLanControlDialog();return;}
+      if(which==5){showLanControlDialog();return;}
       if(which==2){showSourceManagerDialog();return;}
       if(which==3){try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}return;}
-      if(which==5){
+      if(which==4){
         String[] counts={"3个","4个","5个","6个","8个","10个"};
         new AlertDialog.Builder(this).setTitle("首页热门推荐位数量").setItems(counts,(cd,index)->{
           int[] values={3,4,5,6,8,10};getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt("hot_recommendation_count",values[index]).apply();
@@ -1099,28 +1095,12 @@ public class MainActivity extends Activity {
         }).setNegativeButton("取消",null).show();
         return;
       }
-      if(which==4){
+      if(which==1){showInfo("月光淡紫色毛玻璃","首页只保留你确认的月光淡紫色主题。毛玻璃前景保持独立半透明层；壁纸只替换底层图片，不覆盖卡片、播放器、文字或按钮。模糊强度目标约为20%，后续以电视实机视觉验收并开放后台调节。");return;}
+      if(which==0){
         Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");
         pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         try{startActivityForResult(pick,REQ_CUSTOM_WALLPAPER);}catch(Exception e){showInfo("无法选择图片","当前系统没有可用的图片文件选择器。");}
-        return;
       }
-      if(which==1){
-        new AlertDialog.Builder(this).setTitle("选择20张月亮主题壁纸").setItems(WALLPAPER_NAMES,(wd,index)->{
-          wallpaperIndex=index;themeIndex=index/4;customWallpaperUri="";applyThemePalette();
-          getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(WALL_KEY,themeIndex).putInt(WALL_SCENE_KEY,index).remove(CUSTOM_WALL_KEY).apply();
-          rootView.setBackground(new MantingWallpaperDrawable(wallpaperIndex));sideNav.setBackground(shape(panel,18));applyHeroWallpaper();rebuildNavigation();renderLibrary();renderTrending();
-          showInfo("壁纸已切换","当前壁纸："+WALLPAPER_NAMES[index]+"；所属主题："+WALL_NAMES[themeIndex]+"。选择已保存在本机。");
-        }).setNegativeButton("取消",null).show();
-        return;
-      }
-      String[] walls=new String[WALL_NAMES.length];for(int i=0;i<WALL_NAMES.length;i++)walls[i]=WALL_NAMES[i]+(i==themeIndex?"  ✓":"");
-      new AlertDialog.Builder(this).setTitle("选择预设主题").setItems(walls,(wd,index)->{
-        themeIndex=index;wallpaperIndex=index*4;customWallpaperUri="";applyThemePalette();
-        getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(WALL_KEY,index).putInt(WALL_SCENE_KEY,wallpaperIndex).remove(CUSTOM_WALL_KEY).apply();
-        rootView.setBackground(new MantingWallpaperDrawable(wallpaperIndex));sideNav.setBackground(shape(panel,18));applyHeroWallpaper();rebuildNavigation();renderLibrary();renderTrending();
-        showInfo("主题已切换","当前主题："+WALL_NAMES[index]+"。主题和壁纸选择已保存在本机。");
-      }).setNegativeButton("取消",null).show();
     }).setNegativeButton("取消",null).show();
   }
 
@@ -1136,7 +1116,6 @@ public class MainActivity extends Activity {
       if(bitmap==null)throw new IllegalStateException("图片无法解码");
       BitmapDrawable wallpaper=new BitmapDrawable(getResources(),bitmap);wallpaper.setGravity(Gravity.FILL);
       rootView.setBackground(wallpaper);
-      if(heroView!=null){BitmapDrawable heroWallpaper=new BitmapDrawable(getResources(),bitmap);heroWallpaper.setGravity(Gravity.FILL);heroView.setBackground(heroWallpaper);}
     }catch(Exception e){
       customWallpaperUri="";
       getSharedPreferences(PREFS,MODE_PRIVATE).edit().remove(CUSTOM_WALL_KEY).apply();
