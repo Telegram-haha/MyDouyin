@@ -284,7 +284,10 @@ public class MainActivity extends Activity {
     addSourceHeader("M3U 直播频道（播放前确认授权）",importedChannels.length());
     for(int i=0;i<importedChannels.length();i++){JSONObject o=importedChannels.optJSONObject(i);if(o==null)continue;final String name=o.optString("name","频道"),url=o.optString("url","");String epg=findProgramForChannel(o);TextView t=label("▶  "+name+"   ·   "+o.optString("group","未分组")+"\\n"+(epg.isEmpty()?"暂无匹配节目单":"正在播出/节目单："+epg),13,true,fg);t.setPadding(dp(12),dp(10),dp(12),dp(10));t.setBackground(glassShape(0xAA3D6270,12));t.setFocusable(true);t.setClickable(true);t.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("播放前确认").setMessage("请确认你拥有该频道的合法观看权限，且该来源允许在当前地区播放。").setNegativeButton("取消",null).setPositiveButton("我有权观看",(d,w)->{Intent play=new Intent(this,PlayerActivity.class);play.putExtra(PlayerActivity.EXTRA_URL,url);play.putExtra(PlayerActivity.EXTRA_TITLE,name);startActivity(play);}).show());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(5);sourceResultList.addView(t,p);}
     addSourceHeader("EPG 节目单（最多展示前 30 条）",importedPrograms.length());
-    for(int i=0;i<Math.min(importedPrograms.length(),30);i++){JSONObject o=importedPrograms.optJSONObject(i);if(o!=null)sourceResultList.addView(label(o.optString("channel","")+" · "+o.optString("title",""),12,false,muted));}
+    for(int i=0;i<Math.min(importedPrograms.length(),30);i++){
+      JSONObject o=importedPrograms.optJSONObject(i);
+      if(o!=null)sourceResultList.addView(label(o.optString("channel","")+" · "+formatEpgRange(o)+" · "+o.optString("title",""),12,false,muted));
+    }
   }
   private String cmsEndpoint(String api,String query){
     String base=api.trim();if(base.isEmpty())return "";
@@ -396,10 +399,61 @@ public class MainActivity extends Activity {
       }).setNegativeButton("取消",null).show();
   }
 
+  private long parseXmltvTime(String value){
+    if(value==null)return 0L;
+    java.util.regex.Matcher match=java.util.regex.Pattern.compile("^(\\d{12}|\\d{14})(?:\\s*([+-]\\d{4}|Z))?$").matcher(value.trim());
+    if(!match.matches())return 0L;
+    String digits=match.group(1),zone=match.group(2);
+    String pattern=digits.length()==14?"yyyyMMddHHmmss":"yyyyMMddHHmm";
+    try{
+      java.text.SimpleDateFormat format;
+      if("Z".equalsIgnoreCase(zone)){
+        format=new java.text.SimpleDateFormat(pattern+" 'Z'",java.util.Locale.US);
+        format.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        return format.parse(digits+" Z").getTime();
+      }
+      if(zone!=null){
+        format=new java.text.SimpleDateFormat(pattern+" Z",java.util.Locale.US);
+        format.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        return format.parse(digits+" "+zone).getTime();
+      }
+      format=new java.text.SimpleDateFormat(pattern,java.util.Locale.US);
+      format.setTimeZone(java.util.TimeZone.getDefault());
+      return format.parse(digits).getTime();
+    }catch(Exception ignored){return 0L;}
+  }
+  private String xmlAttribute(String attrs,String key){
+    java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?:^|\\\\s)"+java.util.regex.Pattern.quote(key)+"\\\\s*=\\\\s*['\\\"]([^'\\\"]+)['\\\"]",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(attrs==null?"":attrs);
+    return m.find()?m.group(1).trim():"";
+  }
+  private String cleanXmlText(String value){
+    return value==null?"":value.replaceAll("<[^>]+>","").replace("&amp;","&").replace("&lt;","<").replace("&gt;",">").replace("&quot;","\\\"").replace("&apos;","'").trim();
+  }
+  private String formatEpgRange(JSONObject program){
+    long start=program.optLong("startMs",0L),stop=program.optLong("stopMs",0L);
+    if(start<=0L||stop<=start)return "时间未提供";
+    java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("HH:mm",java.util.Locale.getDefault());
+    return f.format(new java.util.Date(start))+"–"+f.format(new java.util.Date(stop));
+  }
   private String findProgramForChannel(JSONObject channel){
     String id=channel.optString("tvgId","").trim(),name=channel.optString("name","").trim();
-    for(int i=0;i<importedPrograms.length();i++){JSONObject p=importedPrograms.optJSONObject(i);if(p==null)continue;String ch=p.optString("channel","");if((!id.isEmpty()&&id.equalsIgnoreCase(ch))||(!name.isEmpty()&&name.equalsIgnoreCase(ch)))return p.optString("title","");}
-    return "";
+    long now=System.currentTimeMillis(),nextStart=Long.MAX_VALUE;
+    JSONObject current=null,next=null;
+    for(int i=0;i<importedPrograms.length();i++){
+      JSONObject p=importedPrograms.optJSONObject(i);if(p==null)continue;
+      String ch=p.optString("channel","").trim();
+      if(!((!id.isEmpty()&&id.equalsIgnoreCase(ch))||(!name.isEmpty()&&name.equalsIgnoreCase(ch))))continue;
+      long start=p.optLong("startMs",0L),stop=p.optLong("stopMs",0L);
+      if(start<=0L||stop<=start)continue;
+      if(start<=now&&now<stop)current=p;
+      else if(start>now&&start<nextStart){next=p;nextStart=start;}
+    }
+    if(current!=null){
+      String result="正在播出："+current.optString("title","");
+      if(next!=null)result+="  ·  接下来："+next.optString("title","")+"（"+formatEpgRange(next)+"）";
+      return result;
+    }
+    return next==null?"":"接下来："+next.optString("title","")+"（"+formatEpgRange(next)+"）";
   }
   private void addSourceHeader(String title,int count){TextView h=label(title+"  ("+count+")",14,true,fg);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(34));p.topMargin=dp(8);sourceResultList.addView(h,p);}
   private void showSourceManagerDialog(){showSingleSourceDialog("source_vod","影视数据源接口（TVBox JSON）");}
@@ -424,9 +478,18 @@ public class MainActivity extends Activity {
           parsed.put(item);count++;}
         kind="M3U 频道";
       }else if("source_epg".equals(key)){
-        java.util.regex.Matcher m=java.util.regex.Pattern.compile("<programme\\b[^>]*channel=[\\\"']([^\\\"']+)[\\\"'][^>]*>(.*?)</programme>",java.util.regex.Pattern.CASE_INSENSITIVE|java.util.regex.Pattern.DOTALL).matcher(body);
-        while(m.find()&&count<300){java.util.regex.Matcher t=java.util.regex.Pattern.compile("<title[^>]*>(.*?)</title>",java.util.regex.Pattern.CASE_INSENSITIVE|java.util.regex.Pattern.DOTALL).matcher(m.group(2));if(t.find()){JSONObject item=new JSONObject();item.put("channel",m.group(1));item.put("title",t.group(1).replaceAll("<[^>]+>","").trim());parsed.put(item);count++;}}
-        kind="EPG 节目";
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("<programme\\\\b([^>]*)>(.*?)</programme>",java.util.regex.Pattern.CASE_INSENSITIVE|java.util.regex.Pattern.DOTALL).matcher(body);
+        while(m.find()&&count<300){
+          String attrs=m.group(1),channel=xmlAttribute(attrs,"channel");
+          java.util.regex.Matcher t=java.util.regex.Pattern.compile("<title[^>]*>(.*?)</title>",java.util.regex.Pattern.CASE_INSENSITIVE|java.util.regex.Pattern.DOTALL).matcher(m.group(2));
+          if(channel.isEmpty()||!t.find())continue;
+          String title=cleanXmlText(t.group(1));if(title.isEmpty())continue;
+          JSONObject item=new JSONObject();item.put("channel",channel);item.put("title",title);
+          item.put("startMs",parseXmltvTime(xmlAttribute(attrs,"start")));
+          item.put("stopMs",parseXmltvTime(xmlAttribute(attrs,"stop")));
+          parsed.put(item);count++;
+        }
+        kind="XMLTV 节目";
       }else{
         JSONObject json=new JSONObject(body);JSONArray sites=json.optJSONArray("sites");if(sites==null)sites=new JSONArray();
         for(int i=0;i<sites.length();i++){JSONObject site=sites.optJSONObject(i);if(site==null)continue;JSONObject item=new JSONObject();item.put("name",site.optString("name","未命名站点"));item.put("api",site.optString("api",""));item.put("type",site.optString("type",""));parsed.put(item);}
