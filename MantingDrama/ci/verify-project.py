@@ -17,6 +17,7 @@ gradle_path = root / "app" / "build.gradle"
 proxy_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "ProxySettings.java"
 proxy_activity_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "ProxySubscriptionActivity.java"
 player_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "PlayerActivity.java"
+local_media_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "LocalMediaActivity.java"
 music_worker_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "MusicHealthWorker.java"
 wallpaper_drawable_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "MantingWallpaperDrawable.java"
 
@@ -163,6 +164,26 @@ title_match = re.search(r"<title[^>]*>(.*?)</title>", tag_match.group(2),
                         re.IGNORECASE | re.DOTALL)
 if not title_match or title_match.group(1).replace("&amp;", "&") != "晚间新闻 & 天气":
     fail("XMLTV programme title/entity decoding sample failed")
+
+local_media_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "LocalMediaActivity.java"
+if not local_media_path.is_file():
+    fail("USB/local media centre activity is missing")
+local_media = local_media_path.read_text(encoding="utf-8")
+for required in ("ACTION_OPEN_DOCUMENT_TREE", "takePersistableUriPermission", "DocumentFile.fromTreeUri",
+                 "MAX_MEDIA_ITEMS", '"mp3"', '"m4a"', '"mp4"', '"mkv"', "scanAllTrees",
+                 "EXTRA_FORCE_PICKER", "PlayerActivity.EXTRA_URL"):
+    if required not in local_media:
+        fail(f"USB/local media centre is missing required SAF scan/playback feature: {required}")
+if "androidx.documentfile:documentfile:1.0.1" not in gradle_config:
+    fail("AndroidX DocumentFile dependency is required for SAF tree scanning")
+if 'android:name=".LocalMediaActivity"' not in manifest:
+    fail("Android manifest is missing the local media centre activity")
+player_source_for_local = player_path.read_text(encoding="utf-8")
+for required in ('"content".equalsIgnoreCase(scheme)', 'DefaultDataSource.Factory'):
+    if required not in player_source_for_local:
+        fail(f"player does not support local content URI playback: {required}")
+if "ACTION_MEDIA_MOUNTED" not in java or "openLocalMedia(true)" not in java:
+    fail("USB insertion prompt is missing from the TV home activity")
 
 if "play.setOnClickListener" not in java:
     fail("music status control must have a working action")
