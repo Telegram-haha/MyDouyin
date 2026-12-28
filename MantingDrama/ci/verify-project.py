@@ -55,6 +55,19 @@ if not isinstance(data.get("categories"), list):
     fail("catalog.categories must be an array")
 
 java = java_path.read_text(encoding="utf-8")
+theme_components_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "MantingThemeComponents.java"
+if not theme_components_path.is_file():
+    fail("shared Manting theme component library is missing")
+theme_components = theme_components_path.read_text(encoding="utf-8")
+for required in ("DEFAULT_GLASS_ALPHA = 204", "DEFAULT_GLASS_BLUR = 20",
+                 "glassSurface(Context context", "focusSurface(Context context",
+                 "KEY_GLASS_ALPHA", "KEY_GLASS_BLUR"):
+    if required not in theme_components:
+        fail(f"shared theme component library is missing design token: {required}")
+if "MantingThemeComponents.glassSurface(this, radius)" not in java or "MantingThemeComponents.focusSurface(this, selected, focused)" not in java:
+    fail("home UI is not consuming the shared glass component library")
+if "MantingThemeComponents.KEY_GLASS_BLUR" not in java or "背景模糊强度：" not in java:
+    fail("independent glass blur control is missing")
 wall_names = re.search(r"WALL_NAMES\s*=\s*\{([^}]+)\}", java)
 if not wall_names:
     fail("cannot locate the approved built-in theme")
