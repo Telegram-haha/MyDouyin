@@ -127,7 +127,7 @@ if "cloudApiBase" in java or "reportAnalytics(" in java or "reportSearch(" in ja
     fail("catalogue fetch and user analytics must remain local to the pinned public catalogue")
 for required in ("fetchHttpsText(", "ProxySettings.createClient(this)", "chooseEpisodeRoutes(", "setItems(episodes", "wallpaper_scene",
                 "hot_recommendation_count", "loadPosterImage(", "buildHero(body)", "buildCategorySection(body)",
-                "buildMusicAndTrending(body)", "buildOwnerPanel(body)", "LanControlServer", "showLanControlDialog()",
+                "buildMusicAndTrending(body)", "buildOwnerPanel(body)", "buildCategorySection(LinearLayout body)", "LanControlServer", "showLanControlDialog()",
                 "QRCodeWriter", "focusDrawable(", "showVodCategoryPicker()"):
     if required not in java:
         fail(f"app is missing required local-proxy, episode-selection, LAN-control, focus or wallpaper feature: {required}")
