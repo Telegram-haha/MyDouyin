@@ -138,14 +138,14 @@ if ".setLenient(false)" not in java:
 sample_xml = ('<programme start="20261228183000 +0800" '
               'stop="20261228193000 +0800" channel="tvb.jade">'
               '<title>晚间新闻 &amp; 天气</title></programme>')
-tag_match = re.search(r"<programme\\b([^>]*)>(.*?)</programme>", sample_xml,
+tag_match = re.search(r"<programme\b([^>]*)>(.*?)</programme>", sample_xml,
                       re.IGNORECASE | re.DOTALL)
 if not tag_match:
     fail("XMLTV test fixture could not match programme element")
 attrs = tag_match.group(1)
 def sample_xml_attr(attribute):
-    match = re.search(r"(?:^|\\s)" + re.escape(attribute) +
-                      r"\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')",
+    match = re.search(r"(?:^|\s)" + re.escape(attribute) +
+                      r"\s*=\s*(?:\"([^\"]*)\"|'([^']*)')",
                       attrs, re.IGNORECASE)
     return (match.group(1) if match and match.group(1) is not None
             else match.group(2) if match else "")
