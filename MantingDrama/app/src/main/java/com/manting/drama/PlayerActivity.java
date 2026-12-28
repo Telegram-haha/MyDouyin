@@ -23,8 +23,7 @@ public class PlayerActivity extends Activity {
   public static final String EXTRA_URL = "manting_player_url";
   public static final String EXTRA_ROUTES = "manting_player_routes";
   public static final String EXTRA_TITLE = "manting_player_title";
-  public static final String EXTRA_PLAYLIST_URIS = "manting_player_playlist_uris";
-  public static final String EXTRA_PLAYLIST_TITLES = "manting_player_playlist_titles";
+  public static final String EXTRA_PLAYLIST_FILE = "manting_player_playlist_file";
   public static final String EXTRA_START_INDEX = "manting_player_start_index";
   private ExoPlayer player;
   private PlayerView playerView;
@@ -58,25 +57,7 @@ public class PlayerActivity extends Activity {
       String url=getIntent().getStringExtra(EXTRA_URL);
       if(url!=null)routes.add(url);
     }
-    ArrayList<String> playlistUris = getIntent().getStringArrayListExtra(EXTRA_PLAYLIST_URIS);
-    ArrayList<String> playlistTitles = getIntent().getStringArrayListExtra(EXTRA_PLAYLIST_TITLES);
-    if (playlistUris != null && !playlistUris.isEmpty()) {
-      playlistItems = new ArrayList<>();
-      for (int i = 0; i < playlistUris.size(); i++) {
-        String itemUri = playlistUris.get(i);
-        String itemScheme = itemUri == null ? "" : android.net.Uri.parse(itemUri).getScheme();
-        if (itemUri == null || !("https".equalsIgnoreCase(itemScheme)
-            || "content".equalsIgnoreCase(itemScheme) || "file".equalsIgnoreCase(itemScheme))) continue;
-        String itemTitle = playlistTitles != null && i < playlistTitles.size()
-            ? playlistTitles.get(i) : "本地媒体";
-        androidx.media3.common.MediaMetadata metadata = new androidx.media3.common.MediaMetadata.Builder()
-            .setTitle(itemTitle).build();
-        playlistItems.add(new MediaItem.Builder().setUri(itemUri).setMediaMetadata(metadata).build());
-      }
-      playlistStartIndex = Math.max(0, Math.min(
-          getIntent().getIntExtra(EXTRA_START_INDEX, 0), playlistItems.size() - 1));
-      if (playlistItems.isEmpty()) playlistItems = null;
-    }
+    loadPlaylistFromCacheFile();
     routeHealth=getSharedPreferences("manting_route_health",MODE_PRIVATE);
     playbackProgress=getSharedPreferences("manting_playback_progress",MODE_PRIVATE);
     String contentTitle=getIntent().getStringExtra(EXTRA_TITLE);
@@ -156,6 +137,47 @@ public class PlayerActivity extends Activity {
     playerView.requestFocus();
     playCurrentRoute();
   }
+  private void loadPlaylistFromCacheFile() {
+    String path = getIntent().getStringExtra(EXTRA_PLAYLIST_FILE);
+    if (path == null || path.isEmpty()) return;
+    File queueFile = null;
+    try {
+      File cacheRoot = getCacheDir().getCanonicalFile();
+      queueFile = new File(path).getCanonicalFile();
+      String rootPath = cacheRoot.getPath() + File.separator;
+      if (!queueFile.getPath().startsWith(rootPath)) return;
+      java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+      try (java.io.FileInputStream input = new java.io.FileInputStream(queueFile)) {
+        byte[] buffer = new byte[8192];
+        int count;
+        while ((count = input.read(buffer)) != -1) bytes.write(buffer, 0, count);
+      }
+      org.json.JSONArray entries = new org.json.JSONArray(
+          new String(bytes.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
+      playlistItems = new ArrayList<>();
+      for (int i = 0; i < entries.length(); i++) {
+        org.json.JSONObject entry = entries.optJSONObject(i);
+        if (entry == null) continue;
+        String itemUri = entry.optString("uri", "");
+        String itemScheme = itemUri.isEmpty() ? "" : android.net.Uri.parse(itemUri).getScheme();
+        if (itemUri.isEmpty() || !("https".equalsIgnoreCase(itemScheme)
+            || "content".equalsIgnoreCase(itemScheme) || "file".equalsIgnoreCase(itemScheme))) continue;
+        String itemTitle = entry.optString("title", "本地媒体");
+        androidx.media3.common.MediaMetadata metadata =
+            new androidx.media3.common.MediaMetadata.Builder().setTitle(itemTitle).build();
+        playlistItems.add(new MediaItem.Builder().setUri(itemUri).setMediaMetadata(metadata).build());
+      }
+      playlistStartIndex = Math.max(0, Math.min(
+          getIntent().getIntExtra(EXTRA_START_INDEX, 0), playlistItems.size() - 1));
+      if (playlistItems.isEmpty()) playlistItems = null;
+    } catch (Exception e) {
+      android.util.Log.w("MantingDrama", "Local playback queue could not be loaded", e);
+      playlistItems = null;
+    } finally {
+      if (queueFile != null && queueFile.exists()) queueFile.delete();
+    }
+  }
+
   private String routeKey(String url) {
     try {
       byte[] digest=java.security.MessageDigest.getInstance("SHA-256").digest(url.getBytes(java.nio.charset.StandardCharsets.UTF_8));
