@@ -141,11 +141,13 @@ public class PlayerActivity extends Activity {
     String path = getIntent().getStringExtra(EXTRA_PLAYLIST_FILE);
     if (path == null || path.isEmpty()) return;
     File queueFile = null;
+    boolean safeToDelete = false;
     try {
       File cacheRoot = getCacheDir().getCanonicalFile();
       queueFile = new File(path).getCanonicalFile();
       String rootPath = cacheRoot.getPath() + File.separator;
       if (!queueFile.getPath().startsWith(rootPath)) return;
+      safeToDelete = true;
       java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
       try (java.io.FileInputStream input = new java.io.FileInputStream(queueFile)) {
         byte[] buffer = new byte[8192];
@@ -174,7 +176,7 @@ public class PlayerActivity extends Activity {
       android.util.Log.w("MantingDrama", "Local playback queue could not be loaded", e);
       playlistItems = null;
     } finally {
-      if (queueFile != null && queueFile.exists()) queueFile.delete();
+      if (safeToDelete && queueFile != null && queueFile.exists()) queueFile.delete();
     }
   }
 
