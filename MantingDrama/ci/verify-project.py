@@ -94,15 +94,12 @@ if "R.drawable.moon_heroine" not in java:
     fail("the home hero does not reference the embedded heroine artwork")
 
 wallpaper_drawable = wallpaper_drawable_path.read_text(encoding="utf-8")
-for scene in ("drawSakura", "drawSamurai", "drawForest", "drawPalace", "drawHarbour",
-              "drawCrescentMountains", "drawLakeMoon", "drawCityMoon", "drawSnowMoon",
-              "drawBambooMoon", "drawCherryMoon", "drawDesertMoon", "drawLighthouseMoon",
-              "drawCloudVeil", "drawPagodaMoon", "drawFlowerMeadow", "drawWaterfall",
-              "drawRockyCoast", "drawVillageMoon", "drawEclipse"):
-    if scene not in wallpaper_drawable:
-        fail(f"offline wallpaper scene is missing: {scene}")
-if "takePersistableUriPermission" not in java or "自定义壁纸（从设备选择）" not in java:
+# The approved design has one lavender theme. Custom user photos are an optional
+# background layer; old multi-scene wallpaper packs are intentionally not required.
+if "takePersistableUriPermission" not in java or "自定义首页壁纸（不改变毛玻璃界面）" not in java:
     fail("custom wallpaper selection and persistent permission flow are missing")
+if "applyCustomWallpaper()" not in java or "rootView.setBackground(wallpaper)" not in java:
+    fail("custom wallpaper must be applied only to the root background layer")
 wallpaper_asset = root / "app" / "src" / "main" / "assets" / "moon_wallpapers.b64"
 if not wallpaper_asset.exists() or not wallpaper_asset.read_text(encoding="utf-8").strip():
     print("WARN: original 20-photo wallpaper collage is not yet embedded; 20 offline vector scenes remain available.")
