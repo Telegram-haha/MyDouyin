@@ -209,34 +209,19 @@ jobs:
           profile: Nexus 5X
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          # The emulator action executes each script line separately through sh.
+          # Keep this as simple POSIX-compatible commands; the action has already waited for boot.
           script: |
             mkdir -p build-diagnostics
-            adb wait-for-device
-            for attempt in $(seq 1 120); do
-              BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
-              [ "$BOOTED" = "1" ] && break
-              sleep 2
-            done
-            if [ "$BOOTED" != "1" ]; then
-              adb devices -l
-              exit 1
-            fi
             adb logcat -c
             adb install -r '曼婷专享港剧.apk'
             adb shell am start -W -n com.manting.drama/.MainActivity
             sleep 8
-            if ! adb shell pidof com.manting.drama | grep -q '[0-9]'; then
-              adb logcat -d -s AndroidRuntime:E > build-diagnostics/android9-logcat.txt
-              echo "MainActivity process did not remain alive."
-              exit 1
-            fi
+            adb shell pidof com.manting.drama | grep -q '[0-9]'
             adb shell input keyevent 19
             adb shell input keyevent 23
             adb logcat -d -s AndroidRuntime:E > build-diagnostics/android9-logcat.txt
-            if grep -q 'FATAL EXCEPTION' build-diagnostics/android9-logcat.txt; then
-              cat build-diagnostics/android9-logcat.txt
-              exit 1
-            fi
+            ! grep -q 'FATAL EXCEPTION' build-diagnostics/android9-logcat.txt
 
       - name: Record Android 9 smoke-test status
         if: steps.android9_smoke.outcome == 'failure'
