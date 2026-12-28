@@ -119,7 +119,7 @@ public final class LanControlServer {
                 return;
             }
             if ("GET".equals(method) && "/health".equals(path)) {
-                respond(out, 200, "application/json; charset=utf-8", "{\\"ok\\":true}");
+                respond(out, 200, "application/json; charset=utf-8", "{\"ok\":true}");
                 return;
             }
             if ("POST".equals(method) && "/api/source".equals(path)) {
@@ -129,11 +129,11 @@ public final class LanControlServer {
                 String value = json.optString("value", "").trim();
                 if (!("source_vod".equals(key) || "source_live".equals(key) || "source_epg".equals(key))
                     || !(value.startsWith("https://") || value.startsWith("http://"))) {
-                    respond(out, 400, "application/json; charset=utf-8", "{\\"ok\\":false,\\"message\\":\\"请填写有效的 HTTP/HTTPS 数据源地址\\"}");
+                    respond(out, 400, "application/json; charset=utf-8", "{\"ok\":false,\"message\":\"请填写有效的 HTTP/HTTPS 数据源地址\"}");
                     return;
                 }
                 listener.onImport(key, value);
-                respond(out, 202, "application/json; charset=utf-8", "{\\"ok\\":true,\\"message\\":\\"已发送到电视端，正在验证来源\\"}");
+                respond(out, 202, "application/json; charset=utf-8", "{\"ok\":true,\"message\":\"已发送到电视端，正在验证来源\"}");
                 return;
             }
             respond(out, 404, "text/plain; charset=utf-8", "Not Found");
@@ -149,11 +149,11 @@ public final class LanControlServer {
             int b = in.read();
             if (b < 0) break;
             out.write(b);
-            if ((state == 0 || state == 2) && b == '\\r') state++;
-            else if ((state == 1 || state == 3) && b == '\\n') {
+            if ((state == 0 || state == 2) && b == '\r') state++;
+            else if ((state == 1 || state == 3) && b == '\n') {
                 state++;
                 if (state == 4) break;
-            } else state = b == '\\r' ? 1 : 0;
+            } else state = b == '\r' ? 1 : 0;
         }
         return out.toString("UTF-8");
     }
@@ -192,9 +192,9 @@ public final class LanControlServer {
             + "button{margin-top:12px;padding:13px 18px;border:0;border-radius:12px;background:#8e5be8;color:white;font-weight:700;font-size:15px;width:100%}"
             + "#msg{padding:12px;border-radius:12px;background:#ffffff18;min-height:24px}</style><main>"
             + "<h2>曼婷专享港剧 · 手机局域网控制</h2><p>手机与投影仪连接同一 Wi-Fi，即可把数据源地址发送到电视端。此页面只在当前局域网内提供，不支持上传本地文件。</p>"
-            + "<section><label>影视数据源（TVBox JSON 配置地址）</label><input id='vod' placeholder='粘贴 TVBox JSON 配置 URL'><button onclick='send("source_vod","vod")'>发送到电视端</button></section>"
-            + "<section><label>电视直播源（M3U 地址）</label><input id='live' placeholder='粘贴 M3U / TXT 地址'><button onclick='send("source_live","live")'>发送到电视端</button></section>"
-            + "<section><label>EPG 节目单（XMLTV 地址）</label><input id='epg' placeholder='粘贴 XMLTV 地址'><button onclick='send("source_epg","epg")'>发送到电视端</button></section>"
+            + "<section><label>影视数据源（TVBox JSON 配置地址）</label><input id='vod' placeholder='粘贴 TVBox JSON 配置 URL'><button onclick='send(\"source_vod\",\"vod\")'>发送到电视端</button></section>"
+            + "<section><label>电视直播源（M3U 地址）</label><input id='live' placeholder='粘贴 M3U / TXT 地址'><button onclick='send(\"source_live\",\"live\")'>发送到电视端</button></section>"
+            + "<section><label>EPG 节目单（XMLTV 地址）</label><input id='epg' placeholder='粘贴 XMLTV 地址'><button onclick='send(\"source_epg\",\"epg\")'>发送到电视端</button></section>"
             + "<p id='msg'>等待操作…</p></main><script>async function send(key,id){const value=document.getElementById(id).value.trim();if(!value){document.getElementById('msg').textContent='请先粘贴数据源地址';return;}try{const r=await fetch('/api/source',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,value})});const j=await r.json();document.getElementById('msg').textContent=j.message||'发送完成';}catch(e){document.getElementById('msg').textContent='发送失败，请确认手机和投影仪在同一 Wi-Fi';}}</script></html>";
     }
 }
