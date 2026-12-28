@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline integrity checks for the Manting Drama Android TV project."""
 import base64
+from datetime import datetime
 import json
 import re
 import sys
@@ -126,6 +127,42 @@ if "/api/analytics" in java or "/api/search" in java:
 for required in ("parseXmltvTime(", "xmlAttribute(", "formatEpgRange(", "startMs", "stopMs", "正在播出：", "接下来："):
     if required not in java:
         fail(f"XMLTV EPG time parsing/current-next programme matching is missing: {required}")
+if r'Pattern.compile("<programme\\b([^>]*)>' not in java or r'Pattern.compile("<programme\\\\b' in java:
+    fail("XMLTV programme tag regex must use a Java word-boundary escape, not a literal backslash")
+if r'Pattern.compile("(?:^|\\s)' not in java or r'Pattern.compile("(?:^|\\\\s)' in java:
+    fail("XMLTV attribute parser must use Java whitespace escapes correctly")
+if ".setLenient(false)" not in java:
+    fail("XMLTV date parsing must reject invalid calendar dates")
+
+# Exercise the same XMLTV tag/attribute/time cases expected from the Java parser.
+sample_xml = ('<programme start="20261228183000 +0800" '
+              'stop="20261228193000 +0800" channel="tvb.jade">'
+              '<title>晚间新闻 &amp; 天气</title></programme>')
+tag_match = re.search(r"<programme\\b([^>]*)>(.*?)</programme>", sample_xml,
+                      re.IGNORECASE | re.DOTALL)
+if not tag_match:
+    fail("XMLTV test fixture could not match programme element")
+attrs = tag_match.group(1)
+def sample_xml_attr(attribute):
+    match = re.search(r"(?:^|\\s)" + re.escape(attribute) +
+                      r"\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')",
+                      attrs, re.IGNORECASE)
+    return (match.group(1) if match and match.group(1) is not None
+            else match.group(2) if match else "")
+start_text = sample_xml_attr("start")
+stop_text = sample_xml_attr("stop")
+channel_text = sample_xml_attr("channel")
+try:
+    start_time = datetime.strptime(start_text, "%Y%m%d%H%M%S %z")
+    stop_time = datetime.strptime(stop_text, "%Y%m%d%H%M%S %z")
+except Exception as exc:
+    fail(f"XMLTV sample timezone/date parsing failed: {exc}")
+if channel_text != "tvb.jade" or stop_time <= start_time:
+    fail("XMLTV channel or programme interval sample did not parse correctly")
+title_match = re.search(r"<title[^>]*>(.*?)</title>", tag_match.group(2),
+                        re.IGNORECASE | re.DOTALL)
+if not title_match or title_match.group(1).replace("&amp;", "&") != "晚间新闻 & 天气":
+    fail("XMLTV programme title/entity decoding sample failed")
 
 if "play.setOnClickListener" not in java:
     fail("music status control must have a working action")
@@ -160,7 +197,7 @@ if "handler.proceed()" in portal:
     fail("official portal browser must never bypass TLS certificate errors")
 
 gradle_config = gradle_path.read_text(encoding="utf-8")
-for required in ("compileSdk 35", "minSdk 23", "targetSdk 28", "versionCode 11", "androidx.webkit:webkit:1.12.1", "media3-datasource-okhttp:1.5.1", "androidx.work:work-runtime:2.10.0"):
+for required in ("compileSdk 35", "minSdk 23", "targetSdk 28", "versionCode 12", "androidx.webkit:webkit:1.12.1", "media3-datasource-okhttp:1.5.1", "androidx.work:work-runtime:2.10.0"):
     if required not in gradle_config:
         fail(f"Android build configuration is missing Konka compatibility setting: {required}")
 

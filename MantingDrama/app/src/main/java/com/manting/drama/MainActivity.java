@@ -410,24 +410,30 @@ public class MainActivity extends Activity {
       if("Z".equalsIgnoreCase(zone)){
         format=new java.text.SimpleDateFormat(pattern+" 'Z'",java.util.Locale.US);
         format.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        format.setLenient(false);
         return format.parse(digits+" Z").getTime();
       }
       if(zone!=null){
         format=new java.text.SimpleDateFormat(pattern+" Z",java.util.Locale.US);
         format.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        format.setLenient(false);
         return format.parse(digits+" "+zone).getTime();
       }
       format=new java.text.SimpleDateFormat(pattern,java.util.Locale.US);
       format.setTimeZone(java.util.TimeZone.getDefault());
+      format.setLenient(false);
       return format.parse(digits).getTime();
     }catch(Exception ignored){return 0L;}
   }
   private String xmlAttribute(String attrs,String key){
-    java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?:^|\\\\s)"+java.util.regex.Pattern.quote(key)+"\\\\s*=\\\\s*['\\\"]([^'\\\"]+)['\\\"]",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(attrs==null?"":attrs);
-    return m.find()?m.group(1).trim():"";
+    java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?:^|\\s)"+java.util.regex.Pattern.quote(key)+"\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(attrs==null?"":attrs);
+    if(!m.find())return "";
+    String value=m.group(1)!=null?m.group(1):m.group(2);
+    return value==null?"":value.trim();
   }
   private String cleanXmlText(String value){
-    return value==null?"":value.replaceAll("<[^>]+>","").replace("&amp;","&").replace("&lt;","<").replace("&gt;",">").replace("&quot;","\\\"").replace("&apos;","'").trim();
+    if(value==null)return "";
+    return value.replaceAll("<[^>]+>","").replace("&amp;","&").replace("&lt;","<").replace("&gt;",">").replace("&quot;","\"").replace("&apos;","'").trim();
   }
   private String formatEpgRange(JSONObject program){
     long start=program.optLong("startMs",0L),stop=program.optLong("stopMs",0L);
@@ -473,12 +479,12 @@ public class MainActivity extends Activity {
       if("source_live".equals(key)){
         java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?m)^#EXTINF:([^\\r\\n]*),([^\\r\\n]*)\\r?\\n([^#\\r\\n]+)",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);
         while(m.find()){String attrs=m.group(1),title=m.group(2).trim(),stream=m.group(3).trim();if(!stream.startsWith("https://"))continue;JSONObject item=new JSONObject();item.put("name",title.isEmpty()?"频道":title);item.put("url",stream);
-          java.util.regex.Matcher tvg=java.util.regex.Pattern.compile("tvg-id=[\\\"']([^\\\"']+)",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(attrs);if(tvg.find())item.put("tvgId",tvg.group(1));
-          java.util.regex.Matcher grp=java.util.regex.Pattern.compile("group-title=[\\\"']([^\\\"']+)",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(attrs);if(grp.find())item.put("group",grp.group(1));
+          String tvgId=xmlAttribute(attrs,"tvg-id");if(!tvgId.isEmpty())item.put("tvgId",tvgId);
+          String groupTitle=xmlAttribute(attrs,"group-title");if(!groupTitle.isEmpty())item.put("group",groupTitle);
           parsed.put(item);count++;}
         kind="M3U 频道";
       }else if("source_epg".equals(key)){
-        java.util.regex.Matcher m=java.util.regex.Pattern.compile("<programme\\\\b([^>]*)>(.*?)</programme>",java.util.regex.Pattern.CASE_INSENSITIVE|java.util.regex.Pattern.DOTALL).matcher(body);
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("<programme\\b([^>]*)>(.*?)</programme>",java.util.regex.Pattern.CASE_INSENSITIVE|java.util.regex.Pattern.DOTALL).matcher(body);
         while(m.find()&&count<300){
           String attrs=m.group(1),channel=xmlAttribute(attrs,"channel");
           java.util.regex.Matcher t=java.util.regex.Pattern.compile("<title[^>]*>(.*?)</title>",java.util.regex.Pattern.CASE_INSENSITIVE|java.util.regex.Pattern.DOTALL).matcher(m.group(2));
