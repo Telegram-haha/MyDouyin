@@ -1136,11 +1136,21 @@ public class MainActivity extends Activity {
       public void onStartTrackingTouch(SeekBar bar){}
       public void onStopTrackingTouch(SeekBar bar){}
     });
+    TextView blurValue=label("背景模糊强度："+MantingThemeComponents.glassBlur(this)+"%（独立于透明度）",13,true,fg);
+    panel.addView(blurValue);
+    SeekBar blur=new SeekBar(this);blur.setMax(100);blur.setProgress(MantingThemeComponents.glassBlur(this));panel.addView(blur);
+    blur.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+      public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){blurValue.setText("背景模糊强度："+progress+"%（独立于透明度）");}
+      public void onStartTrackingTouch(SeekBar bar){}
+      public void onStopTrackingTouch(SeekBar bar){}
+    });
     new AlertDialog.Builder(this).setTitle("毛玻璃外观").setView(panel)
       .setNegativeButton("取消",null).setPositiveButton("保存",(d,w)->{
-        getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt("glass_alpha_global",120+opacity.getProgress()).apply();
+        getSharedPreferences(PREFS,MODE_PRIVATE).edit()
+          .putInt("glass_alpha_global",120+opacity.getProgress())
+          .putInt(MantingThemeComponents.KEY_GLASS_BLUR,blur.getProgress()).apply();
         if(rootView!=null)buildShell();
-        showInfo("已保存","毛玻璃底色浓度已保存。各组件独立模糊和 Android 9 实时背景模糊仍需后续实现与实机验收。");
+        showInfo("已保存","透明度与模糊强度已分别保存。Android 9 的真实背景模糊能力仍需兼容实现和实机验收。");
       }).show();
   }
 
