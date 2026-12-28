@@ -55,31 +55,27 @@ if not isinstance(data.get("categories"), list):
     fail("catalog.categories must be an array")
 
 java = java_path.read_text(encoding="utf-8")
-wall_names = re.search(r"WALL_NAMES\s*=\s*\{([^}]+)\}", java)
+wall_names = re.search(r"WALL_NAMES\\s*=\\s*\\{([^}]+)\\}", java)
 if not wall_names:
-    fail("cannot locate built-in wallpaper names")
+    fail("cannot locate the approved built-in theme")
 names = re.findall(r'"([^"]+)"', wall_names.group(1))
-if len(names) < 5 or len(names) != len(set(names)):
-    fail("at least five uniquely named built-in themes are required")
-if not any("月夜蓝" in name for name in names) or not any("武士" in name for name in names):
-    fail("moonlit blue and the requested samurai theme must be present")
-wallpaper_names_match = re.search(r"WALLPAPER_NAMES\s*=\s*\{([^}]+)\}", java)
+if names != ["月光淡紫色"]:
+    fail("only the user-approved moonlit lavender theme may be included")
+wallpaper_names_match = re.search(r"WALLPAPER_NAMES\\s*=\\s*\\{([^}]+)\\}", java)
 if not wallpaper_names_match:
-    fail("20-scene wallpaper catalogue is missing")
-wallpaper_names = re.findall(r'"([^"]+)"', wallpaper_names_match.group(1))
-if len(wallpaper_names) != 20 or len(wallpaper_names) != len(set(wallpaper_names)):
-    fail("exactly 20 uniquely named wallpaper scenes are required")
-if "wallpaper_scene" not in java or "setItems(WALLPAPER_NAMES" not in java:
-    fail("wallpaper selection must be persisted and user-selectable")
-if "themeIndex" not in java or "wallpaperIndex=index*4" not in java:
-    fail("five themes must map to distinct groups of four wallpaper scenes")
-
-colors = re.search(r"WALL_COLORS\s*=\s*\{(.*?)\n  \};", java, re.S)
+    fail("custom wallpaper metadata is missing")
+if "自定义首页壁纸" not in java or "ACTION_OPEN_DOCUMENT" not in java:
+    fail("user-selectable custom wallpaper flow is required")
+if "glassSurface" not in java or "0x33" not in java:
+    fail("translucent glass foreground surfaces are required")
+if "heroWallpaper" in java:
+    fail("custom wallpaper must not replace the foreground hero/card layer")
+colors = re.search(r"WALL_COLORS\\s*=\\s*\\{(.*?)\\n  \\};", java, re.S)
 if not colors:
-    fail("cannot locate wallpaper color palettes")
-palette_count = len(re.findall(r"\{Color\.rgb\(", colors.group(1)))
-if palette_count < 5:
-    fail("at least five built-in color palettes are required")
+    fail("cannot locate the single lavender color palette")
+palette_count = len(re.findall(r"\\{Color\\.rgb\\(", colors.group(1)))
+if palette_count != 1:
+    fail("exactly one approved lavender color palette is required")
 
 try:
     raw = base64.b64decode(asset_path.read_text(encoding="ascii").strip(), validate=True)
@@ -240,4 +236,4 @@ for required in ('android:label="曼婷专享港剧"', 'android.permission.INTER
     if required not in manifest:
         fail(f"Android manifest is missing required entry: {required}")
 
-print(f"PASS: catalog JSON; {len(items)} unique catalogue entries; HTTPS policy; {len(names)} themes; {palette_count} palettes; 20 offline wallpaper scenes across five themes; embedded 256x144 heroine WEBP; custom wallpaper flow; ad-free app UI; HTTPS portal browser security; Android 9 API compatibility; local encrypted proxy; no proxy credential upload; embedded JPEG; Android TV manifest.")
+print(f"PASS: catalog JSON; {len(items)} unique catalogue entries; HTTPS policy; {len(names)} approved theme; {palette_count} palette; custom wallpaper behind translucent glass UI; embedded 256x144 heroine WEBP; custom wallpaper flow; ad-free app UI; HTTPS portal browser security; Android 9 API compatibility; local encrypted proxy; no proxy credential upload; embedded JPEG; Android TV manifest.")
