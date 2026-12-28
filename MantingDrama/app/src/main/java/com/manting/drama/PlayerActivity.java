@@ -42,8 +42,9 @@ public class PlayerActivity extends Activity {
   private static synchronized Cache getPlaybackCache(android.content.Context context) {
     if (playbackCache == null) {
       android.content.Context app = context.getApplicationContext();
-      File dir = new File(app.getCacheDir(), "manting_media_cache");
-      playbackCache = new SimpleCache(dir, new LeastRecentlyUsedCacheEvictor(64L * 1024L * 1024L), new StandaloneDatabaseProvider(app));
+      File dir = UsbStorageManager.getPreferredCacheDirectory(app, "manting_media_cache");
+      // Keep cache bounded for the projector's limited RAM/storage; removable USB is preferred.
+      playbackCache = new SimpleCache(dir, new LeastRecentlyUsedCacheEvictor(48L * 1024L * 1024L), new StandaloneDatabaseProvider(app));
     }
     return playbackCache;
   }
