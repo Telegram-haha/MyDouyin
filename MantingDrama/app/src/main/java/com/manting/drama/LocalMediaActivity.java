@@ -1,0 +1,332 @@
+package com.manting.drama;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.documentfile.provider.DocumentFile;
+
+import org.json.JSONArray;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** SAF-based local media library for USB drives and user-selected folders. */
+public class LocalMediaActivity extends Activity {
+  public static final String EXTRA_FORCE_PICKER = "manting_local_media_force_picker";
+  public static final String PREFS = "manting_local_media";
+  private static final String KEY_TREES = "selected_media_trees";
+  private static final String KEY_AUTO_SCAN = "auto_scan_on_mount";
+  private static final int REQUEST_TREE = 810;
+  private static final int MAX_MEDIA_ITEMS = 1200;
+
+  private final Handler main = new Handler(Looper.getMainLooper());
+  private final ExecutorService scanner = Executors.newSingleThreadExecutor();
+  private final List<MediaEntry> mediaItems = new ArrayList<>();
+  private LinearLayout root;
+  private TextView status;
+  private ListView list;
+  private ArrayAdapter<MediaEntry> adapter;
+  private Button scanButton;
+  private boolean scanning = false;
+
+  private static final String[] AUDIO_EXTENSIONS = {
+      "mp3", "m4a", "m4b", "aac", "flac", "wav", "ogg", "opus",
+      "amr", "3gp", "mid", "midi", "mpga"
+  };
+  private static final String[] VIDEO_EXTENSIONS = {
+      "mp4", "mkv", "avi", "mov", "m4v", "webm", "ts", "mpeg",
+      "mpg", "vob", "wmv", "flv", "3gp"
+  };
+
+  private static final class MediaEntry {
+    final String name;
+    final String uri;
+    final boolean audio;
+    final String source;
+
+    MediaEntry(String name, String uri, boolean audio, String source) {
+      this.name = name;
+      this.uri = uri;
+      this.audio = audio;
+      this.source = source;
+    }
+
+    @Override public String toString() {
+      return (audio ? "♫  " : "▶  ") + name + "    ·    " + source;
+    }
+  }
+
+  @Override protected void onCreate(Bundle state) {
+    super.onCreate(state);
+    buildUi();
+    boolean forcePicker = getIntent().getBooleanExtra(EXTRA_FORCE_PICKER, false);
+    if (forcePicker) {
+      status.setText("检测到新存储设备。请选择刚插入的 U 盘或其中的媒体文件夹。");
+      openTreePicker();
+    } else if (!readTreeUris().isEmpty()) {
+      scanAllTrees();
+    } else {
+      status.setText("还没有添加本地媒体位置。请选择 U 盘或音乐/视频文件夹，应用只会读取你授权的位置。");
+    }
+  }
+
+  private void buildUi() {
+    root = new LinearLayout(this);
+    root.setOrientation(LinearLayout.VERTICAL);
+    root.setPadding(dp(22), dp(18), dp(22), dp(18));
+    root.setBackgroundColor(0xFF101A2B);
+
+    TextView title = text("本地媒体中心", 25, true);
+    root.addView(title, new LinearLayout.LayoutParams(-1, dp(42)));
+    TextView intro = text("扫描 U 盘和本机文件夹中的音乐、视频。支持 MP3、M4A、MP4 等常见格式。", 14, false);
+    root.addView(intro, new LinearLayout.LayoutParams(-1, dp(42)));
+
+    LinearLayout actions = new LinearLayout(this);
+    actions.setOrientation(LinearLayout.HORIZONTAL);
+    Button add = button("添加 U 盘 / 文件夹");
+    add.setOnClickListener(v -> openTreePicker());
+    actions.addView(add, new LinearLayout.LayoutParams(dp(210), dp(44)));
+    scanButton = button("重新扫描");
+    scanButton.setOnClickListener(v -> scanAllTrees());
+    LinearLayout.LayoutParams scanParams = new LinearLayout.LayoutParams(dp(150), dp(44));
+    scanParams.leftMargin = dp(10);
+    actions.addView(scanButton, scanParams);
+    root.addView(actions, new LinearLayout.LayoutParams(-1, dp(54)));
+
+    android.content.SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+    android.widget.CheckBox autoScan = new android.widget.CheckBox(this);
+    autoScan.setText("插入新 U 盘时提醒我扫描");
+    autoScan.setTextColor(0xFFEAF1FF);
+    autoScan.setTextSize(14);
+    autoScan.setButtonTintList(android.content.res.ColorStateList.valueOf(0xFF77B8FF));
+    autoScan.setChecked(prefs.getBoolean(KEY_AUTO_SCAN, false));
+    autoScan.setOnCheckedChangeListener((v, checked) ->
+        prefs.edit().putBoolean(KEY_AUTO_SCAN, checked).apply());
+    root.addView(autoScan, new LinearLayout.LayoutParams(-1, dp(42)));
+
+    status = text("等待扫描。", 14, false);
+    status.setPadding(dp(4), dp(8), dp(4), dp(8));
+    root.addView(status, new LinearLayout.LayoutParams(-1, dp(66)));
+
+    list = new ListView(this);
+    list.setCacheColorHint(0x00000000);
+    list.setBackgroundColor(0xFF17243A);
+    list.setChoiceMode(ListView.CHOICE_MODE_NONE);
+    adapter = new ArrayAdapter<MediaEntry>(this, android.R.layout.simple_list_item_1, mediaItems) {
+      @Override public android.view.View getView(int position, android.view.View convertView,
+                                                  android.view.ViewGroup parent) {
+        TextView row = (TextView) super.getView(position, convertView, parent);
+        row.setTextColor(0xFFF4F7FF);
+        row.setTextSize(14);
+        row.setPadding(dp(12), dp(8), dp(12), dp(8));
+        row.setMinHeight(dp(46));
+        return row;
+      }
+    };
+    list.setAdapter(adapter);
+    list.setOnItemClickListener((parent, view, position, id) -> play(mediaItems.get(position)));
+    root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+    TextView foot = text("选择歌曲或视频即可播放。拔出 U 盘后，该设备中的文件会暂时无法访问；重新插入后可再次扫描。", 12, false);
+    foot.setPadding(0, dp(8), 0, 0);
+    root.addView(foot, new LinearLayout.LayoutParams(-1, dp(42)));
+    setContentView(root);
+  }
+
+  private void openTreePicker() {
+    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+        | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+    try {
+      startActivityForResult(intent, REQUEST_TREE);
+    } catch (Exception e) {
+      Toast.makeText(this, "系统文件选择器暂不可用。", Toast.LENGTH_LONG).show();
+    }
+  }
+
+  @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+    super.onActivityResult(requestCode, resultCode, data);
+    if (requestCode != REQUEST_TREE || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+    Uri tree = data.getData();
+    try {
+      int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+      getContentResolver().takePersistableUriPermission(tree, flags);
+      saveTreeUri(tree.toString());
+      scanAllTrees();
+    } catch (Exception e) {
+      status.setText("系统没有授予持久读取权限。请重新选择 U 盘根目录或媒体文件夹。");
+    }
+  }
+
+  private List<String> readTreeUris() {
+    List<String> result = new ArrayList<>();
+    String raw = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_TREES, "[]");
+    try {
+      JSONArray values = new JSONArray(raw);
+      for (int i = 0; i < values.length(); i++) {
+        String value = values.optString(i, "");
+        if (!value.isEmpty()) result.add(value);
+      }
+    } catch (Exception ignored) { }
+    return result;
+  }
+
+  private void saveTreeUri(String value) {
+    List<String> values = readTreeUris();
+    if (!values.contains(value)) values.add(value);
+    JSONArray json = new JSONArray();
+    for (String item : values) json.put(item);
+    getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_TREES, json.toString()).apply();
+  }
+
+  private void scanAllTrees() {
+    if (scanning) return;
+    List<String> trees = readTreeUris();
+    if (trees.isEmpty()) {
+      status.setText("请先选择 U 盘或本机文件夹。");
+      openTreePicker();
+      return;
+    }
+    scanning = true;
+    scanButton.setEnabled(false);
+    status.setText("正在扫描已授权的位置，请勿拔出 U 盘……");
+    scanner.execute(() -> {
+      List<MediaEntry> found = new ArrayList<>();
+      Set<String> seen = new HashSet<>();
+      int unavailable = 0;
+      boolean truncated = false;
+      for (String value : trees) {
+        if (Thread.currentThread().isInterrupted() || found.size() >= MAX_MEDIA_ITEMS) break;
+        try {
+          Uri uri = Uri.parse(value);
+          DocumentFile root = DocumentFile.fromTreeUri(this, uri);
+          if (root == null || !root.canRead()) {
+            unavailable++;
+            continue;
+          }
+          ArrayDeque<DocumentFile> pending = new ArrayDeque<>();
+          pending.add(root);
+          while (!pending.isEmpty() && found.size() < MAX_MEDIA_ITEMS
+              && !Thread.currentThread().isInterrupted()) {
+            DocumentFile current = pending.removeLast();
+            if (current.isDirectory()) {
+              DocumentFile[] children = current.listFiles();
+              for (DocumentFile child : children) {
+                if (child != null && child.canRead()) pending.add(child);
+              }
+            } else if (current.isFile()) {
+              String name = current.getName();
+              if (name == null || name.startsWith(".")) continue;
+              boolean audio = isAudio(name, current.getType());
+              boolean video = isVideo(name, current.getType());
+              String itemUri = current.getUri().toString();
+              if ((audio || video) && seen.add(itemUri)) {
+                found.add(new MediaEntry(name, itemUri, audio, root.getName() == null ? "本地设备" : root.getName()));
+                if (found.size() >= MAX_MEDIA_ITEMS) truncated = true;
+              }
+            }
+          }
+        } catch (Exception e) {
+          unavailable++;
+        }
+      }
+      Collections.sort(found, Comparator.comparing(x -> x.name.toLowerCase(Locale.ROOT)));
+      final int failedRoots = unavailable;
+      final boolean hitLimit = truncated;
+      main.post(() -> {
+        mediaItems.clear();
+        mediaItems.addAll(found);
+        adapter.notifyDataSetChanged();
+        int audioCount = 0, videoCount = 0;
+        for (MediaEntry item : found) {
+          if (item.audio) audioCount++;
+          else videoCount++;
+        }
+        String summary = "扫描完成：音乐 " + audioCount + " 首，视频 " + videoCount + " 个。";
+        if (failedRoots > 0) summary += " 有 " + failedRoots + " 个位置暂时无法读取。";
+        if (hitLimit) summary += " 为保护低内存设备，本次最多列出 " + MAX_MEDIA_ITEMS + " 个媒体文件。";
+        status.setText(summary);
+        scanning = false;
+        scanButton.setEnabled(true);
+      });
+    });
+  }
+
+  private static String extension(String name) {
+    int dot = name.lastIndexOf('.');
+    return dot < 0 ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
+  }
+
+  private static boolean contains(String[] values, String value) {
+    for (String item : values) if (item.equals(value)) return true;
+    return false;
+  }
+
+  private static boolean isAudio(String name, String mime) {
+    return contains(AUDIO_EXTENSIONS, extension(name)) || (mime != null && mime.startsWith("audio/"));
+  }
+
+  private static boolean isVideo(String name, String mime) {
+    return contains(VIDEO_EXTENSIONS, extension(name)) || (mime != null && mime.startsWith("video/"));
+  }
+
+  private void play(MediaEntry item) {
+    Intent intent = new Intent(this, PlayerActivity.class);
+    intent.putExtra(PlayerActivity.EXTRA_URL, item.uri);
+    intent.putExtra(PlayerActivity.EXTRA_TITLE, item.name);
+    intent.putExtra("manting_local_media", true);
+    startActivity(intent);
+  }
+
+  private Button button(String value) {
+    Button button = new Button(this);
+    button.setText(value);
+    button.setTextSize(14);
+    button.setTextColor(0xFFFFFFFF);
+    button.setAllCaps(false);
+    button.setFocusable(true);
+    button.setBackgroundColor(0xFF28558C);
+    return button;
+  }
+
+  private TextView text(String value, int size, boolean bold) {
+    TextView view = new TextView(this);
+    view.setText(value);
+    view.setTextSize(size);
+    view.setTextColor(0xFFF1F5FF);
+    view.setGravity(Gravity.CENTER_VERTICAL);
+    if (bold) view.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+    return view;
+  }
+
+  private int dp(float value) {
+    return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+  }
+
+  @Override protected void onDestroy() {
+    scanner.shutdownNow();
+    super.onDestroy();
+  }
+}
