@@ -58,7 +58,8 @@ public class PlayerActivity extends Activity {
     playbackKey=routeKey("content:"+(contentTitle==null||contentTitle.isEmpty()?(routes.isEmpty()?"unknown":routes.get(0)):contentTitle));
     resumePositionMs=playbackProgress.getLong(playbackKey,0L);
     for(String route:routes){
-      if(route==null||!route.startsWith("https://")){
+      String scheme = route == null ? "" : android.net.Uri.parse(route).getScheme();
+      if(route==null||!("https".equalsIgnoreCase(scheme)||"content".equalsIgnoreCase(scheme)||"file".equalsIgnoreCase(scheme))){
         Toast.makeText(this,"播放地址无效或不安全",Toast.LENGTH_LONG).show();finish();return;
       }
     }
@@ -75,9 +76,11 @@ public class PlayerActivity extends Activity {
       .build();
     OkHttpDataSource.Factory httpFactory = new OkHttpDataSource.Factory(ProxySettings.createClient(this))
       .setUserAgent("MantingDrama/2.4");
+    androidx.media3.datasource.DataSource.Factory defaultDataSourceFactory =
+      new androidx.media3.datasource.DefaultDataSource.Factory(this, httpFactory);
     CacheDataSource.Factory cacheFactory = new CacheDataSource.Factory()
       .setCache(getPlaybackCache(this))
-      .setUpstreamDataSourceFactory(httpFactory)
+      .setUpstreamDataSourceFactory(defaultDataSourceFactory)
       .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
     player=new ExoPlayer.Builder(this)
       .setLoadControl(loadControl)
@@ -107,7 +110,7 @@ public class PlayerActivity extends Activity {
           Toast.makeText(PlayerActivity.this,"当前线路失败，正在切换已核验备用线路 "+(routeIndex+1)+"/"+routes.size(),Toast.LENGTH_LONG).show();
           playCurrentRoute();
         }else{
-          Toast.makeText(PlayerActivity.this,"播放失败：请检查线路是否仍有效、授权状态或地区限制。",Toast.LENGTH_LONG).show();
+          Toast.makeText(PlayerActivity.this,"播放失败：请检查文件是否仍可读取，以及媒体格式/编码是否受设备支持。",Toast.LENGTH_LONG).show();
         }
       }
     });
