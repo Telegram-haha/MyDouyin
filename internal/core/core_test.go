@@ -164,7 +164,7 @@ func TestSettingsPatchAndProxyValidation(t *testing.T) {
 		t.Fatalf("bad proxy accepted: %d", st)
 	}
 	call(t, c, "GET", "/api/v1/settings", nil, &s)
-	if s.ProxyURL != "" || s.DanmakuArea != 0.5 {
+	if s.ProxyURL != defaultTVProxyURL || s.DanmakuArea != 0.5 {
 		t.Fatalf("after a rejected patch: %+v", s)
 	}
 }
@@ -380,9 +380,21 @@ func TestNativeBridgeRoundTrip(t *testing.T) {
 			if err := wsjson.Read(ctx, conn, &req); err != nil {
 				return
 			}
-			p := req.Params.(map[string]any)
+			// The core first sends webview.proxy when the bridge connects
+			// because a default proxy is configured. It has no page URL and
+			// is not the eval request this round-trip test is exercising.
+			if req.Method == "webview.proxy" {
+				_ = wsjson.Write(ctx, conn, map[string]any{"id": req.ID, "result": map[string]any{}})
+				continue
+			}
+			p, _ := req.Params.(map[string]any)
+			pageURL, _ := p["url"].(string)
+			if pageURL == "" {
+				_ = wsjson.Write(ctx, conn, map[string]any{"id": req.ID, "error": "missing page URL"})
+				continue
+			}
 			_ = wsjson.Write(ctx, conn, map[string]any{"id": req.ID, "result": map[string]any{
-				"value": `{"echo":` + jsonString(p["url"].(string)) + `}`, "cookies": "sessionid=abc; ttwid=1",
+				"value": `{"echo":` + jsonString(pageURL) + `}`, "cookies": "sessionid=abc; ttwid=1",
 			}})
 		}
 	}()
