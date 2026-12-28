@@ -21,6 +21,16 @@ Android TV application for a carefully curated Asian-video catalogue. The app ta
 - The catalogue currently contains 43 official portal entries only; it does **not** yet contain a verified playable drama/live-stream feed. There are currently zero entries that pass all free, licensed and playable checks.
 - Cloudflare Worker code and admin UI exist, including a 15-minute / 5-failure admin-login limit. Production deployment still requires the owner's Cloudflare account, a D1 database, and secrets configured in GitHub Actions.
 
+
+## Embedded Internet browser (first implementation milestone)
+
+- The app now contains an in-process GeckoView-based browser activity; it does not launch a separate browser app.
+- Initial controls include address/search input, selectable Bing/Baidu/Google/DuckDuckGo search providers, back/forward/reload, and basic tab creation/switching/closing.
+- GeckoView is bundled as an Android dependency. The project uses Petal Browser as an architectural reference only; Petal's GPL-3.0 application source is not copied into this app. Third-party notices are recorded in `THIRD_PARTY_NOTICES.md`.
+- Minimum Android version is raised to API 26 to align with the selected GeckoView/Petal Android 8+ baseline; the intended Android 9/API 28 device remains within range.
+- This is an early integration, not a finished browser: bookmarks, history, downloads, privacy mode, robust permission/popup handling, tab persistence and TV remote-control polish remain open.
+- CI and Android 9 emulator validation are pending for this commit. The target projector has not been tested. GeckoView's memory footprint must be measured on the user's approximately 0.8 GB RAM device before release.
+
 ## Verification status
 
 Version 2.7 (commit `68fe211`) compiled, signed, installed and launched successfully on an Android 9 / API 28 emulator; D-pad up and enter key events completed without a fatal runtime exception (GitHub Actions run `52193272745`). Version 2.7.1 adds stricter XMLTV attribute/date parsing and parser fixture checks; its new CI result is pending. The target projector has not been tested. CI success is not a claim that the product is complete.
