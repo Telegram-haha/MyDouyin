@@ -183,12 +183,24 @@ jobs:
           name: 曼婷专享港剧-APK
           path: .
 
+      - name: Enable KVM or prepare safe TCG fallback
+        shell: bash
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm || true
+          fi
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            echo "KVM is accessible; Android emulator can use hardware acceleration."
+          else
+            echo "::warning::KVM is unavailable to this runner; allowing the emulator's TCG fallback."
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+          fi
+
       - name: Install, launch and test D-pad on Android 9
         id: android9_smoke
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          # GitHub-hosted Linux runners may lack KVM; explicitly allow QEMU TCG.
-          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 28
           target: google_apis
