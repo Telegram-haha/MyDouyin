@@ -167,6 +167,7 @@ title_match = re.search(r"<title[^>]*>(.*?)</title>", tag_match.group(2),
 if not title_match or title_match.group(1).replace("&amp;", "&") != "晚间新闻 & 天气":
     fail("XMLTV programme title/entity decoding sample failed")
 
+gradle_config = gradle_path.read_text(encoding="utf-8")
 if not local_media_path.is_file():
     fail("USB/local media centre activity is missing")
 local_media = local_media_path.read_text(encoding="utf-8")
@@ -221,7 +222,6 @@ for required in ("MIXED_CONTENT_NEVER_ALLOW", "setSafeBrowsingEnabled(true)", "h
 if "handler.proceed()" in portal:
     fail("official portal browser must never bypass TLS certificate errors")
 
-gradle_config = gradle_path.read_text(encoding="utf-8")
 for required in ("compileSdk 35", "minSdk 23", "targetSdk 28", "versionCode 12", "androidx.webkit:webkit:1.12.1", "media3-datasource-okhttp:1.5.1", "androidx.work:work-runtime:2.10.0"):
     if required not in gradle_config:
         fail(f"Android build configuration is missing Konka compatibility setting: {required}")
