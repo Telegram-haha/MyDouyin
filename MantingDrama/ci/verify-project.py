@@ -64,10 +64,12 @@ if names != ["月光淡紫色"]:
 wallpaper_names_match = re.search(r"WALLPAPER_NAMES\s*=\s*\{([^}]+)\}", java)
 if not wallpaper_names_match:
     fail("custom wallpaper metadata is missing")
-if "自定义首页壁纸" not in java or "ACTION_OPEN_DOCUMENT" not in java:
+if not any(name in java for name in ("自定义首页壁纸", "自定义底层壁纸")) or "ACTION_OPEN_DOCUMENT" not in java:
     fail("user-selectable custom wallpaper flow is required")
-if "glassSurface" not in java or "0x33" not in java:
-    fail("translucent glass foreground surfaces are required")
+# Glass surfaces may use a persisted configurable ARGB alpha rather than a
+# fixed 0x33 color literal. Validate the actual configurable implementation.
+if "glassSurface" not in java or not ("Color.argb(alpha" in java or "0x33" in java):
+    fail("configurable translucent glass foreground surfaces are required")
 if "heroWallpaper" in java:
     fail("custom wallpaper must not replace the foreground hero/card layer")
 colors = re.search(r"WALL_COLORS\s*=\s*\{(.*?)\n  \};", java, re.S)
@@ -96,7 +98,7 @@ if "R.drawable.moon_heroine" not in java:
 wallpaper_drawable = wallpaper_drawable_path.read_text(encoding="utf-8")
 # The approved design has one lavender theme. Custom user photos are an optional
 # background layer; old multi-scene wallpaper packs are intentionally not required.
-if "takePersistableUriPermission" not in java or "自定义首页壁纸（不改变毛玻璃界面）" not in java:
+if "takePersistableUriPermission" not in java or not any(name in java for name in ("自定义首页壁纸（不改变毛玻璃界面）", "自定义底层壁纸")):
     fail("custom wallpaper selection and persistent permission flow are missing")
 if "applyCustomWallpaper()" not in java or "rootView.setBackground(wallpaper)" not in java:
     fail("custom wallpaper must be applied only to the root background layer")
