@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
     {Color.rgb(55,31,28), Color.rgb(130,72,43), Color.rgb(190,137,72)},
     {Color.rgb(15,47,63), Color.rgb(39,112,130), Color.rgb(116,173,177)}
   };
-  private LinearLayout sideNav, page, categoryRow, libraryList, rootView, heroView;
+  private LinearLayout sideNav, page, categoryRow, libraryList, rootView, heroView, ownerPanelCard;
   private EditText search;
   private TextView statusTitle, statusBody, selectedNav, syncLabel;
   private String currentCategory = "首页";
@@ -213,6 +213,7 @@ public class MainActivity extends Activity {
     buildHero(body);
     buildCategorySection(body);
     buildMusicAndTrending(body);
+    buildOwnerPanel(body);
     buildLibrarySection(body);
     buildRecentSection(body);
     setContentView(rootView); applyCustomWallpaper(); if(selectedNav!=null) selectedNav.requestFocus();
@@ -792,23 +793,37 @@ public class MainActivity extends Activity {
     return rating*10.0*confidence + heat*0.35 + freshness*0.15;
   }
   private void buildOwnerPanel(LinearLayout body){
-    TextView h=label("公共信息",19,true,fg);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(34));hp.bottomMargin=dp(8);body.addView(h,hp);
-    LinearLayout panelCard=new LinearLayout(this);panelCard.setOrientation(LinearLayout.HORIZONTAL);panelCard.setGravity(Gravity.CENTER_VERTICAL);panelCard.setPadding(dp(14),dp(12),dp(14),dp(12));panelCard.setBackground(shape(panel,16));
-    featuredImageView=new ImageView(this);featuredImageView.setScaleType(ImageView.ScaleType.CENTER_CROP);featuredImageView.setBackground(shape(panel2,12));featuredImageView.setClipToOutline(true);
-    panelCard.addView(featuredImageView,new LinearLayout.LayoutParams(dp(220),dp(142)));
-    LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);copy.setPadding(dp(16),0,dp(8),0);
-    featuredTitleView=label("专属公共信息",17,true,fg);copy.addView(featuredTitleView);
-    featuredBodyView=label("此区域内容由管理员通过云端统一更新。",13,false,muted);featuredBodyView.setPadding(0,dp(8),0,0);copy.addView(featuredBodyView);
-    panelCard.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(166));cp.bottomMargin=dp(20);body.addView(panelCard,cp);
+    ownerPanelCard = new LinearLayout(this);
+    ownerPanelCard.setOrientation(LinearLayout.HORIZONTAL);
+    ownerPanelCard.setGravity(Gravity.CENTER_VERTICAL);
+    ownerPanelCard.setPadding(dp(14),dp(12),dp(14),dp(12));
+    ownerPanelCard.setBackground(glassShape(0x553B2A68,16));
+    featuredImageView=new ImageView(this);
+    featuredImageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+    featuredImageView.setBackground(shape(panel2,12));
+    featuredImageView.setClipToOutline(true);
+    ownerPanelCard.addView(featuredImageView,new LinearLayout.LayoutParams(dp(220),dp(142)));
+    LinearLayout copy=new LinearLayout(this);
+    copy.setOrientation(LinearLayout.VERTICAL);
+    copy.setPadding(dp(16),0,dp(8),0);
+    featuredTitleView=label("",17,true,fg);copy.addView(featuredTitleView);
+    featuredBodyView=label("",13,false,muted);
+    featuredBodyView.setPadding(0,dp(8),0,0);copy.addView(featuredBodyView);
+    ownerPanelCard.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(166));
+    cp.bottomMargin=dp(20);body.addView(ownerPanelCard,cp);
     renderOwnerPanel();
   }
   private void renderOwnerPanel(){
-    if(featuredTitleView==null)return;
-    String title=featuredPanel.optString("title","专属公共信息");
-    String body=featuredPanel.optString("body","此区域内容由管理员通过云端统一更新。");
-    String image=featuredPanel.optString("imageUrl","");
-    featuredTitleView.setText(title);featuredBodyView.setText(body);
+    if(featuredTitleView==null||ownerPanelCard==null)return;
+    String title=featuredPanel.optString("title","").trim();
+    String body=featuredPanel.optString("body","").trim();
+    String image=featuredPanel.optString("imageUrl","").trim();
+    boolean configured=!title.isEmpty()||!body.isEmpty()||image.startsWith("https://");
+    ownerPanelCard.setVisibility(configured?View.VISIBLE:View.GONE);
+    if(!configured)return;
+    featuredTitleView.setText(title);
+    featuredBodyView.setText(body);
     featuredImageView.setImageDrawable(shape(panel2,12));
     if(image.startsWith("https://"))loadFeaturedImage(image);
   }
