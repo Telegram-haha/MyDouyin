@@ -184,6 +184,8 @@ for required in ('"content".equalsIgnoreCase(scheme)', 'DefaultDataSource.Factor
         fail(f"player does not support local content URI playback: {required}")
 if "ACTION_MEDIA_MOUNTED" not in java or "openLocalMedia(true)" not in java:
     fail("USB insertion prompt is missing from the TV home activity")
+if "ACTION_MEDIA_MOUNTED" not in local_media:
+    fail("USB insertion prompt is missing while the local media centre is open")
 
 if "play.setOnClickListener" not in java:
     fail("music status control must have a working action")
