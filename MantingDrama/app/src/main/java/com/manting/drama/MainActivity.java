@@ -89,6 +89,7 @@ public class MainActivity extends Activity {
     muted=Color.rgb(220,202,239);
     accent=Color.rgb(194,157,232);
   }
+  // Build trigger: wallpaper verifier now accepts configurable glass alpha.
   // Shared frosted-glass surface. 20% translucency means a mostly opaque
   // lavender-tinted pane so text remains readable over the wallpaper.
   private GradientDrawable glassSurface(int radius){
