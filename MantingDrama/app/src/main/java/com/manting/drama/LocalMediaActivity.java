@@ -141,12 +141,19 @@ public class LocalMediaActivity extends Activity {
     root = new LinearLayout(this);
     root.setOrientation(LinearLayout.VERTICAL);
     root.setPadding(dp(22), dp(18), dp(22), dp(18));
-    root.setBackgroundColor(0xFF101A2B);
+    int wallpaper = getSharedPreferences("manting_settings", MODE_PRIVATE).getInt("wallpaper_scene", 0);
+    root.setBackground(new MantingWallpaperDrawable(Math.max(0, Math.min(19, wallpaper))));
 
     TextView title = text("本地媒体中心", 25, true);
-    root.addView(title, new LinearLayout.LayoutParams(-1, dp(42)));
+    title.setPadding(dp(12), 0, dp(12), 0);
+    title.setBackground(MantingThemeComponents.glassSurface(this, 14));
+    root.addView(title, new LinearLayout.LayoutParams(-1, dp(46)));
     TextView intro = text("扫描 U 盘和本机文件夹中的音乐、视频。支持 MP3、M4A、MP4 等常见格式。", 14, false);
-    root.addView(intro, new LinearLayout.LayoutParams(-1, dp(42)));
+    intro.setPadding(dp(12), dp(4), dp(12), dp(4));
+    intro.setBackground(MantingThemeComponents.glassSurface(this, 14));
+    LinearLayout.LayoutParams introParams = new LinearLayout.LayoutParams(-1, dp(48));
+    introParams.topMargin = dp(8);
+    root.addView(intro, introParams);
 
     LinearLayout actions = new LinearLayout(this);
     actions.setOrientation(LinearLayout.HORIZONTAL);
@@ -177,16 +184,24 @@ public class LocalMediaActivity extends Activity {
     root.addView(autoScan, new LinearLayout.LayoutParams(-1, dp(42)));
 
     storageStatus = text("正在检查可用 USB 扩展存储……", 12, false);
-    storageStatus.setPadding(dp(4), dp(4), dp(4), dp(4));
-    root.addView(storageStatus, new LinearLayout.LayoutParams(-1, dp(44)));
+    storageStatus.setPadding(dp(12), dp(6), dp(12), dp(6));
+    storageStatus.setBackground(MantingThemeComponents.glassSurface(this, 12));
+    LinearLayout.LayoutParams storageParams = new LinearLayout.LayoutParams(-1, dp(58));
+    storageParams.topMargin = dp(6);
+    root.addView(storageStatus, storageParams);
 
     status = text("等待扫描。", 14, false);
-    status.setPadding(dp(4), dp(8), dp(4), dp(8));
-    root.addView(status, new LinearLayout.LayoutParams(-1, dp(66)));
+    status.setPadding(dp(12), dp(8), dp(12), dp(8));
+    status.setBackground(MantingThemeComponents.glassSurface(this, 12));
+    LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(-1, dp(66));
+    statusParams.topMargin = dp(6);
+    root.addView(status, statusParams);
 
     list = new ListView(this);
     list.setCacheColorHint(0x00000000);
-    list.setBackgroundColor(0xFF17243A);
+    list.setBackground(MantingThemeComponents.glassSurface(this, 14));
+    list.setDivider(new android.graphics.drawable.ColorDrawable(0x448FA7C9));
+    list.setDividerHeight(dp(1));
     list.setChoiceMode(ListView.CHOICE_MODE_NONE);
     adapter = new ArrayAdapter<MediaEntry>(this, android.R.layout.simple_list_item_1, mediaItems) {
       @Override public android.view.View getView(int position, android.view.View convertView,
@@ -196,6 +211,7 @@ public class LocalMediaActivity extends Activity {
         row.setTextSize(14);
         row.setPadding(dp(12), dp(8), dp(12), dp(8));
         row.setMinHeight(dp(46));
+        row.setBackground(MantingThemeComponents.glassSurface(LocalMediaActivity.this, 10));
         return row;
       }
     };
@@ -204,7 +220,8 @@ public class LocalMediaActivity extends Activity {
     root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1f));
 
     TextView foot = text("选择歌曲或视频即可播放；歌曲和视频会分别组成连续播放列表。拔出 U 盘后，文件会暂时无法访问。", 12, false);
-    foot.setPadding(0, dp(8), 0, 0);
+    foot.setPadding(dp(10), dp(8), dp(10), 0);
+    foot.setBackground(MantingThemeComponents.glassSurface(this, 12));
     root.addView(foot, new LinearLayout.LayoutParams(-1, dp(42)));
     setContentView(root);
   }
@@ -481,7 +498,9 @@ public class LocalMediaActivity extends Activity {
     button.setTextColor(0xFFFFFFFF);
     button.setAllCaps(false);
     button.setFocusable(true);
-    button.setBackgroundColor(0xFF28558C);
+    button.setBackground(MantingThemeComponents.focusSurface(this, false, false));
+    button.setOnFocusChangeListener((view, focused) ->
+        button.setBackground(MantingThemeComponents.focusSurface(this, false, focused)));
     return button;
   }
 
