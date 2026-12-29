@@ -499,8 +499,5 @@ public class LocalMediaActivity extends Activity {
     return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
   }
 
-  @Override protected void onDestroy() {
-    scanner.shutdownNow();
-    super.onDestroy();
-  }
+
 }
