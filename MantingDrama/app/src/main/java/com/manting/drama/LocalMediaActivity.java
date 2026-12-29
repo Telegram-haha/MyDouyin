@@ -43,6 +43,9 @@ public class LocalMediaActivity extends Activity {
   private static final int REQUEST_TREE = 810;
   private static final int MAX_MEDIA_ITEMS = 1200;
   private static final int MAX_VISITED_ENTRIES = 10000;
+  // Bound the traversal frontier as well as visited nodes: some SAF providers
+  // expose directories with very large child lists on low-memory TV devices.
+  private static final int MAX_PENDING_ENTRIES = 1024;
 
   private final Handler main = new Handler(Looper.getMainLooper());
   private final ExecutorService scanner = Executors.newSingleThreadExecutor();
@@ -112,6 +115,11 @@ public class LocalMediaActivity extends Activity {
       mediaMountReceiver = null;
     }
     super.onStop();
+  }
+
+  @Override protected void onDestroy() {
+    scanner.shutdownNow();
+    super.onDestroy();
   }
 
   @Override protected void onCreate(Bundle state) {
@@ -335,6 +343,7 @@ public class LocalMediaActivity extends Activity {
       int visitedEntries = 0;
       boolean truncated = false;
       boolean visitLimitReached = false;
+      boolean pendingLimitReached = false;
       for (String value : trees) {
         if (Thread.currentThread().isInterrupted() || found.size() >= MAX_MEDIA_ITEMS) break;
         if (visitedEntries >= MAX_VISITED_ENTRIES) {
@@ -357,8 +366,15 @@ public class LocalMediaActivity extends Activity {
             visitedEntries++;
             if (current.isDirectory()) {
               DocumentFile[] children = current.listFiles();
-              for (DocumentFile child : children) {
-                if (child != null && child.canRead()) pending.add(child);
+              if (children != null) {
+                for (DocumentFile child : children) {
+                  if (child == null || !child.canRead()) continue;
+                  if (pending.size() >= MAX_PENDING_ENTRIES) {
+                    pendingLimitReached = true;
+                    break;
+                  }
+                  pending.addLast(child);
+                }
               }
             } else if (current.isFile()) {
               String name = current.getName();
@@ -384,7 +400,12 @@ public class LocalMediaActivity extends Activity {
       final int failedRoots = unavailable;
       final boolean hitLimit = truncated;
       final boolean hitVisitLimit = visitLimitReached;
+      final boolean hitPendingLimit = pendingLimitReached;
       main.post(() -> {
+        if (isFinishing() || isDestroyed()) {
+          scanning = false;
+          return;
+        }
         mediaItems.clear();
         mediaItems.addAll(found);
         adapter.notifyDataSetChanged();
@@ -397,6 +418,7 @@ public class LocalMediaActivity extends Activity {
         if (failedRoots > 0) summary += " 有 " + failedRoots + " 个位置暂时无法读取。";
         if (hitLimit) summary += " 为保护低内存设备，本次最多列出 " + MAX_MEDIA_ITEMS + " 个媒体文件。";
         if (hitVisitLimit) summary += " 本次检查已达到 " + MAX_VISITED_ENTRIES + " 个目录/文件节点上限，请按子文件夹分批扫描。";
+        if (hitPendingLimit) summary += " 为保护低内存设备，目录待处理队列达到 " + MAX_PENDING_ENTRIES + " 项上限；如有遗漏，请按子文件夹分批扫描。";
         status.setText(summary);
         scanning = false;
         scanButton.setEnabled(true);
