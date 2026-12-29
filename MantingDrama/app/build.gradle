@@ -41,6 +41,7 @@ dependencies {
 
 android {
     namespace 'com.manting.drama'
+    // Compile against API 37 for current transitive metadata; keep runtime support at minSdk 26 / targetSdk 28.
     compileSdk 37
     defaultConfig {
         applicationId 'com.manting.drama'
