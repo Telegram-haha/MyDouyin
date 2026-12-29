@@ -49,6 +49,7 @@ public class LocalMediaActivity extends Activity {
   private final List<MediaEntry> mediaItems = new ArrayList<>();
   private LinearLayout root;
   private TextView status;
+  private TextView storageStatus;
   private ListView list;
   private ArrayAdapter<MediaEntry> adapter;
   private Button scanButton;
@@ -116,6 +117,7 @@ public class LocalMediaActivity extends Activity {
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
     buildUi();
+    refreshStorageStatus();
     boolean forcePicker = getIntent().getBooleanExtra(EXTRA_FORCE_PICKER, false);
     if (forcePicker) {
       status.setText("检测到新存储设备。请选择刚插入的 U 盘或其中的媒体文件夹。");
@@ -166,6 +168,10 @@ public class LocalMediaActivity extends Activity {
         prefs.edit().putBoolean(KEY_AUTO_SCAN, checked).apply());
     root.addView(autoScan, new LinearLayout.LayoutParams(-1, dp(42)));
 
+    storageStatus = text("正在检查可用 USB 扩展存储……", 12, false);
+    storageStatus.setPadding(dp(4), dp(4), dp(4), dp(4));
+    root.addView(storageStatus, new LinearLayout.LayoutParams(-1, dp(44)));
+
     status = text("等待扫描。", 14, false);
     status.setPadding(dp(4), dp(8), dp(4), dp(8));
     root.addView(status, new LinearLayout.LayoutParams(-1, dp(66)));
@@ -193,6 +199,16 @@ public class LocalMediaActivity extends Activity {
     foot.setPadding(0, dp(8), 0, 0);
     root.addView(foot, new LinearLayout.LayoutParams(-1, dp(42)));
     setContentView(root);
+  }
+
+  @Override protected void onResume() {
+    super.onResume();
+    refreshStorageStatus();
+  }
+
+  private void refreshStorageStatus() {
+    if (storageStatus == null) return;
+    storageStatus.setText(UsbStorageManager.describeVolumes(this));
   }
 
   private void openTreePicker() {
