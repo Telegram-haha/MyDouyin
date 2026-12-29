@@ -23,6 +23,8 @@ import org.mozilla.geckoview.GeckoView;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * First embedded-browser milestone for Manting Drama.
@@ -35,6 +37,8 @@ public class BrowserActivity extends Activity {
   private static GeckoRuntime runtime;
 
   private final List<GeckoSession> tabs = new ArrayList<>();
+  private final Map<GeckoSession, String> tabUrls = new HashMap<>();
+  private final Map<GeckoSession, String> tabTitles = new HashMap<>();
   private int activeTab = 0;
   private GeckoView web;
   private EditText address;
@@ -67,7 +71,7 @@ public class BrowserActivity extends Activity {
         View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
         View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     buildBrowserUi();
-    createTab("https://www.bing.com/");
+    restoreTabs();
   }
 
   private TextView text(String value, int size, boolean bold) {
@@ -166,8 +170,11 @@ public class BrowserActivity extends Activity {
     GeckoSession session = new GeckoSession();
     session.setContentDelegate(new GeckoSession.ContentDelegate() {
       @Override public void onTitleChange(GeckoSession changed, String title) {
-        if (changed == tabs.get(activeTab)) {
-          currentTitle = (title == null || title.trim().isEmpty()) ? currentUrl : title.trim();
+        String safeTitle = (title == null || title.trim().isEmpty()) ? tabUrls.get(changed) : title.trim();
+        tabTitles.put(changed, safeTitle == null ? "" : safeTitle);
+        if (isActiveSession(changed)) {
+          currentTitle = tabTitles.get(changed);
+          addHistoryEntry(currentTitle, currentUrl);
           updateTabLabel();
         }
       }
@@ -178,7 +185,8 @@ public class BrowserActivity extends Activity {
     });
     session.setProgressDelegate(new GeckoSession.ProgressDelegate() {
       @Override public void onPageStart(GeckoSession changed, String url) {
-        if (changed == tabs.get(activeTab)) {
+        tabUrls.put(changed, url == null ? "" : url);
+        if (isActiveSession(changed)) {
           currentUrl = url == null ? "" : url;
           address.setText(currentUrl);
         }
@@ -187,20 +195,24 @@ public class BrowserActivity extends Activity {
     session.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
       @Override public void onLocationChange(GeckoSession changed, String url,
           List<GeckoSession.PermissionDelegate.ContentPermission> permissions, Boolean hasUserGesture) {
-        if (changed != tabs.get(activeTab) || url == null || url.isEmpty()) return;
+        if (url == null || url.isEmpty()) return;
+        tabUrls.put(changed, url);
+        if (!isActiveSession(changed)) return;
         currentUrl = url;
         address.setText(url);
         if (url.startsWith("http://") || url.startsWith("https://")) addHistoryEntry(currentTitle, url);
       }
       @Override public void onCanGoBack(GeckoSession changed, boolean value) {
-        if (changed == tabs.get(activeTab)) { canGoBack = value; updateNavButtons(); }
+        if (isActiveSession(changed)) { canGoBack = value; updateNavButtons(); }
       }
       @Override public void onCanGoForward(GeckoSession changed, boolean value) {
-        if (changed == tabs.get(activeTab)) { canGoForward = value; updateNavButtons(); }
+        if (isActiveSession(changed)) { canGoForward = value; updateNavButtons(); }
       }
     });
     session.open(getRuntime(this));
     tabs.add(session);
+    tabUrls.put(session, initialUrl);
+    tabTitles.put(session, initialUrl);
     activeTab = tabs.size() - 1;
     web.setSession(session);
     currentUrl = initialUrl;
@@ -220,7 +232,10 @@ public class BrowserActivity extends Activity {
     GeckoSession session = tabs.get(activeTab);
     web.releaseSession();
     web.setSession(session);
-    tabLabel.setText("标签 " + (activeTab + 1) + " / " + tabs.size());
+    currentUrl = tabUrls.containsKey(session) ? tabUrls.get(session) : "about:blank";
+    currentTitle = tabTitles.containsKey(session) ? tabTitles.get(session) : currentUrl;
+    address.setText(currentUrl);
+    updateTabLabel();
     updateNavButtons();
   }
 
@@ -237,6 +252,8 @@ public class BrowserActivity extends Activity {
   private void closeCurrentTab() {
     if (tabs.isEmpty()) return;
     GeckoSession removed = tabs.remove(activeTab);
+    tabUrls.remove(removed);
+    tabTitles.remove(removed);
     removed.close();
     if (tabs.isEmpty()) {
       createTab("https://www.bing.com/");
@@ -280,6 +297,42 @@ public class BrowserActivity extends Activity {
 
   private void goForward() {
     if (!tabs.isEmpty() && canGoForward) tabs.get(activeTab).goForward();
+  }
+
+  private boolean isActiveSession(GeckoSession session) {
+    return activeTab >= 0 && activeTab < tabs.size() && tabs.get(activeTab) == session;
+  }
+
+  private void saveTabs() {
+    org.json.JSONArray saved = new org.json.JSONArray();
+    for (GeckoSession session : tabs) {
+      String url = tabUrls.get(session);
+      if (url != null && !url.isEmpty() && !"about:blank".equals(url)) saved.put(url);
+    }
+    getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+        .putString("open_tabs", saved.toString())
+        .putInt("active_tab", Math.max(0, Math.min(activeTab, saved.length() - 1)))
+        .apply();
+  }
+
+  private void restoreTabs() {
+    org.json.JSONArray saved = readStoredArray("open_tabs");
+    if (saved.length() == 0) {
+      createTab("https://www.bing.com/");
+      return;
+    }
+    int active = getSharedPreferences(PREFS, MODE_PRIVATE).getInt("active_tab", 0);
+    for (int i = 0; i < saved.length(); i++) {
+      String url = saved.optString(i, "");
+      if (url.startsWith("https://") || url.startsWith("http://")) createTab(url);
+    }
+    if (!tabs.isEmpty()) switchTab(Math.max(0, Math.min(active, tabs.size() - 1)));
+    else createTab("https://www.bing.com/");
+  }
+
+  @Override protected void onPause() {
+    saveTabs();
+    super.onPause();
   }
 
   private void updateNavButtons() {
@@ -411,11 +464,14 @@ public class BrowserActivity extends Activity {
   }
 
   @Override protected void onDestroy() {
+    saveTabs();
     if (web != null) web.releaseSession();
     for (GeckoSession session : tabs) {
       try { session.close(); } catch (Exception ignored) {}
     }
     tabs.clear();
+    tabUrls.clear();
+    tabTitles.clear();
     super.onDestroy();
   }
 }
