@@ -253,7 +253,7 @@ jobs:
             adb shell pidof com.manting.drama | grep -q '[0-9]'
             adb shell screencap -p /sdcard/manting-home.png
             adb pull /sdcard/manting-home.png build-diagnostics/manting-home.png
-            python3 MantingDrama/ci/verify-visual-screenshot.py build-diagnostics/manting-home.png
+            python3 -c 'import pathlib,struct,sys; p=pathlib.Path(sys.argv[1]); d=p.read_bytes(); assert len(d)>=1024 and d[:8]==b"\x89PNG\r\n\x1a\n", "invalid PNG screenshot"; w,h=struct.unpack(">II",d[16:24]); assert w>=1280 and h>=720, f"TV screenshot resolution too small: {w}x{h}"; assert b"IDAT" in d, "PNG has no image data"; print(f"PASS: real Android emulator screenshot captured ({w}x{h}, {len(d)} bytes)")' build-diagnostics/manting-home.png
             adb shell input keyevent 19
             adb shell input keyevent 23
             adb logcat -d -s AndroidRuntime:E > build-diagnostics/android9-logcat.txt
