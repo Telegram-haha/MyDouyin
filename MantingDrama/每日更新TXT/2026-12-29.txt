@@ -243,3 +243,58 @@
 - 即使APK已安装并启动，也不能替代D-pad按键、无崩溃检查和完整61项功能点击验收。
 - 下一轮使用内联PNG检查的工作流必须完成：截图校验、D-pad按键、AndroidRuntime日志检查、诊断Artifact上传。
 - 只有最新全量源码构建成功且API 28 smoke test完成，才可将对应发布门禁标为通过。
+
+
+------------------------------------------------------------
+19:08 每日核查追加：最新分支构建成功，Android 9截图方向检查失败
+------------------------------------------------------------
+一、核查范围与最新代码
+- 核查时间：2026-12-29 20:08（Asia/Tokyo；19:08 Asia/Shanghai）。
+- 仓库：Telegram-haha/MyDouyin；分支：manting-acceptance-fix。
+- 当前分支HEAD：75288b4a0d15b5e23cdc1bca7589757a46456a7f（2026-12-29 08:01:25Z）。本次HEAD提交为追加当日测试失败分析及截图校验修复记录；前一提交47802bbd将PNG检查改为工作流内联。
+- 本轮没有修改业务代码；只核查GitHub、Actions、产物和验收清单，并追加本日志。
+
+二、最新HEAD构建、签名与APK
+- Actions run：52477747091，head SHA与当前分支HEAD一致（75288b4a...），APK构建job结论success。
+- Gradle 9.3.1：BUILD SUCCESSFUL；assembleDebug完成。
+- APK工作流自检、Android包名/应用名/SDK版本、ZIP结构检查通过。
+- ABI检查通过：APK包含arm64-v8a、armeabi-v7a、x86_64；满足目标H8 Pro所需32位ARM ABI及CI模拟器x86_64 ABI。
+- APK签名验证通过（v2）；APK证书SHA-256与CI恢复的debug keystore一致：71518f9f876700b177be47c93f761541a48b8f2ff96892a22544e9bc7aa0964c。
+- APK SHA-256：dd199d701009a9fb5afe2a0a19d0f41d6367f20fe8311522bfb7f90f0f86a9b0。
+- APK Artifact：曼婷专享港剧-APK，Artifact ID 18126812707，大小265,644,428字节，未过期；下载入口：https://github.com/Telegram-haha/MyDouyin/actions/runs/52477747091。
+- 这是CI个人测试debug签名，不是用户本人掌控的正式release签名。构建/签名/上传通过不等于设备验收通过。
+
+三、Android 9模拟器本轮结果
+- 同一run的Android 9 API 28 job结论failure。
+- 已成功下载APK、安装应用、启动MainActivity（Status: ok），进程存在，并真实抓取首页PNG截图。
+- 失败根因：截图实际尺寸为1080×1920（竖向），而工作流检查要求宽度至少1280、高度至少720（横向电视画面）；错误为“TV screenshot resolution too small: 1080x1920”。
+- 因截图方向检查失败，后续D-pad方向键/确认键及AndroidRuntime致命异常检查未执行。故本轮只证明安装、启动和截图文件取得；完整API28 smoke test不通过。
+- 模拟器诊断Artifact ID 18125864877，包含本轮截图/日志；尚未把截图矩阵的任何一项标记为通过。
+- 先前52476593207曾因截图校验脚本路径找不到而失败；本次内联检查已解决路径问题，但暴露出模拟器实际方向为竖屏的新问题。修复状态：尚未修复，需在工作流中锁定横屏方向并再次验证实际截图尺寸。
+
+四、其他Actions检查
+- 同一PR的run 52477746759中，Android TV单元测试job失败：1309项测试中1项失败，测试名BiliSponsor1140Test > tvSkipsBiliSponsorsWithItsOwnSwitchColorsTheBarAndOkTakesASkipBack；需后续核实是否与本次Android APK变更相关，当前不能算通过。
+- 同一PR的Go桌面端测试也有失败：包含TestContractFixturesInSync不同步、若干依赖网络/外部服务超时和页面会话相关失败；这些属于仓库PR整体检查，不等同于曼婷APK构建job失败，但PR整体检查仍为failure。
+- PR #10仍为open，尚未合并。
+
+五、当前清单数字（读取WORK_QUEUE.md及ACCEPTANCE_MATRIX.md）
+- WORK_QUEUE核心Android APK范围：已完成40/88项，约45%；剩余48项。口径：已提交并通过CI编译基线11项 + A/B/C/D视觉及本地媒体等Android核心勾选项 + 发布清单；Cloudflare后台2/7、跨平台本地媒体0/5、跨平台方向0/1不计入此比例。
+- A构建工程：8/10=80%，剩2项。验证证据：最新HEAD APK构建/签名/ABI/上传1/1通过；Android 9完整smoke test 0/1通过（截图方向门禁失败）。
+- B内嵌互联网浏览器：6/13≈46%，剩7项；最新APK构建包含当前浏览器代码，但网页上传等真实点击测试尚无证据，模块功能验收0项通过。
+- C合法影视/直播/音乐：1/11≈9%，剩10项；HTTP可访问与真实播放已区分，仍无已核验免费授权且实际播放成功的曲目/节目；功能验收0项通过。
+- D视觉资源：1/4=25%，剩3项；尚无对应逐项实机/模拟器验收证据。
+- D USB扩展存储与混合队列：3/10=30%，剩7项；双U盘、拔出保护和实机队列尚未验收。
+- D本地媒体中心：5/7≈71%，剩2项；SAF授权、扫描限制代码已提交，但USB真实扫描/播放尚未验收。
+- D全页面毛玻璃：3/7≈43%，剩4项；实际参数/页面交互尚未逐项验收。
+- D首页参考图还原：2/12≈17%，剩10项；首页目前仅有启动截图，不能算参考图全部验收。
+- E整合验收：ACCEPTANCE_MATRIX.md 0/61通过，61项均为“待测”；实际通过率0%。
+- Cloudflare后台2/7≈29%（独立）；跨平台本地媒体0/5、跨平台方向0/1（独立）；不纳入Android APK整体45%。
+
+六、目标设备
+- 康佳H8 Pro实机：本轮没有实机连接、安装、USB插拔、播放或内存压力测试日志/截图；实机验收0项有证据通过。不得将APK含armeabi-v7a误报为实机兼容通过。
+
+七、下一步（仅计划）
+1. 修正Android 9模拟器工作流的屏幕方向设置，确保实际截图为横向1920×1080或至少1280×720；重新跑最新HEAD并完成D-pad与无FATAL EXCEPTION检查。
+2. 单独调查并修复BiliSponsor1140Test唯一失败项；PR整体Go测试失败与APK构建门禁分开定位。
+3. API28 smoke通过后，再执行ACCEPTANCE_MATRIX 61项逐入口点击和逐项原始截图；之后安排康佳H8 Pro实机测试。
+4. 本轮只做核查和日志追加，没有擅自修改业务代码。
