@@ -64,7 +64,9 @@ jobs:
             echo "Android SDK manager not found" >&2
             exit 1
           fi
+          set +o pipefail
           yes | "$SDKMANAGER" --licenses >/dev/null
+          set -o pipefail
           "$SDKMANAGER" --install "platforms;android-37" "build-tools;36.0.0"
 
       - name: Restore stable personal-use signing key
