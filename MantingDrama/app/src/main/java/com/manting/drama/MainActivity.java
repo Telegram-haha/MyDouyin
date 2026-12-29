@@ -290,7 +290,7 @@ public class MainActivity extends Activity {
     android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);
     long last=p.getLong("music_health_last_check",0L);
     int checked=p.getInt("music_health_checked_count",0);
-    int healthy=p.getInt("music_health_available_count",0);
+    int reachable=p.getInt("music_health_http_reachable_count",p.getInt("music_health_available_count",0));
     int failed=p.getInt("music_health_failed_count",0);
     String message;
     if(last<=0){
@@ -299,7 +299,7 @@ public class MainActivity extends Activity {
         :"已安排每日周期检查（需要设备联网并由系统调度执行）。目前没有通过免费、合法授权和可播放性核验的音乐来源，因此不会展示未经核验的歌曲。";
     }else{
       String when=java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(last));
-      message="上次检查："+when+"\n核验来源："+checked+"\n可用来源："+healthy+"\n失效来源："+failed+
+      message="上次检查："+when+"\n核验来源："+checked+"\nHTTP可访问（未实播）："+reachable+"\n不可访问："+failed+"\n实际音频解码/播放核验：未完成；此结果不代表曲目可播放。"+
         (checked==0?"\n目前没有符合免费与合法授权条件的音乐来源，不会展示歌曲。":"");
     }
     showInfo("免费音乐源健康检查",message);
