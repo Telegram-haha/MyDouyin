@@ -41,14 +41,19 @@ public class MainActivity extends Activity {
   private static final String PREFS = "manting_settings";
   private static final String CACHE_KEY = "catalog_json";
   private static final String WALL_KEY = "wallpaper";
+  private static final String THEME_KEY = "theme_style";
   private static final String WALL_SCENE_KEY = "wallpaper_scene";
   private static final String CUSTOM_WALL_KEY = "custom_wallpaper_uri";
   private static final int REQ_CUSTOM_WALLPAPER = 714;
   private String customWallpaperUri = "";
-  private static final String[] WALL_NAMES = {"月光淡紫色"};
+  private static final String[] WALL_NAMES = {"月光淡紫", "深海蓝境", "樱花绯粉", "琥珀古金", "竹林青岚"};
   private static final String[] WALLPAPER_NAMES = {"月光淡紫色原始背景"};
   private static final int[][] WALL_COLORS = {
-    {Color.rgb(34,22,58), Color.rgb(91,62,126), Color.rgb(174,145,207)}
+    {Color.rgb(34,22,58), Color.rgb(91,62,126), Color.rgb(174,145,207)},
+    {Color.rgb(12,28,52), Color.rgb(28,65,98), Color.rgb(100,157,195)},
+    {Color.rgb(55,22,43), Color.rgb(119,48,83), Color.rgb(232,143,181)},
+    {Color.rgb(48,30,17), Color.rgb(111,70,32), Color.rgb(213,157,79)},
+    {Color.rgb(12,37,32), Color.rgb(35,86,70), Color.rgb(117,183,143)}
   };
   private LinearLayout sideNav, page, categoryRow, libraryList, rootView, heroView, ownerPanelCard;
   private EditText search;
@@ -83,11 +88,23 @@ public class MainActivity extends Activity {
   private boolean isHttpUrl(String value) { return value != null && (value.startsWith("https://") || value.startsWith("http://")); }
   private int bg() { return WALL_COLORS[themeIndex][0]; }
   private void applyThemePalette(){
-    panel=Color.rgb(76,52,103);
-    panel2=Color.rgb(111,82,143);
-    fg=Color.rgb(255,249,255);
-    muted=Color.rgb(220,202,239);
-    accent=Color.rgb(194,157,232);
+    switch (Math.max(0, Math.min(WALL_NAMES.length - 1, themeIndex))) {
+      case 1:
+        panel=Color.rgb(29,55,85); panel2=Color.rgb(42,83,120);
+        fg=Color.rgb(240,248,255); muted=Color.rgb(190,215,238); accent=Color.rgb(111,190,230); break;
+      case 2:
+        panel=Color.rgb(93,48,76); panel2=Color.rgb(145,74,111);
+        fg=Color.rgb(255,246,250); muted=Color.rgb(244,203,222); accent=Color.rgb(242,143,184); break;
+      case 3:
+        panel=Color.rgb(83,54,28); panel2=Color.rgb(132,87,42);
+        fg=Color.rgb(255,249,233); muted=Color.rgb(235,211,170); accent=Color.rgb(235,177,93); break;
+      case 4:
+        panel=Color.rgb(29,67,61); panel2=Color.rgb(45,105,92);
+        fg=Color.rgb(241,251,244); muted=Color.rgb(190,222,205); accent=Color.rgb(118,202,159); break;
+      default:
+        panel=Color.rgb(76,52,103); panel2=Color.rgb(111,82,143);
+        fg=Color.rgb(255,249,255); muted=Color.rgb(220,202,239); accent=Color.rgb(194,157,232); break;
+    }
   }
   // Build trigger: wallpaper verifier now accepts configurable glass alpha.
   // Shared frosted-glass surface. 20% translucency means a mostly opaque
@@ -121,7 +138,7 @@ public class MainActivity extends Activity {
   @Override public void onCreate(Bundle state) {
     super.onCreate(state);
     android.content.SharedPreferences settings=getSharedPreferences(PREFS, MODE_PRIVATE);
-    themeIndex=0;
+    themeIndex=Math.max(0,Math.min(WALL_NAMES.length - 1,settings.getInt(THEME_KEY,0)));
     wallpaperIndex=Math.max(0,Math.min(19,settings.getInt(WALL_SCENE_KEY,settings.getInt(WALL_KEY,0))));
     customWallpaperUri = settings.getString(CUSTOM_WALL_KEY, "");
     applyThemePalette();
@@ -1094,6 +1111,18 @@ public class MainActivity extends Activity {
     }catch(Exception e){showInfo("二维码生成失败","无法生成局域网二维码，请稍后重试。");}
   }
 
+  private void showThemePicker(){
+    new AlertDialog.Builder(this).setTitle("选择主题样式")
+      .setSingleChoiceItems(WALL_NAMES, themeIndex, (dialog, which) -> {
+        themeIndex = which;
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(THEME_KEY, which).apply();
+        applyThemePalette();
+        dialog.dismiss();
+        buildShell();
+        showInfo("主题已切换", "当前主题："+WALL_NAMES[which]+"。主题配色与底层壁纸分别保存，可独立更换。");
+      }).setNegativeButton("关闭", null).show();
+  }
+
   private void showWallpaperScenePicker(){
     String[] scenes={
       "樱花月夜","月下女剑士","月光森林","古都宫殿","月夜港湾",
@@ -1118,6 +1147,7 @@ public class MainActivity extends Activity {
     ScrollView scroll=new ScrollView(this);
     LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
     list.setPadding(dp(12),dp(10),dp(12),dp(10));scroll.addView(list);
+    addSettingsGlassOption(list,"🎨  主题样式","5 套不同配色风格；主题与壁纸独立设置",()->showThemePicker());
     addSettingsGlassOption(list,"🌙  预设壁纸场景","20 个离线月夜场景；切换只更改底层背景",()->showWallpaperScenePicker());
     addSettingsGlassOption(list,"🖼  自定义底层壁纸","更换壁纸只改变最底层图片，不覆盖按钮和毛玻璃",()->{
       Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");
@@ -1135,7 +1165,7 @@ public class MainActivity extends Activity {
       }).setNegativeButton("取消",null).show();
     });
     addSettingsGlassOption(list,"📱  手机扫码局域网控制","使用同一 Wi-Fi 的手机管理数据源",()->showLanControlDialog());
-    AlertDialog dialog=new AlertDialog.Builder(this).setTitle("设置 · 月光淡紫毛玻璃").setView(scroll).setNegativeButton("关闭",null).create();
+    AlertDialog dialog=new AlertDialog.Builder(this).setTitle("设置 · "+WALL_NAMES[themeIndex]+"毛玻璃").setView(scroll).setNegativeButton("关闭",null).create();
     dialog.show();
   }
   private void addSettingsGlassOption(LinearLayout parent,String title,String subtitle,Runnable action){
