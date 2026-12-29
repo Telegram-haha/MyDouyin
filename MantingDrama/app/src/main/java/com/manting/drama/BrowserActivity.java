@@ -407,10 +407,10 @@ public class BrowserActivity extends Activity {
   }
 
   private boolean isMimeType(String value) {
-    return value != null && value.matches(
-        "(?i)[a-z0-9!#  private void updateNavButtons() {
-^_.+-]+/[a-z0-9!#  private void updateNavButtons() {
-^_.+*-]+");
+    if (value == null) return false;
+    int separator = value.indexOf('/');
+    return separator > 0 && separator < value.length() - 1
+        && value.indexOf(' ') < 0 && value.indexOf(';') < 0;
   }
 
   private void completeUploadFilePicker(int resultCode, Intent data) {
