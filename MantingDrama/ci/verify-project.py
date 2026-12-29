@@ -72,10 +72,13 @@ if "MantingThemeComponents.KEY_GLASS_BLUR" not in java or "背景模糊强度：
     fail("independent glass blur control is missing")
 wall_names = re.search(r"WALL_NAMES\s*=\s*\{([^}]+)\}", java)
 if not wall_names:
-    fail("cannot locate the approved built-in theme")
+    fail("cannot locate the approved built-in theme library")
 names = re.findall(r'"([^"]+)"', wall_names.group(1))
-if names != ["月光淡紫色"]:
-    fail("only the user-approved moonlit lavender theme may be included")
+expected_themes = ["月光淡紫", "深海蓝境", "樱花绯粉", "琥珀古金", "竹林青岚"]
+if names != expected_themes:
+    fail("the five user-requested selectable themes must be present in the approved order")
+if 'THEME_KEY = "theme_style"' not in java or "showThemePicker()" not in java:
+    fail("persistent selectable theme settings are required")
 wallpaper_names_match = re.search(r"WALLPAPER_NAMES\s*=\s*\{([^}]+)\}", java)
 if not wallpaper_names_match:
     fail("custom wallpaper metadata is missing")
@@ -92,10 +95,13 @@ if "heroWallpaper" in java:
     fail("custom wallpaper must not replace the foreground hero/card layer")
 colors = re.search(r"WALL_COLORS\s*=\s*\{(.*?)\n  \};", java, re.S)
 if not colors:
-    fail("cannot locate the single lavender color palette")
+    fail("cannot locate the five built-in theme palettes")
 palette_count = len(re.findall(r"\{Color\.rgb\(", colors.group(1)))
-if palette_count != 1:
-    fail("exactly one approved lavender color palette is required")
+if palette_count != len(expected_themes):
+    fail("each selectable theme must have its own wallpaper palette")
+for theme_name in expected_themes:
+    if theme_name not in java:
+        fail(f"theme metadata is missing: {theme_name}")
 
 try:
     raw = base64.b64decode(asset_path.read_text(encoding="ascii").strip(), validate=True)
@@ -273,4 +279,4 @@ for required in ('android:label="曼婷专享港剧"', 'android.permission.INTER
     if required not in manifest:
         fail(f"Android manifest is missing required entry: {required}")
 
-print(f"PASS: catalog JSON; {len(items)} unique catalogue entries; HTTPS policy; {len(names)} approved theme; {palette_count} palette; custom wallpaper behind translucent glass UI; embedded 256x144 heroine WEBP; custom wallpaper flow; ad-free app UI; HTTPS portal browser security; Android 9 API compatibility; local encrypted proxy; no proxy credential upload; embedded JPEG; Android TV manifest.")
+print(f"PASS: catalog JSON; {len(items)} unique catalogue entries; HTTPS policy; {len(names)} approved selectable themes; {palette_count} palettes; custom wallpaper behind translucent glass UI; embedded 256x144 heroine WEBP; custom wallpaper flow; ad-free app UI; HTTPS portal browser security; Android 9 API compatibility; local encrypted proxy; no proxy credential upload; embedded JPEG; Android TV manifest.")
