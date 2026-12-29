@@ -3,6 +3,8 @@ package com.manting.drama;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.SharedPreferences;
+import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -19,6 +21,7 @@ import org.mozilla.geckoview.GeckoRuntime;
 import org.mozilla.geckoview.GeckoRuntimeSettings;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoView;
+import org.mozilla.geckoview.WebResponse;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,6 +51,8 @@ public class BrowserActivity extends Activity {
   private String currentTitle = "新标签页";
   private boolean canGoBack = false;
   private boolean canGoForward = false;
+  private static final int REQUEST_SAVE_DOWNLOAD = 7301;
+  private WebResponse pendingDownload;
 
   private int dp(float v) {
     return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
@@ -181,6 +186,20 @@ public class BrowserActivity extends Activity {
       @Override public void onCloseRequest(GeckoSession changed) {
         int index = tabs.indexOf(changed);
         if (index >= 0) { activeTab = index; closeCurrentTab(); }
+      }
+      @Override public void onExternalResponse(GeckoSession changed, WebResponse response) {
+        if (response == null || response.body == null) return;
+        pendingDownload = response;
+        String mime = response.headers.get("content-type");
+        if (mime == null || mime.trim().isEmpty()) mime = "application/octet-stream";
+        String filename = downloadFileName(response.uri, mime);
+        new AlertDialog.Builder(BrowserActivity.this)
+            .setTitle("下载文件")
+            .setMessage("是否保存此文件？\\n" + filename + "\\n" + mime)
+            .setPositiveButton("保存到设备", (dialog, which) -> requestDownloadDestination(filename, mime))
+            .setNegativeButton("取消", (dialog, which) -> closePendingDownload())
+            .setOnCancelListener(dialog -> closePendingDownload())
+            .show();
       }
     });
     session.setProgressDelegate(new GeckoSession.ProgressDelegate() {
@@ -442,6 +461,66 @@ public class BrowserActivity extends Activity {
     }
   }
 
+  private String downloadFileName(String source, String mime) {
+    String name = "download";
+    try {
+      String path = Uri.parse(source).getLastPathSegment();
+      if (path != null && !path.trim().isEmpty()) name = path;
+    } catch (Exception ignored) { }
+    name = name.replaceAll("[^a-zA-Z0-9._-]", "_");
+    if (!name.contains(".")) {
+      String extension = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mime);
+      if (extension != null && !extension.isEmpty()) name += "." + extension;
+    }
+    return name;
+  }
+
+  private void requestDownloadDestination(String filename, String mime) {
+    if (pendingDownload == null) return;
+    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+    intent.addCategory(Intent.CATEGORY_OPENABLE);
+    intent.setType(mime == null || mime.isEmpty() ? "application/octet-stream" : mime.split(";")[0].trim());
+    intent.putExtra(Intent.EXTRA_TITLE, filename);
+    try { startActivityForResult(intent, REQUEST_SAVE_DOWNLOAD); }
+    catch (Exception e) {
+      Toast.makeText(this, "无法打开保存位置", Toast.LENGTH_LONG).show();
+      closePendingDownload();
+    }
+  }
+
+  private void closePendingDownload() {
+    if (pendingDownload != null && pendingDownload.body != null) {
+      try { pendingDownload.body.close(); } catch (Exception ignored) { }
+    }
+    pendingDownload = null;
+  }
+
+  @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+    super.onActivityResult(requestCode, resultCode, data);
+    if (requestCode != REQUEST_SAVE_DOWNLOAD) return;
+    if (resultCode != RESULT_OK || data == null || data.getData() == null || pendingDownload == null) {
+      closePendingDownload();
+      return;
+    }
+    final WebResponse response = pendingDownload;
+    pendingDownload = null;
+    final Uri destination = data.getData();
+    new Thread(() -> {
+      boolean success = false;
+      try (java.io.InputStream input = response.body;
+           java.io.OutputStream output = getContentResolver().openOutputStream(destination, "w")) {
+        if (output == null) throw new java.io.IOException("Cannot open destination");
+        byte[] buffer = new byte[32768];
+        int count;
+        while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+        output.flush();
+        success = true;
+      } catch (Exception ignored) { }
+      final boolean saved = success;
+      runOnUiThread(() -> Toast.makeText(this, saved ? "文件已保存" : "下载失败，请重试", Toast.LENGTH_LONG).show());
+    }, "manting-browser-download").start();
+  }
+
   private void chooseSearchEngine() {
     String[] engines = {"Bing", "百度", "Google", "DuckDuckGo"};
     SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
@@ -464,6 +543,7 @@ public class BrowserActivity extends Activity {
   }
 
   @Override protected void onDestroy() {
+    closePendingDownload();
     saveTabs();
     if (web != null) web.releaseSession();
     for (GeckoSession session : tabs) {
