@@ -1,8 +1,15 @@
 package com.manting.drama;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.os.Bundle;
+import android.graphics.Color;
 import android.view.WindowManager;
+import android.view.Gravity;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.Toast;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
@@ -72,10 +79,31 @@ public class PlayerActivity extends Activity {
     }
     sortRoutesByLocalReliability();
     if(routes.isEmpty()){Toast.makeText(this,"没有经过授权和播放核验的线路",Toast.LENGTH_LONG).show();finish();return;}
+    LinearLayout root = new LinearLayout(this);
+    root.setOrientation(LinearLayout.VERTICAL);
+    root.setBackgroundColor(Color.BLACK);
     playerView=new PlayerView(this);
     playerView.setUseController(true);
     playerView.setControllerAutoShow(true);
-    setContentView(playerView);
+    root.addView(playerView, new LinearLayout.LayoutParams(-1, 0, 1f));
+    LinearLayout actions = new LinearLayout(this);
+    actions.setGravity(Gravity.CENTER_VERTICAL);
+    actions.setPadding(dp(8), dp(3), dp(8), dp(3));
+    actions.setBackgroundColor(0xFF171426);
+    Button queueButton = new Button(this);
+    queueButton.setText("播放队列");
+    queueButton.setAllCaps(false);
+    queueButton.setTextColor(Color.WHITE);
+    queueButton.setOnClickListener(v -> showPlaybackQueue());
+    actions.addView(queueButton, new LinearLayout.LayoutParams(0, dp(44), 1f));
+    Button routeButton = new Button(this);
+    routeButton.setText("播放线路");
+    routeButton.setAllCaps(false);
+    routeButton.setTextColor(Color.WHITE);
+    routeButton.setOnClickListener(v -> showRoutePicker());
+    actions.addView(routeButton, new LinearLayout.LayoutParams(0, dp(44), 1f));
+    root.addView(actions, new LinearLayout.LayoutParams(-1, dp(50)));
+    setContentView(root);
     DefaultLoadControl loadControl=new DefaultLoadControl.Builder()
       .setBufferDurationsMs(5000,15000,1500,2500)
       .setTargetBufferBytes(6*1024*1024)
@@ -179,6 +207,94 @@ public class PlayerActivity extends Activity {
     } finally {
       if (safeToDelete && queueFile != null && queueFile.exists()) queueFile.delete();
     }
+  }
+
+
+  private int dp(float value) {
+    return (int)(value * getResources().getDisplayMetrics().density + 0.5f);
+  }
+
+  private String queueItemLabel(int index) {
+    MediaItem item = player.getMediaItemAt(index);
+    CharSequence title = item.mediaMetadata.title;
+    String name = title == null || title.length() == 0 ? item.localConfiguration.uri.toString() : title.toString();
+    if (name.length() > 70) name = name.substring(0, 67) + "...";
+    return (index == player.getCurrentMediaItemIndex() ? "▶  " : "") + (index + 1) + ". " + name;
+  }
+
+  private void showPlaybackQueue() {
+    if (player == null || player.getMediaItemCount() == 0) {
+      Toast.makeText(this, "当前没有播放队列", Toast.LENGTH_SHORT).show();
+      return;
+    }
+    ListView list = new ListView(this);
+    list.setBackgroundColor(0xFF171426);
+    list.setCacheColorHint(Color.TRANSPARENT);
+    ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1) {
+      @Override public android.view.View getView(int position, android.view.View convertView, android.view.ViewGroup parent) {
+        android.view.View row = super.getView(position, convertView, parent);
+        ((android.widget.TextView) row).setTextColor(Color.WHITE);
+        ((android.widget.TextView) row).setTextSize(14);
+        ((android.widget.TextView) row).setPadding(dp(14), dp(10), dp(14), dp(10));
+        return row;
+      }
+    };
+    for (int i = 0; i < player.getMediaItemCount(); i++) adapter.add(queueItemLabel(i));
+    list.setAdapter(adapter);
+    AlertDialog dialog = new AlertDialog.Builder(this)
+        .setTitle("播放队列 · 点击播放，长按移除")
+        .setView(list)
+        .setNegativeButton("关闭", null)
+        .create();
+    list.setOnItemClickListener((parent, view, position, id) -> {
+      if (player != null && position < player.getMediaItemCount()) {
+        player.seekToDefaultPosition(position);
+        player.play();
+        dialog.dismiss();
+      }
+    });
+    list.setOnItemLongClickListener((parent, view, position, id) -> {
+      if (player == null || player.getMediaItemCount() <= 1) {
+        Toast.makeText(this, "至少保留一项播放内容", Toast.LENGTH_SHORT).show();
+        return true;
+      }
+      final int removeIndex = position;
+      String label = queueItemLabel(removeIndex);
+      new AlertDialog.Builder(this).setTitle("移除队列项目")
+          .setMessage("只从当前播放队列移除“" + label + "”，不会删除本地文件。")
+          .setPositiveButton("移除", (confirm, which) -> {
+            if (player != null && removeIndex < player.getMediaItemCount()) {
+              player.removeMediaItem(removeIndex);
+              adapter.clear();
+              for (int i = 0; i < player.getMediaItemCount(); i++) adapter.add(queueItemLabel(i));
+              adapter.notifyDataSetChanged();
+            }
+          }).setNegativeButton("取消", null).show();
+      return true;
+    });
+    dialog.show();
+    dialog.getWindow().setLayout(
+        Math.min(getResources().getDisplayMetrics().widthPixels - dp(48), dp(760)),
+        Math.min(getResources().getDisplayMetrics().heightPixels - dp(100), dp(520)));
+  }
+
+  private void showRoutePicker() {
+    if (routes == null || routes.isEmpty()) return;
+    String[] labels = new String[routes.size()];
+    for (int i = 0; i < routes.size(); i++) {
+      String host;
+      try { host = android.net.Uri.parse(routes.get(i)).getHost(); }
+      catch (Exception ignored) { host = ""; }
+      labels[i] = "线路 " + (i + 1) + (i == routeIndex ? "（当前）" : "")
+          + (host == null || host.isEmpty() ? "" : " · " + host);
+    }
+    new AlertDialog.Builder(this).setTitle("选择播放线路")
+        .setItems(labels, (dialog, which) -> {
+          if (which == routeIndex || player == null) return;
+          resumePositionMs = Math.max(0L, player.getCurrentPosition());
+          routeIndex = which;
+          playCurrentRoute();
+        }).setNegativeButton("取消", null).show();
   }
 
   private String routeKey(String url) {
