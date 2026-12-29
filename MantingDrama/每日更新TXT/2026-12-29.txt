@@ -1,0 +1,64 @@
+曼婷专享港剧｜每日工作记录
+日期：2026-12-29
+仓库：Telegram-haha/MyDouyin
+分支：manting-acceptance-fix
+
+一、今日实际完成
+1. 新增并提交 A-E 并行开发与质量门禁方案：
+   文件：MantingDrama/PARALLEL_EXECUTION_PLAN.md
+   提交：2c6f2c47e2ae8000850a99faff0da6fedc26213c
+2. 检查该提交对应的 GitHub Actions 构建日志：
+   APK 构建 run：52474483645
+   失败任务：Verify, diagnose and build APK
+   失败阶段：:app:checkDebugAarMetadata
+   结果：APK上传跳过；Android 9 API 28模拟器任务跳过。
+3. 通过日志确认构建阻塞：
+   - GeckoView 162.0.20261218144139引入Media3 1.11.1及AndroidX Core 1.19.1传递依赖。
+   - AndroidX Core 1.19.1要求compileSdk 37和AGP 9.1.0或更高。
+   - 原项目compileSdk 35、AGP 8.6.1、CI Gradle 8.7不满足依赖元数据要求。
+   - app/build.gradle中直接声明的Media3 1.5.1被传递依赖解析提升到1.11.1，造成声明版本与实际解析版本不一致。
+4. A线已提交第一轮构建基线调整：
+   提交：74ab6dae27c61fb9e18d06dceca863a3ca643af4
+   涉及文件：
+   - MantingDrama/build.gradle：AGP 8.6.1 → 9.1.1。
+   - MantingDrama/app/build.gradle：compileSdk 35 → 37；Media3显式依赖统一到1.11.1；minSdk仍为26，targetSdk仍为28。
+   - .github/workflows/manting-drama.yml：Gradle 8.7 → 9.3.1；增加Android SDK 37和Build Tools 36.0.0安装。
+   - MantingDrama/ci/verify-project.py：同步更新版本与工具链完整性检查。
+
+二、今日问题与修复
+- 问题：原构建工具链无法满足当前GeckoView及其传递依赖的AAR元数据要求。
+- 根因：compileSdk、AGP和Gradle版本组合落后于实际解析的传递依赖要求；Media3实际解析版本与直接声明版本不一致。
+- 修复动作：统一升级至AGP 9.1.1、Gradle 9.3.1、compileSdk 37，并将Media3声明对齐到1.11.1；保留Android 9运行目标minSdk 26/targetSdk 28。
+- 修复结果：代码已提交；构建结果尚未验证，不能标记为构建修复成功。
+
+三、当前验证状态（本记录生成时）
+- 代码提交：已提交，分支HEAD为74ab6dae27c61fb9e18d06dceca863a3ca643af4。
+- CI：尚未看到74ab6dae对应的APK构建run。
+- Gradle编译：未确认成功。
+- APK产出：未确认。
+- Android 9模拟器：尚未执行本轮验收。
+- 康佳H8 Pro实机：尚未验收。
+
+四、全项目执行规则
+- A构建工程、B互联网、C影视直播音乐、D本地媒体USB与界面、E整合验收。
+- 无文件/接口冲突且依赖明确时并行；存在同一核心文件或共享接口冲突且无法安全拆分时分线串行，不强行合并。
+- 每个核心文件指定唯一责任线；每个小功能完成即测试；每次重要整合立即构建与回归。
+- E线从开发初期维护验收矩阵；逐项真实点击全部功能入口和主要交互，保存真实Android 9模拟器原始截图；之后还需康佳H8 Pro实机验收。
+- 分开报告代码、CI、APK、模拟器和实机状态；未通过门禁不得标记完成。
+- 质量门禁：G0任务边界；G1模块检查；G2整合构建与回归；G3 Android 9模拟器逐入口截图；G4目标设备实机；G5 APK、SHA-256、版本说明、许可证、已知限制和回滚材料。
+- 完整产品需求、历史决策和设备/界面/授权约束以项目完整交接文档及仓库README、WORK_QUEUE和PARALLEL_EXECUTION_PLAN为准。当前主题只保留一套月光淡紫/深蓝紫；旧任务清单中的五套主题描述不得覆盖用户后来决定。
+
+五、未完成事项
+- A：验证新工具链能否通过干净环境构建；若失败，按最新日志继续修复。
+- B：网页视频检测、合法媒体本机播放器交接、失败回退、防双重播放、文件上传/权限/弹窗/下载管理等仍需实现与测试。
+- C：影视/直播/音乐的合法免费资源核验、播放链路和多线路仍需完善。
+- D：双U盘实机识别、拔盘保护、完整本地扫描、全APP界面和设置验收仍未完成。
+- E：完整模拟器逐入口截图和康佳H8 Pro实机验收未完成。
+
+六、下一步计划（仅计划）
+1. 触发并检查74ab6dae构建；不盲目重跑旧提交。
+2. 通过后先完成Android 9安装/启动测试，再逐项功能点击与截图。
+3. A线构建基线稳定后，B/C/D在无冲突范围并行推进；E持续维护验收矩阵。
+4. 每日新增独立日期文件；历史日期文件永久封存。无新成果时明确记录无新代码/构建/测试进展。
+
+注：本文件只记录2026-12-29已发生事项；计划不等于成果。
