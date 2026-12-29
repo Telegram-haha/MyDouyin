@@ -82,3 +82,13 @@
 - E线新增MantingDrama/ACCEPTANCE_MATRIX.md，提交558ae22560db778d0da4ec7cd15be700cb7e2d05，覆盖安装启动、首页、点播、直播EPG、音乐、本地媒体USB、互联网、代理、局域网、硬件检测、设置和发布；所有测试状态为“待测”。
 - run 52475160813（旧head fb0addb3...）当时正在安装Android SDK 37；它不含MainActivity修复。修复后的提交734b4f1对应新APK构建run 52475317050，当时待启动。
 - APK、模拟器逐项验收和康佳H8 Pro实机验收均未完成。
+
+
+------------------------------------------------------------
+15:45后续追加：Android 37 SDK平台包名校正
+------------------------------------------------------------
+- run 52475160813日志确认失败原因是SDK Manager找不到platforms;android-37，并非许可证接受脚本问题。
+- 核实Android 37平台包名为platforms;android-37.0；Build Tools调整为37.0.0。
+- 已更新APK workflow与项目校验脚本，提交a89c7bfe2ad5939f236d3bd4ea97538b90c71405；更新构建注释并触发新CI，提交143ca66d8b219c4e09df937b2ad482fcc525044a。
+- 旧head 409e...对应run 52475441384仍在SDK安装阶段；新head 143ca...对应run 52475517518在记录时pending。
+- Gradle编译、APK产出、Android 9模拟器、康佳H8 Pro实机验收均未确认/未完成。
