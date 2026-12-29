@@ -42,6 +42,7 @@ public class LocalMediaActivity extends Activity {
   private static final String KEY_AUTO_SCAN = "auto_scan_on_mount";
   private static final int REQUEST_TREE = 810;
   private static final int MAX_MEDIA_ITEMS = 1200;
+  private static final int MAX_VISITED_ENTRIES = 10000;
 
   private final Handler main = new Handler(Looper.getMainLooper());
   private final ExecutorService scanner = Executors.newSingleThreadExecutor();
@@ -315,9 +316,15 @@ public class LocalMediaActivity extends Activity {
       List<MediaEntry> found = new ArrayList<>();
       Set<String> seen = new HashSet<>();
       int unavailable = 0;
+      int visitedEntries = 0;
       boolean truncated = false;
+      boolean visitLimitReached = false;
       for (String value : trees) {
         if (Thread.currentThread().isInterrupted() || found.size() >= MAX_MEDIA_ITEMS) break;
+        if (visitedEntries >= MAX_VISITED_ENTRIES) {
+          visitLimitReached = true;
+          break;
+        }
         try {
           Uri uri = Uri.parse(value);
           DocumentFile root = DocumentFile.fromTreeUri(this, uri);
@@ -328,8 +335,10 @@ public class LocalMediaActivity extends Activity {
           ArrayDeque<DocumentFile> pending = new ArrayDeque<>();
           pending.add(root);
           while (!pending.isEmpty() && found.size() < MAX_MEDIA_ITEMS
+              && visitedEntries < MAX_VISITED_ENTRIES
               && !Thread.currentThread().isInterrupted()) {
             DocumentFile current = pending.removeLast();
+            visitedEntries++;
             if (current.isDirectory()) {
               DocumentFile[] children = current.listFiles();
               for (DocumentFile child : children) {
@@ -347,6 +356,10 @@ public class LocalMediaActivity extends Activity {
               }
             }
           }
+          if (!pending.isEmpty() && visitedEntries >= MAX_VISITED_ENTRIES) {
+            visitLimitReached = true;
+            break;
+          }
         } catch (Exception e) {
           unavailable++;
         }
@@ -354,6 +367,7 @@ public class LocalMediaActivity extends Activity {
       Collections.sort(found, Comparator.comparing(x -> x.name.toLowerCase(Locale.ROOT)));
       final int failedRoots = unavailable;
       final boolean hitLimit = truncated;
+      final boolean hitVisitLimit = visitLimitReached;
       main.post(() -> {
         mediaItems.clear();
         mediaItems.addAll(found);
@@ -366,6 +380,7 @@ public class LocalMediaActivity extends Activity {
         String summary = "扫描完成：音乐 " + audioCount + " 首，视频 " + videoCount + " 个。";
         if (failedRoots > 0) summary += " 有 " + failedRoots + " 个位置暂时无法读取。";
         if (hitLimit) summary += " 为保护低内存设备，本次最多列出 " + MAX_MEDIA_ITEMS + " 个媒体文件。";
+        if (hitVisitLimit) summary += " 本次检查已达到 " + MAX_VISITED_ENTRIES + " 个目录/文件节点上限，请按子文件夹分批扫描。";
         status.setText(summary);
         scanning = false;
         scanButton.setEnabled(true);
