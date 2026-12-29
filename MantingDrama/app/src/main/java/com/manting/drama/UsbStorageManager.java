@@ -23,13 +23,32 @@ public final class UsbStorageManager {
   public static final class Volume {
     public final File appDirectory;
     public final long availableBytes;
+    public final long totalBytes;
     public final String label;
 
     Volume(File directory) {
       appDirectory = directory;
       availableBytes = directory.getUsableSpace();
-      label = directory.getAbsolutePath();
+      totalBytes = directory.getTotalSpace();
+      label = findVolumeLabel(directory);
     }
+  }
+
+  private static String findVolumeLabel(File appDirectory) {
+    // Typical Android removable path: /storage/XXXX-XXXX/Android/data/<package>/files.
+    String[] parts = appDirectory.getAbsolutePath().split("/");
+    for (int i = 0; i < parts.length - 1; i++) {
+      if ("storage".equalsIgnoreCase(parts[i]) && i + 1 < parts.length) {
+        String candidate = parts[i + 1];
+        if (!candidate.isEmpty() && !"emulated".equalsIgnoreCase(candidate)
+            && !"self".equalsIgnoreCase(candidate)) return candidate;
+      }
+    }
+    return appDirectory.getName() == null ? "可移动存储" : appDirectory.getName();
+  }
+
+  private static String formatCapacity(Context context, long bytes) {
+    return android.text.format.Formatter.formatFileSize(context, Math.max(0L, bytes));
   }
 
   /** Returns writable app-specific removable-volume directories, largest first. */
@@ -82,12 +101,13 @@ public final class UsbStorageManager {
     List<Volume> volumes = getRemovableAppDirectories(context);
     if (volumes.isEmpty()) return "未检测到可写入的 USB 扩展存储；将使用设备内部缓存。";
     StringBuilder out = new StringBuilder();
+    out.append("检测到 ").append(volumes.size()).append(" 个可写 USB 扩展卷");
     for (int i = 0; i < volumes.size(); i++) {
       Volume volume = volumes.get(i);
       if (i > 0) out.append("\n");
-      out.append("USB ").append(i + 1).append("：")
-          .append(android.text.format.Formatter.formatFileSize(context, volume.availableBytes))
-          .append(" 可写，可用");
+      out.append("USB ").append(i + 1).append("（").append(volume.label).append("）：")
+          .append(formatCapacity(context, volume.availableBytes)).append(" 可用 / ")
+          .append(formatCapacity(context, volume.totalBytes)).append(" 总容量 · 可写");
     }
     return out.toString();
   }
