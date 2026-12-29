@@ -198,7 +198,7 @@ root_gradle = root_gradle_path.read_text(encoding="utf-8")
 workflow_config = workflow_path.read_text(encoding="utf-8")
 if "com.android.application' version '9.1.1'" not in root_gradle:
     fail("Android Gradle Plugin 9.1.1 is required by the resolved AndroidX Core metadata")
-if "gradle-version: '9.3.1'" not in workflow_config or "platforms;android-37" not in workflow_config:
+if "gradle-version: '9.3.1'" not in workflow_config or "platforms;android-37.0" not in workflow_config:
     fail("APK workflow must use Gradle 9.3.1 and install Android SDK 37")
 if "JavaVersion.VERSION_17" not in gradle_config or "minSdk 26" not in gradle_config:
     fail("GeckoView Java 17 and Android 8+ compatibility configuration is missing")
