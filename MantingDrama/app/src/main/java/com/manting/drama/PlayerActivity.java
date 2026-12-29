@@ -217,7 +217,10 @@ public class PlayerActivity extends Activity {
   private String queueItemLabel(int index) {
     MediaItem item = player.getMediaItemAt(index);
     CharSequence title = item.mediaMetadata.title;
-    String name = title == null || title.length() == 0 ? item.localConfiguration.uri.toString() : title.toString();
+    String name = title == null || title.length() == 0
+        ? (item.localConfiguration == null || item.localConfiguration.uri == null
+            ? "媒体项目" : item.localConfiguration.uri.toString())
+        : title.toString();
     if (name.length() > 70) name = name.substring(0, 67) + "...";
     return (index == player.getCurrentMediaItemIndex() ? "▶  " : "") + (index + 1) + ". " + name;
   }
@@ -254,21 +257,32 @@ public class PlayerActivity extends Activity {
       }
     });
     list.setOnItemLongClickListener((parent, view, position, id) -> {
-      if (player == null || player.getMediaItemCount() <= 1) {
-        Toast.makeText(this, "至少保留一项播放内容", Toast.LENGTH_SHORT).show();
-        return true;
-      }
-      final int removeIndex = position;
-      String label = queueItemLabel(removeIndex);
-      new AlertDialog.Builder(this).setTitle("移除队列项目")
-          .setMessage("只从当前播放队列移除“" + label + "”，不会删除本地文件。")
-          .setPositiveButton("移除", (confirm, which) -> {
-            if (player != null && removeIndex < player.getMediaItemCount()) {
-              player.removeMediaItem(removeIndex);
-              adapter.clear();
-              for (int i = 0; i < player.getMediaItemCount(); i++) adapter.add(queueItemLabel(i));
-              adapter.notifyDataSetChanged();
+      if (player == null) return true;
+      final int selectedIndex = position;
+      String[] actions = {"上移一位", "下移一位", "从队列移除"};
+      new AlertDialog.Builder(this).setTitle(queueItemLabel(selectedIndex))
+          .setItems(actions, (actionDialog, action) -> {
+            if (player == null || selectedIndex >= player.getMediaItemCount()) return;
+            if (action == 0 && selectedIndex > 0) {
+              player.moveMediaItem(selectedIndex, selectedIndex - 1);
+            } else if (action == 1 && selectedIndex < player.getMediaItemCount() - 1) {
+              player.moveMediaItem(selectedIndex, selectedIndex + 1);
+            } else if (action == 2) {
+              if (player.getMediaItemCount() <= 1) {
+                Toast.makeText(this, "至少保留一项播放内容", Toast.LENGTH_SHORT).show();
+                return;
+              }
+              new AlertDialog.Builder(this).setTitle("移除队列项目")
+                  .setMessage("只从当前播放队列移除该项目，不会删除本地文件。")
+                  .setPositiveButton("移除", (confirm, which) -> {
+                    if (player != null && selectedIndex < player.getMediaItemCount()) {
+                      player.removeMediaItem(selectedIndex);
+                      refreshQueueAdapter(adapter);
+                    }
+                  }).setNegativeButton("取消", null).show();
+              return;
             }
+            refreshQueueAdapter(adapter);
           }).setNegativeButton("取消", null).show();
       return true;
     });
@@ -276,6 +290,13 @@ public class PlayerActivity extends Activity {
     dialog.getWindow().setLayout(
         Math.min(getResources().getDisplayMetrics().widthPixels - dp(48), dp(760)),
         Math.min(getResources().getDisplayMetrics().heightPixels - dp(100), dp(520)));
+  }
+
+  private void refreshQueueAdapter(ArrayAdapter<String> adapter) {
+    if (player == null) return;
+    adapter.clear();
+    for (int i = 0; i < player.getMediaItemCount(); i++) adapter.add(queueItemLabel(i));
+    adapter.notifyDataSetChanged();
   }
 
   private void showRoutePicker() {
