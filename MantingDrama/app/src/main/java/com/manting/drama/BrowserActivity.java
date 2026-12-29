@@ -190,8 +190,9 @@ public class BrowserActivity extends Activity {
       @Override public void onExternalResponse(GeckoSession changed, WebResponse response) {
         if (response == null || response.body == null) return;
         pendingDownload = response;
-        String mime = response.headers.get("content-type");
-        if (mime == null || mime.trim().isEmpty()) mime = "application/octet-stream";
+        String responseMime = response.headers.get("content-type");
+        final String mime = (responseMime == null || responseMime.trim().isEmpty())
+            ? "application/octet-stream" : responseMime;
         String filename = downloadFileName(response.uri, mime);
         new AlertDialog.Builder(BrowserActivity.this)
             .setTitle("下载文件")
