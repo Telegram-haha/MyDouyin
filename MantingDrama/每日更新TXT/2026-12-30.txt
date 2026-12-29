@@ -71,3 +71,6 @@
 ------------------------------------------------------------
 - A线在Android TV API28 smoke步骤中新增虚拟屏幕尺寸与密度断言，要求1920×1080/160dpi配置确实生效后才启动应用；对应工作流与本条日志通过同一个Git提交原子更新，避免日志提交打断正在排队的CI。
 - 本条提交的最终CI结果需以GitHub Actions实际运行记录为准；当前尚无新的构建、APK或模拟器通过结论。
+
+
+[01:0x] A线 Android 9/API 28 模拟器 smoke test 通过：最新 HEAD 783d55bbb8a832370f9865241fec3d2c972d5742 的 APK 构建/签名/上传成功；API28 模拟器实际安装并启动，1920×1080 横屏截图通过尺寸校验，执行 D-pad 上/确认键，AndroidRuntime logcat 未发现 FATAL EXCEPTION。Actions run 52567906831；APK artifact 265,643,656 bytes。此结果仅为模拟器基础 smoke test，不等于全部功能逐项验收或康佳 H8 Pro 实机验收。PR Check run 52567906821 失败：Go core contract fixtures out of sync；Android JVM tests 1309 项中 3 项失败（BiliSponsor1140Test、HongguoWatchedEpisodesTest、SideHoldBoost1070Test）；Go short/race tests 亦受 contract fixture 测试失败影响。上述 PR 检查问题与 APK assemble/smoke test 分开记录，待定位修复。

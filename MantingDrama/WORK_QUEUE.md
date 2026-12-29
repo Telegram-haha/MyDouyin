@@ -28,7 +28,7 @@
 - [x] commit f75ed234 APK 包名、桌面名、minSdk 26/targetSdk 28、签名证书与keystore一致、APK SHA-256校验通过。
 - [x] commit f75ed234 测试APK已上传为GitHub Actions构建产物；当前全量最新源码仍需重新构建后再替换此产物。
 - [ ] commit f75ed234 的API 28模拟器已下载APK并开始安装/启动/D-pad smoke test；结果待CI任务完成。最新C/D修改还需随后重新验收。
-- [ ] API 28验收环境改用Android TV 1080p硬件配置；确认真实横屏截图、D-pad操作和无崩溃日志通过。
+- [x] API 28验收环境采用 tv_1080p 1080p 横屏硬件配置；CI 实际安装并启动 APK，捕获 1920×1080 横屏截图，执行 D-pad 上/确认键，logcat 无 FATAL EXCEPTION（run 52567906831，commit 783d55b）。
 - [ ] 康佳 H8 Pro实机安装、启动、低内存和核心功能验收通过。
 
 ## P0 — 内嵌互联网浏览器（GeckoView / Petal 技术路线）
