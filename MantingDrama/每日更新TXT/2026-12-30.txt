@@ -1,0 +1,46 @@
+曼婷专享港剧｜每日工作记录
+日期：2026-12-30
+仓库：Telegram-haha/MyDouyin
+分支：manting-acceptance-fix
+
+一、今日实际完成
+1. 恢复并核对项目历史执行方案、昨日每日记录、WORK_QUEUE.md、ACCEPTANCE_MATRIX.md 与 PARALLEL_EXECUTION_PLAN.md；确认Android TV APK优先，Cloudflare后台及Windows/macOS/iPhone/iPad跨平台工作暂缓，不纳入本阶段开发。
+2. 核对分支初始HEAD：c07e69fd60fc8e1dbda2171bd6e0c88870b69e42。
+3. 核对最新APK工作流Run 52507798940：
+   - Verify, diagnose and build APK：success。
+   - APK产物：18138882301（曼婷专享港剧-APK），265,644,428 bytes。
+   - Android 9 API 28 emulator smoke test：failure。
+   - 失败日志：AssertionError: TV screenshot resolution too small: 1080x1920。
+   - 失败发生在截图分辨率校验，工作流未完成后续D-pad及完整截图检查；不得视为模拟器验收通过。
+4. 核对同一提交PR Check Run 52507798973：
+   - Fast tests & release script check：failure。
+   - Race detector on core & protocol packages：failure。
+   - Android TV unit tests：failure。
+   - PR template & artifacts gate、Cross-platform go vet & gofmt：success。
+   - 这些PR检查失败与APK构建任务分开记录，不将其误报为APK编译失败。
+5. A线修复模拟器配置：将 .github/workflows/manting-drama.yml 的模拟器目标改为 Android TV system image，硬件配置改为 tv_1080p；保留API 28、x86_64 smoke环境，并将虚拟显示设置为1920x1080、固定横屏方向。
+   - 提交：54836cc7ddcd15445a8fbf5b280e4c6f6658d0ee。
+   - 此提交仅代表工作流配置已修改；新CI尚未验证，不能标记模拟器修复成功或A线门禁通过。
+
+二、并行工作边界
+- 本轮优先处理A线模拟器验收阻塞。
+- B/C/D的后续开发须继续按 PARALLEL_EXECUTION_PLAN.md 文件归属和共享接口规则拆分；同一核心文件不并行覆盖。
+- E线继续维护矩阵和证据，不以代码提交或APK上传替代真实点击验收。
+- Cloudflare后台、Windows/macOS/iPhone/iPad客户端本阶段不启动，待Android TV APK和康佳H8 Pro验收完成后再处理。
+
+三、当前验证状态
+- 代码提交：A线模拟器工作流配置修复已提交（54836cc7）。
+- APK构建：前一提交c07e69fd对应Run 52507798940的构建/签名/上传任务通过；新提交尚待CI。
+- Android 9模拟器：前一提交失败，原因是截图方向/分辨率不符合横屏电视验收条件；新配置尚待复测。
+- APK最新分支产物：需等待54836cc7对应工作流成功后确认。
+- 康佳H8 Pro实机：尚无本轮实机验收证据。
+- ACCEPTANCE_MATRIX.md：不得因本次工作流配置提交而勾选任何功能验收项。
+
+四、下一步（仅计划）
+1. 检查54836cc7对应Actions是否触发，核对Android TV AVD是否成功创建、安装、启动、横屏截图、D-pad及logcat。
+2. 若模拟器配置仍失败，依据新日志继续修复；不把失败归咎于应用业务代码，除非日志提供证据。
+3. A线构建/签名/产物/模拟器门禁稳定后，继续推进B/C/D不冲突的APK内任务，并由E逐项验收。
+4. 最终在康佳H8 Pro实机验证安装、32位ARM运行、遥控器、播放、本地媒体和USB插拔。
+5. 今日后续进展只以追加时间条目方式记录；不修改或覆盖2026-12-29及更早的封存日志。
+
+记录时间：2026-12-30 00:38（Asia/Shanghai）
