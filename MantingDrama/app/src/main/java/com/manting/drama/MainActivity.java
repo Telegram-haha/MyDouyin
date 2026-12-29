@@ -1033,7 +1033,8 @@ public class MainActivity extends Activity {
 
   private void selectNav(String item){
     if ("数据源".equals(item)) { showSourceManagerDialog(); return; }
-    if ("本地媒体".equals(item) || "音乐".equals(item)) { openLocalMedia(false); return; }\n    if ("互联网".equals(item)) { startActivity(new Intent(this, BrowserActivity.class)); return; }
+    if ("本地媒体".equals(item) || "音乐".equals(item)) { openLocalMedia(false); return; }
+    if ("互联网".equals(item)) { startActivity(new Intent(this, BrowserActivity.class)); return; }
     if ("搜索".equals(item)) { if (search != null) { search.requestFocus(); search.performClick(); } return; }
     if ("点播影视".equals(item)) { showVodCategoryPicker(); return; }
     if(item.equals("AV")){
