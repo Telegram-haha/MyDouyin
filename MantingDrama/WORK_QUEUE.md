@@ -23,11 +23,11 @@
 - [x] GitHub Actions 可安装 Android SDK 37.0平台与 Build Tools 37.0.0（run 52476363882对应步骤通过）。
 - [x] CI 可恢复/生成个人测试用 debug keystore（run 52476363882对应步骤通过；不是正式 release key）。
 - [x] 项目目录、资源目录、主题与目录自检步骤通过（run 52476363882对应步骤通过）。
-- [ ] 当前最新源码完整 Java/资源编译通过；最近已知失败由浏览器上传 MIME 校验源码转义导致，修复已提交，等待最新 commit CI。
-- [ ] APK 包含目标投影仪 armeabi-v7a 与 Android 9 x86_64 模拟器所需 ABI；旧检查曾错误拒绝所有 native-code，现已修正，等待验证。
-- [ ] APK 包名、桌面名、SDK、版本、签名身份、SHA-256全部校验通过。
-- [ ] 最新 APK 成功上传为可下载构建产物。
-- [ ] Android 9 API 28模拟器安装、启动、遥控器入口点击和截图通过。
+- [x] commit f75ed234 的完整Java/资源编译与 APK assembleDebug 通过；该构建包含A/B修复，但不包含之后提交的C/D修改，最新全量源码仍待重建。
+- [x] commit f75ed234 APK ABI检查通过，实际包含 arm64-v8a、armeabi-v7a、x86_64；覆盖目标投影仪与API28 CI模拟器。
+- [x] commit f75ed234 APK 包名、桌面名、minSdk 26/targetSdk 28、签名证书与keystore一致、APK SHA-256校验通过。
+- [x] commit f75ed234 测试APK已上传为GitHub Actions构建产物；当前全量最新源码仍需重新构建后再替换此产物。
+- [ ] commit f75ed234 的API 28模拟器已下载APK并开始安装/启动/D-pad smoke test；结果待CI任务完成。最新C/D修改还需随后重新验收。
 - [ ] 康佳 H8 Pro实机安装、启动、低内存和核心功能验收通过。
 
 ## P0 — 内嵌互联网浏览器（GeckoView / Petal 技术路线）
@@ -36,10 +36,11 @@
 - [x] 采用 Mozilla GeckoView 独立嵌入引擎方案；新增 BrowserActivity，网页在「曼婷专享港剧」进程与 APK 内显示，不启动外部浏览器。
 - [x] 第一阶段入口和基础能力已提交：网址/关键词输入、Bing/百度/Google/DuckDuckGo 搜索选择、前进/后退/刷新、新建/切换/关闭标签。
 - [x] 加入 Mozilla Maven 依赖、Java 17 配置、第三方许可说明；当前 app/build.gradle 实际依赖 GeckoView 162.0.20261218144139，最低系统版本为 Android 8.0/API 26（目标设备 Android 9/API 28 仍满足）。
-- [ ] 等待最新 CI 验证依赖解析、编译、APK 打包、Android 9 模拟器安装启动；当前尚未宣称通过。
-- [x] 网页文件上传代码已提交：GeckoView PromptDelegate 对接 Android SAF，支持单文件、多文件和文件夹选择；代码提交 `f75ed234`，当前仅表示源码已提交。
+- [x] commit f75ed234 的GeckoView依赖解析、编译、APK打包、APK上传通过；尚不能代表后续C/D修改后的最新全量源码。
+- [x] 网页文件上传代码已提交并在commit f75ed234成功编译入APK：GeckoView PromptDelegate对接Android SAF，支持单文件、多文件和文件夹选择；仍未完成网页表单点击验收。
 - [ ] CI编译通过后，在 Android 9/API 28真实点击网页文件上传，分别验证单文件、多文件、文件夹选择、取消及权限失效提示。
 - [ ] 继续补齐书签、历史记录、下载管理、文件选择与下载权限、网页权限/弹窗处理、隐私浏览、标签持久化、桌面/遥控器焦点导航、默认搜索设置持久化。
+- [ ] 将后续C/D提交合入后的最新全量源码重新进行干净构建、APK签名与产物上传，避免仅用commit f75ed234旧APK替代最新版本。
 - [ ] 对国内外网站进行真实连通性测试；不保证绕过网络封锁、网站地区限制、登录或 DRM。
 - [ ] 在康佳 H8 Pro 实机验证 ARM ABI、内存占用、冷启动、页面滚动、视频播放和连续多标签；设备 RAM 约 0.8GB，GeckoView 内存压力是发布前重点门禁。
 - [ ] 评估 APK 体积与可用存储；GeckoView 引擎会明显增加 APK 大小，不得以删除现有影视功能换取浏览器空间。
