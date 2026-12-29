@@ -14,6 +14,8 @@ asset_path = root / "app" / "src" / "main" / "assets" / "moon_launcher.jpg.b64"
 manifest_path = root / "app" / "src" / "main" / "AndroidManifest.xml"
 portal_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "PortalActivity.java"
 gradle_path = root / "app" / "build.gradle"
+root_gradle_path = root / "build.gradle"
+workflow_path = root.parent / ".github" / "workflows" / "manting-drama.yml"
 proxy_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "ProxySettings.java"
 proxy_activity_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "ProxySubscriptionActivity.java"
 player_path = root / "app" / "src" / "main" / "java" / "com" / "manting" / "drama" / "PlayerActivity.java"
@@ -192,6 +194,12 @@ for required in ("GeckoRuntime.create", "new GeckoSession()", "new GeckoView(thi
         fail(f"embedded GeckoView browser is missing required capability: {required}")
 if "org.mozilla.geckoview:geckoview:162.0.20261218144139" not in gradle_config or "maven.mozilla.org/maven2" not in (root / "settings.gradle").read_text(encoding="utf-8"):
     fail("Mozilla GeckoView dependency or Maven repository is missing")
+root_gradle = root_gradle_path.read_text(encoding="utf-8")
+workflow_config = workflow_path.read_text(encoding="utf-8")
+if "com.android.application' version '9.1.1'" not in root_gradle:
+    fail("Android Gradle Plugin 9.1.1 is required by the resolved AndroidX Core metadata")
+if "gradle-version: '9.3.1'" not in workflow_config or "platforms;android-37" not in workflow_config:
+    fail("APK workflow must use Gradle 9.3.1 and install Android SDK 37")
 if "JavaVersion.VERSION_17" not in gradle_config or "minSdk 26" not in gradle_config:
     fail("GeckoView Java 17 and Android 8+ compatibility configuration is missing")
 if 'android:name=".BrowserActivity"' not in manifest or '"互联网"' not in java:
@@ -251,7 +259,7 @@ for required in ("MIXED_CONTENT_NEVER_ALLOW", "setSafeBrowsingEnabled(true)", "h
 if "handler.proceed()" in portal:
     fail("official portal browser must never bypass TLS certificate errors")
 
-for required in ("compileSdk 35", "minSdk 26", "targetSdk 28", "versionCode 12", "androidx.webkit:webkit:1.12.1", "media3-datasource-okhttp:1.5.1", "androidx.work:work-runtime:2.10.0"):
+for required in ("compileSdk 37", "minSdk 26", "targetSdk 28", "versionCode 12", "androidx.webkit:webkit:1.12.1", "media3-datasource-okhttp:1.11.1", "androidx.work:work-runtime:2.10.0"):
     if required not in gradle_config:
         fail(f"Android build configuration is missing Konka compatibility setting: {required}")
 
