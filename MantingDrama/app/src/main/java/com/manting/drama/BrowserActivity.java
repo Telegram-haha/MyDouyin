@@ -18,6 +18,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import org.mozilla.geckoview.GeckoRuntime;
+import org.mozilla.geckoview.GeckoResult;
 import org.mozilla.geckoview.GeckoRuntimeSettings;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoView;
@@ -53,7 +54,10 @@ public class BrowserActivity extends Activity {
   private boolean canGoBack = false;
   private boolean canGoForward = false;
   private static final int REQUEST_SAVE_DOWNLOAD = 7301;
+  private static final int REQUEST_PICK_UPLOAD = 7302;
   private WebResponse pendingDownload;
+  private GeckoResult<GeckoSession.PromptDelegate.PromptResponse> pendingFileResult;
+  private GeckoSession.PromptDelegate.FilePrompt pendingFilePrompt;
 
   private int dp(float v) {
     return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
@@ -206,6 +210,12 @@ public class BrowserActivity extends Activity {
             .show();
       }
     });
+    session.setPromptDelegate(new GeckoSession.PromptDelegate() {
+      @Override public GeckoResult<GeckoSession.PromptDelegate.PromptResponse> onFilePrompt(
+          GeckoSession changed, GeckoSession.PromptDelegate.FilePrompt prompt) {
+        return requestUploadFile(prompt);
+      }
+    });
     session.setProgressDelegate(new GeckoSession.ProgressDelegate() {
       @Override public void onPageStart(GeckoSession changed, String url) {
         tabUrls.put(changed, url == null ? "" : url);
@@ -356,6 +366,107 @@ public class BrowserActivity extends Activity {
   @Override protected void onPause() {
     saveTabs();
     super.onPause();
+  }
+
+  private GeckoResult<GeckoSession.PromptDelegate.PromptResponse> requestUploadFile(
+      GeckoSession.PromptDelegate.FilePrompt prompt) {
+    cancelPendingFilePrompt();
+    GeckoResult<GeckoSession.PromptDelegate.PromptResponse> result = new GeckoResult<>();
+    pendingFileResult = result;
+    pendingFilePrompt = prompt;
+
+    Intent picker;
+    if (prompt.type == GeckoSession.PromptDelegate.FilePrompt.Type.FOLDER) {
+      picker = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+    } else {
+      picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+      picker.addCategory(Intent.CATEGORY_OPENABLE);
+      String[] accepted = prompt.mimeTypes;
+      if (accepted == null || accepted.length == 0) {
+        picker.setType("*/*");
+      } else if (accepted.length == 1 && isMimeType(accepted[0])) {
+        picker.setType(accepted[0]);
+      } else {
+        picker.setType("*/*");
+        picker.putExtra(Intent.EXTRA_MIME_TYPES, accepted);
+      }
+      picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,
+          prompt.type == GeckoSession.PromptDelegate.FilePrompt.Type.MULTIPLE);
+    }
+    picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+        | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+    try {
+      startActivityForResult(picker, REQUEST_PICK_UPLOAD);
+    } catch (Exception e) {
+      pendingFileResult = null;
+      pendingFilePrompt = null;
+      result.completeExceptionally(e);
+    }
+    return result;
+  }
+
+  private boolean isMimeType(String value) {
+    return value != null && value.matches(
+        "(?i)[a-z0-9!#  private void updateNavButtons() {
+^_.+-]+/[a-z0-9!#  private void updateNavButtons() {
+^_.+*-]+");
+  }
+
+  private void completeUploadFilePicker(int resultCode, Intent data) {
+    GeckoResult<GeckoSession.PromptDelegate.PromptResponse> result = pendingFileResult;
+    GeckoSession.PromptDelegate.FilePrompt prompt = pendingFilePrompt;
+    pendingFileResult = null;
+    pendingFilePrompt = null;
+    if (result == null || prompt == null) return;
+
+    if (resultCode != RESULT_OK || data == null) {
+      result.complete(prompt.dismiss());
+      return;
+    }
+
+    ArrayList<Uri> selected = new ArrayList<>();
+    if (data.getClipData() != null) {
+      for (int i = 0; i < data.getClipData().getItemCount(); i++) {
+        Uri uri = data.getClipData().getItemAt(i).getUri();
+        if (uri != null && !selected.contains(uri)) selected.add(uri);
+      }
+    }
+    if (selected.isEmpty() && data.getData() != null) selected.add(data.getData());
+    if (selected.isEmpty()) {
+      result.complete(prompt.dismiss());
+      return;
+    }
+
+    int granted = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION
+        | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+    if ((data.getFlags() & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0 && granted != 0) {
+      for (Uri uri : selected) {
+        try { getContentResolver().takePersistableUriPermission(uri, granted); }
+        catch (Exception ignored) { /* A temporary read grant is still valid for this upload. */ }
+      }
+    }
+
+    try {
+      GeckoSession.PromptDelegate.PromptResponse response;
+      if (prompt.type == GeckoSession.PromptDelegate.FilePrompt.Type.MULTIPLE) {
+        response = prompt.confirm(this, selected.toArray(new Uri[0]));
+      } else {
+        response = prompt.confirm(this, selected.get(0));
+      }
+      result.complete(response);
+    } catch (Exception e) {
+      result.completeExceptionally(e);
+    }
+  }
+
+  private void cancelPendingFilePrompt() {
+    if (pendingFileResult != null && pendingFilePrompt != null) {
+      try { pendingFileResult.complete(pendingFilePrompt.dismiss()); }
+      catch (Exception ignored) { }
+    }
+    pendingFileResult = null;
+    pendingFilePrompt = null;
   }
 
   private void updateNavButtons() {
@@ -537,6 +648,10 @@ public class BrowserActivity extends Activity {
 
   @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
     super.onActivityResult(requestCode, resultCode, data);
+    if (requestCode == REQUEST_PICK_UPLOAD) {
+      completeUploadFilePicker(resultCode, data);
+      return;
+    }
     if (requestCode != REQUEST_SAVE_DOWNLOAD) return;
     if (resultCode != RESULT_OK || data == null || data.getData() == null || pendingDownload == null) {
       closePendingDownload();
@@ -583,6 +698,7 @@ public class BrowserActivity extends Activity {
   }
 
   @Override protected void onDestroy() {
+    cancelPendingFilePrompt();
     closePendingDownload();
     saveTabs();
     if (web != null) web.releaseSession();
