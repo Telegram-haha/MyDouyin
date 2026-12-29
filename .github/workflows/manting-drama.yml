@@ -246,8 +246,7 @@ jobs:
             # Capture the real app home screen in a 16:9 TV-sized emulator frame.
             adb shell wm size 1920x1080
             adb shell wm density 160
-            adb shell wm size 1920x1080
-            adb shell wm density 160
+            adb shell wm size
             adb shell settings put system accelerometer_rotation 0
             adb shell settings put system user_rotation 0
             adb shell am start -W -n com.manting.drama/.MainActivity
@@ -255,7 +254,7 @@ jobs:
             adb shell pidof com.manting.drama | grep -q '[0-9]'
             adb shell screencap -p /sdcard/manting-home.png
             adb pull /sdcard/manting-home.png build-diagnostics/manting-home.png
-            python3 -c 'import pathlib,struct,sys; p=pathlib.Path(sys.argv[1]); d=p.read_bytes(); assert len(d)>=1024 and d[:8]==b"\x89PNG\r\n\x1a\n", "invalid PNG screenshot"; w,h=struct.unpack(">II",d[16:24]); assert w>=1280 and h>=720, f"TV screenshot resolution too small: {w}x{h}"; assert b"IDAT" in d, "PNG has no image data"; print(f"PASS: real Android emulator screenshot captured ({w}x{h}, {len(d)} bytes)")' build-diagnostics/manting-home.png
+            python3 -c 'import pathlib,struct,sys; p=pathlib.Path(sys.argv[1]); d=p.read_bytes(); assert len(d)>=1024 and d[:8]==b"\x89PNG\r\n\x1a\n", "invalid PNG screenshot"; w,h=struct.unpack(">II",d[16:24]); assert w>=1280 and h>=720 and w>=h, f"TV screenshot must be landscape and at least 1280x720: {w}x{h}"; assert b"IDAT" in d, "PNG has no image data"; print(f"PASS: real Android emulator screenshot captured ({w}x{h}, {len(d)} bytes)")' build-diagnostics/manting-home.png
             adb shell input keyevent 19
             adb shell input keyevent 23
             adb logcat -d -s AndroidRuntime:E > build-diagnostics/android9-logcat.txt
