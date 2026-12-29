@@ -220,3 +220,26 @@
 2. 检查run 52477361109，确认当前全量HEAD f7cf8c2能否完成编译、ABI、签名、APK上传及模拟器测试。
 3. 最新HEAD通过构建后，按61项矩阵开展逐入口真点击测试；每项保存真实模拟器原始截图。
 4. 后续仍需康佳H8 Pro实机验收，尤其USB插拔/扫描、32位ARM GeckoView、0.8GB内存压力。
+
+------------------------------------------------------------
+17:01 后续追加：Android 9截图检查故障定位与修复
+------------------------------------------------------------
+一、API 28 smoke test的真实结果
+- run：52476593207；APK构建任务成功，APK下载成功。
+- 模拟器冷启动完成；adb连接恢复后，APK安装成功，MainActivity启动返回Status: ok，应用进程存在。
+- 已从真实Android 9模拟器抓取首页截图并拉回CI工作区：1920×1080，PNG文件156,728字节。
+- 后续步骤失败，未执行D-pad按键及AndroidRuntime日志检查。根因是工作流调用截图校验文件路径时，runner报告找不到 MantingDrama/ci/verify-visual-screenshot.py，尽管该文件在当前分支及本次PR合并树中存在；因此不能把完整smoke test标记通过。
+- manting-android9-smoke-diagnostics诊断Artifact已上传，Artifact ID 18125928830，包含本次模拟器诊断与截图文件。
+- 最终结论：安装成功、启动成功、首页截图已取得；截图校验步骤失败；遥控器按键测试未执行；Android 9完整smoke test结论为failure，不记为通过。
+
+二、验收工作流修复
+- 已更新 .github/workflows/manting-drama.yml，提交 47802bbd3949e12db319a14c4f68289dde780ca7。
+- 截图PNG校验改为工作流内联Python，不再依赖相对路径调用外部脚本；校验PNG签名、至少1280×720分辨率和IDAT图像数据。
+- 对应新workflow run：52477642793（提交47802bbd），最后核查时pending。
+- 最新全量应用源码head：f7cf8c222d4de5028cf81a668e5b6b4710aa85dc；其APK构建run 52477361109最后核查时正在Gradle构建阶段。
+- 该最新代码包含C音乐状态、D本地媒体授权管理和10,000节点扫描保护；尚无其完整构建成功及上传证据。
+
+三、后续门禁要求
+- 即使APK已安装并启动，也不能替代D-pad按键、无崩溃检查和完整61项功能点击验收。
+- 下一轮使用内联PNG检查的工作流必须完成：截图校验、D-pad按键、AndroidRuntime日志检查、诊断Artifact上传。
+- 只有最新全量源码构建成功且API 28 smoke test完成，才可将对应发布门禁标为通过。
