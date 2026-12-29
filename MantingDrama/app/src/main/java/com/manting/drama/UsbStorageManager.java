@@ -84,10 +84,10 @@ public final class UsbStorageManager {
     StringBuilder out = new StringBuilder();
     for (int i = 0; i < volumes.size(); i++) {
       Volume volume = volumes.get(i);
-      if (i > 0) out.append("\\n");
+      if (i > 0) out.append("\n");
       out.append("USB ").append(i + 1).append("：")
           .append(android.text.format.Formatter.formatFileSize(context, volume.availableBytes))
-          .append(" 可用");
+          .append(" 可写，可用");
     }
     return out.toString();
   }
