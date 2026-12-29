@@ -174,6 +174,8 @@ public class BrowserActivity extends Activity {
         new LinearLayout.LayoutParams(0, dp(38), 1f));
     bottom.addView(button("隐私设置", this::showPrivacySettings),
         new LinearLayout.LayoutParams(0, dp(38), 1f));
+    bottom.addView(button("下载管理", this::showDownloads),
+        new LinearLayout.LayoutParams(0, dp(38), 1f));
     root.addView(bottom);
     setContentView(root);
   }
@@ -672,6 +674,8 @@ public class BrowserActivity extends Activity {
     Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
     intent.addCategory(Intent.CATEGORY_OPENABLE);
     intent.setType(mime == null || mime.isEmpty() ? "application/octet-stream" : mime.split(";")[0].trim());
+    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
     intent.putExtra(Intent.EXTRA_TITLE, filename);
     try { startActivityForResult(intent, REQUEST_SAVE_DOWNLOAD); }
     catch (Exception e) {
@@ -701,6 +705,13 @@ public class BrowserActivity extends Activity {
     final WebResponse response = pendingDownload;
     pendingDownload = null;
     final Uri destination = data.getData();
+    int grantFlags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+    if ((data.getFlags() & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0 && grantFlags != 0) {
+      try { getContentResolver().takePersistableUriPermission(destination, grantFlags); }
+      catch (Exception ignored) { /* The provider may issue a temporary grant only. */ }
+    }
+    final String downloadName = downloadFileName(response.uri, response.headers.get("content-type"));
+    final String downloadMime = response.headers.get("content-type");
     new Thread(() -> {
       boolean success = false;
       try (java.io.InputStream input = response.body;
@@ -713,8 +724,80 @@ public class BrowserActivity extends Activity {
         success = true;
       } catch (Exception ignored) { }
       final boolean saved = success;
-      runOnUiThread(() -> Toast.makeText(this, saved ? "文件已保存" : "下载失败，请重试", Toast.LENGTH_LONG).show());
+      runOnUiThread(() -> {
+        if (saved) {
+          recordDownload(downloadName, downloadMime, destination);
+          Toast.makeText(this, "文件已保存，可在下载管理中打开", Toast.LENGTH_LONG).show();
+        } else {
+          Toast.makeText(this, "下载失败，请重试", Toast.LENGTH_LONG).show();
+        }
+      });
     }, "manting-browser-download").start();
+  }
+
+
+  private void recordDownload(String filename, String mime, Uri uri) {
+    try {
+      org.json.JSONArray old = readStoredArray("downloads");
+      org.json.JSONArray next = new org.json.JSONArray();
+      org.json.JSONObject item = new org.json.JSONObject();
+      item.put("name", filename == null ? "download" : filename);
+      item.put("mime", mime == null ? "application/octet-stream" : mime.split(";")[0].trim());
+      item.put("uri", uri.toString());
+      item.put("savedAt", System.currentTimeMillis());
+      next.put(item);
+      for (int i = 0; i < old.length() && next.length() < 100; i++) {
+        org.json.JSONObject previous = old.optJSONObject(i);
+        if (previous != null && !uri.toString().equals(previous.optString("uri"))) next.put(previous);
+      }
+      getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("downloads", next.toString()).apply();
+    } catch (org.json.JSONException e) {
+      Toast.makeText(this, "文件已保存，但下载记录未能写入", Toast.LENGTH_LONG).show();
+    }
+  }
+
+  private void showDownloads() {
+    org.json.JSONArray entries = readStoredArray("downloads");
+    if (entries.length() == 0) {
+      Toast.makeText(this, "暂时没有已保存的下载", Toast.LENGTH_SHORT).show();
+      return;
+    }
+    String[] labels = new String[entries.length()];
+    String[] uris = new String[entries.length()];
+    String[] mimes = new String[entries.length()];
+    for (int i = entries.length() - 1, j = 0; i >= 0; i--, j++) {
+      org.json.JSONObject item = entries.optJSONObject(i);
+      labels[j] = item == null ? "未知文件" : item.optString("name", "未知文件");
+      uris[j] = item == null ? "" : item.optString("uri", "");
+      mimes[j] = item == null ? "*/*" : item.optString("mime", "*/*");
+    }
+    new AlertDialog.Builder(this).setTitle("已保存的下载")
+        .setItems(labels, (dialog, which) -> openDownloadedFile(uris[which], mimes[which]))
+        .setNeutralButton("清空记录", (dialog, which) ->
+            new AlertDialog.Builder(this).setTitle("清空下载记录")
+                .setMessage("只清除浏览器中的下载记录，不会删除已保存到设备的文件。")
+                .setPositiveButton("清空", (confirm, selected) ->
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("downloads", "[]").apply())
+                .setNegativeButton("取消", null).show())
+        .setNegativeButton("关闭", null).show();
+  }
+
+  private void openDownloadedFile(String rawUri, String mime) {
+    if (rawUri == null || rawUri.isEmpty()) return;
+    try {
+      Uri uri = Uri.parse(rawUri);
+      String resolvedMime = mime == null || mime.isEmpty() ? "*/*" : mime;
+      Intent open = new Intent(Intent.ACTION_VIEW);
+      open.setDataAndType(uri, resolvedMime);
+      open.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      if (open.resolveActivity(getPackageManager()) == null) {
+        Toast.makeText(this, "设备上没有可打开此文件的应用", Toast.LENGTH_LONG).show();
+        return;
+      }
+      startActivity(open);
+    } catch (Exception e) {
+      Toast.makeText(this, "无法打开该文件；它可能已被移动或删除", Toast.LENGTH_LONG).show();
+    }
   }
 
   private void chooseSearchEngine() {
