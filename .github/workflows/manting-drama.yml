@@ -154,10 +154,21 @@ jobs:
           grep -q "application-label:'曼婷专享港剧'" <<< "$BADGING"
           grep -q "sdkVersion:'26'" <<< "$BADGING"
           grep -q "targetSdkVersion:'28'" <<< "$BADGING"
-          if grep -q "^native-code:" <<< "$BADGING"; then
-            echo "Unexpected native ABI restriction; this TV APK must remain architecture-neutral."
+          NATIVE_CODE_LINE="$(grep "^native-code:" <<< "$BADGING" || true)"
+          if [ -z "$NATIVE_CODE_LINE" ]; then
+            echo "GeckoView native runtime libraries were not packaged into the APK."
             exit 1
           fi
+          echo "Packaged native ABIs: $NATIVE_CODE_LINE"
+          # The target projector is 32-bit ARM; the API 28 CI emulator is x86_64.
+          # GeckoView necessarily ships native libraries, so verify required ABIs
+          # rather than incorrectly rejecting every APK that contains native code.
+          for required_abi in armeabi-v7a x86_64; do
+            if ! grep -q "'$required_abi'" <<< "$NATIVE_CODE_LINE"; then
+              echo "Missing required native ABI: $required_abi"
+              exit 1
+            fi
+          done
           cp "$APK" '曼婷专享港剧.apk'
           sha256sum '曼婷专享港剧.apk' | tee build-diagnostics/apk-sha256.txt
           APKSIGNER="$(dirname "$AAPT")/apksigner"
