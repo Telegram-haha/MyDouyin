@@ -190,7 +190,7 @@ browser = browser_path.read_text(encoding="utf-8")
 for required in ("GeckoRuntime.create", "new GeckoSession()", "new GeckoView(this)", "loadUri(target)", "https://www.bing.com/search?q=", "https://www.baidu.com/s?wd=", "https://www.google.com/search?q=", "https://duckduckgo.com/?q=", "createTab(", "switchTab(", "goBack()", "goForward()"):
     if required not in browser:
         fail(f"embedded GeckoView browser is missing required capability: {required}")
-if "org.mozilla.geckoview:geckoview:164.0.20261224045323" not in gradle_config or "maven.mozilla.org/maven2" not in (root / "settings.gradle").read_text(encoding="utf-8"):
+if "org.mozilla.geckoview:geckoview:162.0.20261218144139" not in gradle_config or "maven.mozilla.org/maven2" not in (root / "settings.gradle").read_text(encoding="utf-8"):
     fail("Mozilla GeckoView dependency or Maven repository is missing")
 if "JavaVersion.VERSION_17" not in gradle_config or "minSdk 26" not in gradle_config:
     fail("GeckoView Java 17 and Android 8+ compatibility configuration is missing")
