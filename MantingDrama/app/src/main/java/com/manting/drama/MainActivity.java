@@ -122,8 +122,7 @@ public class MainActivity extends Activity {
     super.onCreate(state);
     android.content.SharedPreferences settings=getSharedPreferences(PREFS, MODE_PRIVATE);
     themeIndex=0;
-    wallpaperIndex=0;
-    settings.edit().putInt(WALL_KEY,0).putInt(WALL_SCENE_KEY,0).apply();
+    wallpaperIndex=Math.max(0,Math.min(19,settings.getInt(WALL_SCENE_KEY,settings.getInt(WALL_KEY,0))));
     customWallpaperUri = settings.getString(CUSTOM_WALL_KEY, "");
     applyThemePalette();
     try{android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);importedChannels=new JSONArray(p.getString("source_live_parsed","[]"));importedSites=new JSONArray(p.getString("source_vod_parsed","[]"));importedPrograms=new JSONArray(p.getString("source_epg_parsed","[]"));}catch(Exception ignored){}
@@ -1095,10 +1094,31 @@ public class MainActivity extends Activity {
     }catch(Exception e){showInfo("二维码生成失败","无法生成局域网二维码，请稍后重试。");}
   }
 
+  private void showWallpaperScenePicker(){
+    String[] scenes={
+      "樱花月夜","月下女剑士","月光森林","古都宫殿","月夜港湾",
+      "新月山峦","湖面月影","月下城市","雪夜月色","竹林月夜",
+      "樱花满月","沙漠月夜","灯塔与月海","云雾遮月","古塔月影",
+      "花野月色","月下瀑布","月照海岸","月下村落","月食之夜"
+    };
+    new AlertDialog.Builder(this).setTitle("选择预设壁纸场景")
+      .setSingleChoiceItems(scenes,wallpaperIndex,(dialog,which)->{
+        wallpaperIndex=which;
+        customWallpaperUri="";
+        getSharedPreferences(PREFS,MODE_PRIVATE).edit()
+          .putInt(WALL_SCENE_KEY,which).putInt(WALL_KEY,which)
+          .remove(CUSTOM_WALL_KEY).apply();
+        dialog.dismiss();
+        buildShell();
+        showInfo("壁纸已切换","已切换为："+scenes[which]+"。该选择会保存在本机，下次启动继续使用。");
+      }).setNegativeButton("关闭",null).show();
+  }
+
   private void showSettings(){
     ScrollView scroll=new ScrollView(this);
     LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
     list.setPadding(dp(12),dp(10),dp(12),dp(10));scroll.addView(list);
+    addSettingsGlassOption(list,"🌙  预设壁纸场景","20 个离线月夜场景；切换只更改底层背景",()->showWallpaperScenePicker());
     addSettingsGlassOption(list,"🖼  自定义底层壁纸","更换壁纸只改变最底层图片，不覆盖按钮和毛玻璃",()->{
       Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");
       pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
