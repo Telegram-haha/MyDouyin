@@ -22,6 +22,7 @@ import org.mozilla.geckoview.GeckoRuntimeSettings;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoView;
 import org.mozilla.geckoview.WebResponse;
+import org.mozilla.geckoview.StorageController;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -166,6 +167,8 @@ public class BrowserActivity extends Activity {
     bottom.addView(button("书签", this::showBookmarks),
         new LinearLayout.LayoutParams(0, dp(38), 1f));
     bottom.addView(button("历史", this::showHistory),
+        new LinearLayout.LayoutParams(0, dp(38), 1f));
+    bottom.addView(button("隐私设置", this::showPrivacySettings),
         new LinearLayout.LayoutParams(0, dp(38), 1f));
     root.addView(bottom);
     setContentView(root);
@@ -414,6 +417,42 @@ public class BrowserActivity extends Activity {
         .setNeutralButton("清空历史", (dialog, which) ->
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("history", "[]").apply())
         .setNegativeButton("关闭", null).show();
+  }
+
+  private void showPrivacySettings() {
+    String[] actions = {"清空浏览历史", "清除网站数据（Cookie、缓存、站点存储和网站权限）"};
+    new AlertDialog.Builder(this).setTitle("隐私设置")
+        .setItems(actions, (dialog, which) -> {
+          if (which == 0) {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("history", "[]").apply();
+            Toast.makeText(this, "浏览历史已清空", Toast.LENGTH_SHORT).show();
+          } else {
+            new AlertDialog.Builder(this).setTitle("清除网站数据")
+                .setMessage("这会退出已登录的网站，并清除所有网站保存的 Cookie、缓存、站点存储和权限。书签不会删除。是否继续？")
+                .setPositiveButton("清除", (d, w) -> clearWebsiteData())
+                .setNegativeButton("取消", null).show();
+          }
+        }).setNegativeButton("关闭", null).show();
+  }
+
+  private void clearWebsiteData() {
+    saveTabs();
+    if (web != null) web.releaseSession();
+    for (GeckoSession session : tabs) {
+      try { session.close(); } catch (Exception ignored) { }
+    }
+    tabs.clear();
+    tabUrls.clear();
+    tabTitles.clear();
+    activeTab = 0;
+    getRuntime(this).getStorageController().clearData(StorageController.ClearFlags.SITE_DATA)
+        .accept(value -> runOnUiThread(() -> {
+          restoreTabs();
+          Toast.makeText(this, "网站数据已清除", Toast.LENGTH_LONG).show();
+        }), error -> runOnUiThread(() -> {
+          restoreTabs();
+          Toast.makeText(this, "清除网站数据失败，请稍后重试", Toast.LENGTH_LONG).show();
+        }));
   }
 
   private void showBookmarks() {
