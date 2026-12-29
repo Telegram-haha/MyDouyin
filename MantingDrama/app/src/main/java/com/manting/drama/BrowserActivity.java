@@ -584,7 +584,48 @@ public class BrowserActivity extends Activity {
         .setItems(actions, (dialog, which) -> {
           if (which == actions.length - 1) addCurrentBookmark();
           else navigate(urls.get(which));
-        }).setNegativeButton("关闭", null).show();
+        })
+        .setNeutralButton("管理/删除", (dialog, which) -> showBookmarkManager())
+        .setNegativeButton("关闭", null).show();
+  }
+
+  private void showBookmarkManager() {
+    org.json.JSONArray entries = readStoredArray("bookmarks");
+    if (entries.length() == 0) {
+      Toast.makeText(this, "目前没有保存的书签", Toast.LENGTH_SHORT).show();
+      return;
+    }
+    String[] labels = new String[entries.length()];
+    String[] urls = new String[entries.length()];
+    for (int i = 0; i < entries.length(); i++) {
+      org.json.JSONObject item = entries.optJSONObject(i);
+      urls[i] = item == null ? "" : item.optString("url", "");
+      labels[i] = (item == null ? urls[i] : item.optString("title", urls[i])) + "  ·  删除";
+    }
+    new AlertDialog.Builder(this).setTitle("管理书签")
+        .setItems(labels, (dialog, which) -> new AlertDialog.Builder(this)
+            .setTitle("删除书签")
+            .setMessage("确定删除“" + labels[which].replace("  ·  删除", "") + "”吗？")
+            .setPositiveButton("删除", (confirm, selected) -> deleteBookmark(urls[which]))
+            .setNegativeButton("取消", null).show())
+        .setNeutralButton("清空全部", (dialog, which) -> new AlertDialog.Builder(this)
+            .setTitle("清空书签")
+            .setMessage("确定删除全部已保存的书签吗？此操作不会删除浏览历史。")
+            .setPositiveButton("全部清空", (confirm, selected) ->
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("bookmarks", "[]").apply())
+            .setNegativeButton("取消", null).show())
+        .setNegativeButton("关闭", null).show();
+  }
+
+  private void deleteBookmark(String url) {
+    org.json.JSONArray old = readStoredArray("bookmarks");
+    org.json.JSONArray next = new org.json.JSONArray();
+    for (int i = 0; i < old.length(); i++) {
+      org.json.JSONObject item = old.optJSONObject(i);
+      if (item != null && !url.equals(item.optString("url"))) next.put(item);
+    }
+    getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("bookmarks", next.toString()).apply();
+    Toast.makeText(this, "书签已删除", Toast.LENGTH_SHORT).show();
   }
 
   private void addCurrentBookmark() {
