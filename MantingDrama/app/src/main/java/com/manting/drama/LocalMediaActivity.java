@@ -147,6 +147,11 @@ public class LocalMediaActivity extends Activity {
     LinearLayout.LayoutParams scanParams = new LinearLayout.LayoutParams(dp(150), dp(44));
     scanParams.leftMargin = dp(10);
     actions.addView(scanButton, scanParams);
+    Button manage = button("管理位置");
+    manage.setOnClickListener(v -> showAuthorizedLocations());
+    LinearLayout.LayoutParams manageParams = new LinearLayout.LayoutParams(dp(130), dp(44));
+    manageParams.leftMargin = dp(10);
+    actions.addView(manage, manageParams);
     root.addView(actions, new LinearLayout.LayoutParams(-1, dp(54)));
 
     android.content.SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
@@ -234,6 +239,65 @@ public class LocalMediaActivity extends Activity {
     JSONArray json = new JSONArray();
     for (String item : values) json.put(item);
     getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_TREES, json.toString()).apply();
+  }
+
+  private void showAuthorizedLocations() {
+    List<String> trees = readTreeUris();
+    if (trees.isEmpty()) {
+      new AlertDialog.Builder(this).setTitle("已授权位置")
+          .setMessage("当前没有保存的U盘或文件夹授权。")
+          .setPositiveButton("知道了", null).show();
+      return;
+    }
+    String[] labels = new String[trees.size()];
+    for (int i = 0; i < trees.size(); i++) {
+      Uri uri = Uri.parse(trees.get(i));
+      DocumentFile document = DocumentFile.fromTreeUri(this, uri);
+      String name = document == null ? null : document.getName();
+      labels[i] = (name == null || name.trim().isEmpty() ? "存储位置 " + (i + 1) : name)
+          + "  ·  选择以移除";
+    }
+    new AlertDialog.Builder(this).setTitle("管理已授权位置")
+        .setItems(labels, (dialog, which) -> confirmRemoveTree(trees.get(which)))
+        .setNegativeButton("关闭", null).show();
+  }
+
+  private void confirmRemoveTree(String value) {
+    Uri uri = Uri.parse(value);
+    DocumentFile document = DocumentFile.fromTreeUri(this, uri);
+    String name = document == null || document.getName() == null
+        ? "此存储位置" : document.getName();
+    new AlertDialog.Builder(this).setTitle("移除授权")
+        .setMessage("将从应用媒体库移除“" + name + "”并释放对应文件夹读取授权。不会删除U盘或文件夹中的任何原始文件。")
+        .setPositiveButton("移除授权", (dialog, which) -> removeTree(value))
+        .setNegativeButton("取消", null).show();
+  }
+
+  private void removeTree(String value) {
+    List<String> trees = readTreeUris();
+    if (!trees.remove(value)) return;
+    JSONArray saved = new JSONArray();
+    for (String item : trees) saved.put(item);
+    getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+        .putString(KEY_TREES, saved.toString()).apply();
+    Uri target = Uri.parse(value);
+    for (android.content.UriPermission permission : getContentResolver().getPersistedUriPermissions()) {
+      if (!target.equals(permission.getUri())) continue;
+      int flags = 0;
+      if (permission.isReadPermission()) flags |= Intent.FLAG_GRANT_READ_URI_PERMISSION;
+      if (permission.isWritePermission()) flags |= Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+      if (flags != 0) {
+        try { getContentResolver().releasePersistableUriPermission(target, flags); }
+        catch (Exception e) { android.util.Log.w("MantingDrama", "Could not release SAF permission", e); }
+      }
+    }
+    if (trees.isEmpty()) {
+      mediaItems.clear();
+      adapter.notifyDataSetChanged();
+      status.setText("已移除全部授权位置。U盘和文件夹内的文件均未删除。可重新添加位置。");
+    } else {
+      scanAllTrees();
+    }
   }
 
   private void scanAllTrees() {
