@@ -12,7 +12,7 @@ Android TV application for a carefully curated Asian-video catalogue. The app ta
 ## Current implementation
 
 - Android TV landscape interface with category navigation, search, favorites, recent history, and remote-control focus states.
-- Five visual theme palettes, 20 distinct offline moonlit scenes (vector artwork), and persistent custom-wallpaper selection. The user's original moonlit swordswoman artwork is embedded as a compact 256×144 WEBP home-hero image (about 3.7 KB); the separate 20-photo collage is recovered but not yet embedded as 20 individual photo wallpapers.
+- One Moonlight Light Purple / Deep Blue Purple visual theme, 20 selectable offline moonlit wallpaper scenes (vector artwork), and persistent custom-wallpaper selection. Do not treat wallpaper scenes as multiple themes. The user's original moonlit swordswoman artwork is embedded as a compact 256×144 WEBP home-hero image (about 3.7 KB); the separate 20-photo collage is recovered but not yet embedded as 20 individual photo wallpapers.
 - Media3/ExoPlayer playback activity with HLS, DASH, progressive MP4, and audio playback modules; low-memory buffer limits and verified-route failover.
 - Local favorites and up to 100 recent viewing-history entries.
 - Music category shell; Media3 can handle audio formats, but no track is shown until its free access, authorization, and playback are verified.
