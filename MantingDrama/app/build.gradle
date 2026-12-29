@@ -25,7 +25,8 @@ tasks.register("decodeMoonHeroine") {
 tasks.named("preBuild").configure { dependsOn("decodeMoonLauncher", "decodeMoonHeroine") }
 
 dependencies {
-    implementation 'org.mozilla.geckoview:geckoview:164.0.20261224045323'\n    implementation 'androidx.documentfile:documentfile:1.0.1'
+    implementation 'org.mozilla.geckoview:geckoview:164.0.20261224045323'
+    implementation 'androidx.documentfile:documentfile:1.0.1'
     implementation 'androidx.media3:media3-exoplayer:1.5.1'
     implementation 'androidx.media3:media3-database:1.5.1'
     implementation 'androidx.media3:media3-datasource-okhttp:1.5.1'
@@ -54,7 +55,11 @@ android {
             storeType 'JKS'
         }
     }
-    compileOptions {\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }\n    buildTypes {
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
