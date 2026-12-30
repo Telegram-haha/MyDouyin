@@ -116,16 +116,20 @@ if not heroine_asset_path.is_file():
 heroine_bytes = heroine_asset_path.read_bytes()
 if len(heroine_bytes) > 12000 or not heroine_bytes.startswith(b"RIFF") or heroine_bytes[8:12] != b"WEBP":
     fail("heroine artwork must be a compact valid WEBP image (maximum 12 KB)")
-if "R.drawable.moon_heroine" not in java:
-    fail("the home hero does not reference the embedded heroine artwork")
+if "getResources().getDrawable(R.drawable.moon_heroine)" not in java or "wallpaperWithScrim(" not in java:
+    fail("the moonlit heroine artwork must be applied as a full-screen background layer")
+if "buildHero(body)" in java:
+    fail("the heroine artwork must not occupy a separate hero banner above the home shortcuts")
+if "wifiStatusView" not in java or "clockStatusView" not in java or "作者：穆青" not in java:
+    fail("home must retain the reference Wi-Fi/time status and author credit")
 
 wallpaper_drawable = wallpaper_drawable_path.read_text(encoding="utf-8")
-# The approved design has one lavender theme. Custom user photos are an optional
-# background layer; old multi-scene wallpaper packs are intentionally not required.
+# The five themes are independent color palettes. Preset and custom wallpapers stay
+# on the bottom background layer beneath the translucent home and settings surfaces.
 if "takePersistableUriPermission" not in java or not any(name in java for name in ("自定义首页壁纸（不改变毛玻璃界面）", "自定义底层壁纸")):
     fail("custom wallpaper selection and persistent permission flow are missing")
-if "applyCustomWallpaper()" not in java or "rootView.setBackground(wallpaper)" not in java:
-    fail("custom wallpaper must be applied only to the root background layer")
+if "applyCustomWallpaper()" not in java or "rootView.setBackground(wallpaperWithScrim(wallpaper))" not in java:
+    fail("custom wallpaper must be applied only to the dimmed root background layer")
 wallpaper_asset = root / "app" / "src" / "main" / "assets" / "moon_wallpapers.b64"
 if not wallpaper_asset.exists() or not wallpaper_asset.read_text(encoding="utf-8").strip():
     print("WARN: original 20-photo wallpaper collage is not yet embedded; 20 offline vector scenes remain available.")
@@ -134,7 +138,7 @@ if "The product is permanently ad-free" not in java:
 if "cloudApiBase" in java or "reportAnalytics(" in java or "reportSearch(" in java:
     fail("catalogue fetch and user analytics must remain local to the pinned public catalogue")
 for required in ("fetchHttpsText(", "ProxySettings.createClient(this)", "chooseEpisodeRoutes(", "setItems(episodes", "wallpaper_scene",
-                "hot_recommendation_count", "loadPosterImage(", "buildHero(body)",
+                "hot_recommendation_count", "loadPosterImage(", "applyBuiltInWallpaper()",
                 "buildMusicAndTrending(body)", "buildOwnerPanel(body)", "buildCategorySection(LinearLayout body)", "LanControlServer", "showLanControlDialog()",
                 "QRCodeWriter", "focusDrawable(", "showVodCategoryPicker()"):
     if required not in java:

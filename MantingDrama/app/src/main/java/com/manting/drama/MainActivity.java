@@ -55,9 +55,10 @@ public class MainActivity extends Activity {
     {Color.rgb(48,30,17), Color.rgb(111,70,32), Color.rgb(213,157,79)},
     {Color.rgb(12,37,32), Color.rgb(35,86,70), Color.rgb(117,183,143)}
   };
-  private LinearLayout sideNav, page, categoryRow, libraryList, rootView, heroView, ownerPanelCard;
+  private LinearLayout sideNav, page, categoryRow, libraryList, rootView, ownerPanelCard;
   private EditText search;
-  private TextView statusTitle, statusBody, selectedNav, syncLabel;
+  private TextView statusTitle, statusBody, selectedNav, syncLabel, wifiStatusView, clockStatusView;
+  private boolean useReferenceWallpaper = true;
   private String currentCategory = "首页";
   private JSONArray catalogItems = new JSONArray();
   private JSONArray catalogCategories = new JSONArray();
@@ -83,6 +84,12 @@ public class MainActivity extends Activity {
   private int muted = Color.rgb(239,205,222);
   private int accent = Color.rgb(222,137,168);
   private final Handler main = new Handler(Looper.getMainLooper());
+  private final Runnable homeStatusTicker = new Runnable() {
+    @Override public void run() {
+      updateHomeStatus();
+      main.postDelayed(this, 60_000L);
+    }
+  };
 
   private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
   private boolean isHttpUrl(String value) { return value != null && (value.startsWith("https://") || value.startsWith("http://")); }
@@ -140,6 +147,7 @@ public class MainActivity extends Activity {
     android.content.SharedPreferences settings=getSharedPreferences(PREFS, MODE_PRIVATE);
     themeIndex=Math.max(0,Math.min(WALL_NAMES.length - 1,settings.getInt(THEME_KEY,0)));
     wallpaperIndex=Math.max(0,Math.min(19,settings.getInt(WALL_SCENE_KEY,settings.getInt(WALL_KEY,0))));
+    useReferenceWallpaper = !settings.contains(WALL_SCENE_KEY) && !settings.contains(WALL_KEY);
     customWallpaperUri = settings.getString(CUSTOM_WALL_KEY, "");
     applyThemePalette();
     try{android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);importedChannels=new JSONArray(p.getString("source_live_parsed","[]"));importedSites=new JSONArray(p.getString("source_vod_parsed","[]"));importedPrograms=new JSONArray(p.getString("source_epg_parsed","[]"));}catch(Exception ignored){}
@@ -156,6 +164,9 @@ public class MainActivity extends Activity {
 
   @Override protected void onStart() {
     super.onStart();
+    main.removeCallbacks(homeStatusTicker);
+    updateHomeStatus();
+    main.postDelayed(homeStatusTicker, 60_000L);
     startLanControlServer();
     if (localMediaReceiver != null) return;
     localMediaReceiver = new android.content.BroadcastReceiver() {
@@ -178,6 +189,7 @@ public class MainActivity extends Activity {
   }
 
   @Override protected void onStop() {
+    main.removeCallbacks(homeStatusTicker);
     if (lanControlServer != null) lanControlServer.stop();
     if (localMediaReceiver != null) {
       try { unregisterReceiver(localMediaReceiver); } catch (Exception ignored) { }
@@ -186,15 +198,53 @@ public class MainActivity extends Activity {
     super.onStop();
   }
 
+  private void updateHomeStatus() {
+    if (wifiStatusView != null) {
+      try {
+        android.net.ConnectivityManager manager =
+            (android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+        android.net.NetworkInfo network = manager == null ? null : manager.getActiveNetworkInfo();
+        if (network == null || !network.isConnected()) {
+          wifiStatusView.setText("Wi-Fi 未连接");
+        } else {
+          wifiStatusView.setText(network.getType() == android.net.ConnectivityManager.TYPE_WIFI
+              ? "Wi-Fi 已连接" : "网络已连接");
+        }
+      } catch (Exception e) {
+        wifiStatusView.setText("网络状态未知");
+      }
+    }
+    if (clockStatusView != null) {
+      clockStatusView.setText(new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+          .format(new java.util.Date()));
+    }
+  }
+
   private void openLocalMedia(boolean forcePicker) {
     Intent intent = new Intent(this, LocalMediaActivity.class);
     intent.putExtra(LocalMediaActivity.EXTRA_FORCE_PICKER, forcePicker);
     startActivity(intent);
   }
 
+  private android.graphics.drawable.Drawable wallpaperWithScrim(android.graphics.drawable.Drawable base) {
+    GradientDrawable shade = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+        new int[]{0x22100B2A, 0x66301943});
+    return new android.graphics.drawable.LayerDrawable(
+        new android.graphics.drawable.Drawable[]{base, shade});
+  }
+
+  private void applyBuiltInWallpaper() {
+    if (rootView == null) return;
+    android.graphics.drawable.Drawable base = useReferenceWallpaper
+        ? getResources().getDrawable(R.drawable.moon_heroine)
+        : new MantingWallpaperDrawable(wallpaperIndex);
+    rootView.setBackground(wallpaperWithScrim(base));
+  }
+
   private void buildShell() {
     rootView = new LinearLayout(this); rootView.setOrientation(LinearLayout.HORIZONTAL);
-    rootView.setBackground(new MantingWallpaperDrawable(wallpaperIndex)); rootView.setPadding(dp(18),dp(14),dp(18),dp(14));
+    applyBuiltInWallpaper();
+    rootView.setPadding(dp(18),dp(14),dp(18),dp(14));
     sideNav = new LinearLayout(this); sideNav.setOrientation(LinearLayout.VERTICAL);
     sideNav.setPadding(dp(8),dp(8),dp(8),dp(8)); sideNav.setBackground(glassSurface(18));
     rootView.addView(sideNav,new LinearLayout.LayoutParams(dp(178),-1));
@@ -220,12 +270,16 @@ public class MainActivity extends Activity {
     buildTopBar();
     ScrollView scroll=new ScrollView(this); LinearLayout body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(0,dp(10),0,dp(18)); scroll.addView(body);
     page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-    buildHero(body);
     buildHomeShortcutSection(body);
     buildMusicAndTrending(body);
     buildOwnerPanel(body);
     buildLibrarySection(body);
     buildRecentSection(body);
+    TextView author = label("✿ 作者：穆青", 11, true, muted);
+    author.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+    LinearLayout.LayoutParams authorLp = new LinearLayout.LayoutParams(-1, dp(24));
+    authorLp.topMargin = dp(2);
+    page.addView(author, authorLp);
     setContentView(rootView); applyCustomWallpaper(); if(selectedNav!=null) selectedNav.requestFocus();
   }
   private void rebuildNavigation(){
@@ -240,19 +294,58 @@ public class MainActivity extends Activity {
   private String navGlyph(String s){ if(s.equals("首页"))return "⌂"; if(s.equals("收藏"))return "☆"; if(s.equals("观看记录"))return "◷"; if(s.equals("设置"))return "⚙"; if(s.equals("电影"))return "▶"; if(s.equals("动漫"))return "✦"; return "▣"; }
 
   private void buildTopBar(){
-    LinearLayout top=new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL);
-    TextView title=label("发现好剧",23,true,fg); top.addView(title,new LinearLayout.LayoutParams(0,dp(52),1));
-    TextView settings=label("⚙ 设置",14,true,fg);settings.setGravity(Gravity.CENTER);settings.setFocusable(true);settings.setClickable(true);focusStyle(settings,false);
-    settings.setOnClickListener(v->showSettings());LinearLayout.LayoutParams stp=new LinearLayout.LayoutParams(dp(86),dp(42));stp.leftMargin=dp(8);top.addView(settings,stp);
-    search=new EditText(this); search.setSingleLine(true); search.setTextSize(14); search.setTextColor(fg); search.setHintTextColor(muted);
-    search.setHint("搜索剧名、演员或关键词"); search.setImeOptions(EditorInfo.IME_ACTION_SEARCH); search.setPadding(dp(14),0,dp(14),0); search.setBackground(shape(panel2,22));
-    top.addView(search,new LinearLayout.LayoutParams(dp(250),dp(42)));
-    syncLabel=label("  ↻  更新片库  ",14,true,fg); syncLabel.setGravity(Gravity.CENTER); syncLabel.setFocusable(true); syncLabel.setClickable(true);
-    focusStyle(syncLabel,false); syncLabel.setOnClickListener(v->refreshCatalog(true));
-    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(42)); lp.leftMargin=dp(10); top.addView(syncLabel,lp); page.addView(top);
-    search.addTextChangedListener(new TextWatcher(){ public void beforeTextChanged(CharSequence s,int st,int c,int a){} public void onTextChanged(CharSequence s,int st,int before,int count){renderLibrary();} public void afterTextChanged(Editable e){} });
-  }
+    LinearLayout top=new LinearLayout(this);
+    top.setGravity(Gravity.CENTER_VERTICAL);
+    TextView title=label("发现好剧",23,true,fg);
+    top.addView(title,new LinearLayout.LayoutParams(0,dp(52),1));
 
+    search=new EditText(this);
+    search.setSingleLine(true); search.setTextSize(14); search.setTextColor(fg); search.setHintTextColor(muted);
+    search.setHint("搜索剧名、演员或关键词");
+    search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+    search.setPadding(dp(14),0,dp(14),0);
+    search.setBackground(shape(panel2,22));
+    LinearLayout.LayoutParams searchLp=new LinearLayout.LayoutParams(dp(220),dp(42));
+    searchLp.leftMargin=dp(8);
+    top.addView(search,searchLp);
+
+    syncLabel=label("↻ 更新片库",12,true,fg);
+    syncLabel.setGravity(Gravity.CENTER);
+    syncLabel.setFocusable(true); syncLabel.setClickable(true);
+    focusStyle(syncLabel,false);
+    syncLabel.setOnClickListener(v->refreshCatalog(true));
+    LinearLayout.LayoutParams syncLp=new LinearLayout.LayoutParams(dp(88),dp(42));
+    syncLp.leftMargin=dp(6);
+    top.addView(syncLabel,syncLp);
+
+    wifiStatusView=label("Wi-Fi 检测中",10,true,muted);
+    wifiStatusView.setGravity(Gravity.CENTER);
+    LinearLayout.LayoutParams wifiLp=new LinearLayout.LayoutParams(dp(88),dp(42));
+    wifiLp.leftMargin=dp(6);
+    top.addView(wifiStatusView,wifiLp);
+
+    clockStatusView=label("--:--",13,true,fg);
+    clockStatusView.setGravity(Gravity.CENTER);
+    LinearLayout.LayoutParams clockLp=new LinearLayout.LayoutParams(dp(54),dp(42));
+    clockLp.leftMargin=dp(4);
+    top.addView(clockStatusView,clockLp);
+
+    TextView settings=label("⚙ 设置",13,true,fg);
+    settings.setGravity(Gravity.CENTER);
+    settings.setFocusable(true); settings.setClickable(true);
+    focusStyle(settings,false);
+    settings.setOnClickListener(v->showSettings());
+    LinearLayout.LayoutParams settingsLp=new LinearLayout.LayoutParams(dp(72),dp(42));
+    settingsLp.leftMargin=dp(4);
+    top.addView(settings,settingsLp);
+
+    page.addView(top);
+    search.addTextChangedListener(new TextWatcher(){
+      public void beforeTextChanged(CharSequence s,int st,int c,int a){}
+      public void onTextChanged(CharSequence s,int st,int before,int count){renderLibrary();}
+      public void afterTextChanged(Editable e){}
+    });
+  }
 
   // Approved reference layout: five large home shortcuts, separate from the genre filters.
   private void buildHomeShortcutSection(LinearLayout body){
@@ -269,24 +362,6 @@ public class MainActivity extends Activity {
     LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(100));rp.bottomMargin=dp(12);body.addView(row,rp);
   }
 
-  private void buildHero(LinearLayout body){
-    // The approved heroine artwork is the home backdrop, not a text-heavy introduction card.
-    heroView = new LinearLayout(this);
-    heroView.setOrientation(LinearLayout.VERTICAL);
-    heroView.setBackgroundColor(Color.TRANSPARENT);
-    ImageView heroine = new ImageView(this);
-    heroine.setImageResource(R.drawable.moon_heroine);
-    heroine.setContentDescription("月光下持刀的长发女侠");
-    heroine.setScaleType(ImageView.ScaleType.CENTER_CROP);
-    heroView.addView(heroine, new LinearLayout.LayoutParams(-1, -1));
-    LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, dp(142));
-    hp.bottomMargin = dp(4);
-    body.addView(heroView, hp);
-  }
-  private void applyHeroWallpaper(){
-    if(heroView!=null && heroView.getChildCount()>0 && heroView.getChildAt(0) instanceof ImageView)
-      ((ImageView)heroView.getChildAt(0)).setImageResource(R.drawable.moon_heroine);
-  }
 
   // Home layout: music player and poster-first trending shelf.
   private void scheduleMusicHealthCheck(){
@@ -1125,24 +1200,34 @@ public class MainActivity extends Activity {
 
   private void showWallpaperScenePicker(){
     String[] scenes={
+      "恢复首页默认背景 · 月夜女剑士",
       "樱花月夜","月下女剑士","月光森林","古都宫殿","月夜港湾",
       "新月山峦","湖面月影","月下城市","雪夜月色","竹林月夜",
       "樱花满月","沙漠月夜","灯塔与月海","云雾遮月","古塔月影",
       "花野月色","月下瀑布","月照海岸","月下村落","月食之夜"
     };
     new AlertDialog.Builder(this).setTitle("选择预设壁纸场景")
-      .setSingleChoiceItems(scenes,wallpaperIndex,(dialog,which)->{
-        wallpaperIndex=which;
+      .setSingleChoiceItems(scenes,useReferenceWallpaper?0:wallpaperIndex+1,(dialog,which)->{
         customWallpaperUri="";
-        getSharedPreferences(PREFS,MODE_PRIVATE).edit()
-          .putInt(WALL_SCENE_KEY,which).putInt(WALL_KEY,which)
-          .remove(CUSTOM_WALL_KEY).apply();
+        if(which==0){
+          useReferenceWallpaper=true;
+          wallpaperIndex=0;
+          getSharedPreferences(PREFS,MODE_PRIVATE).edit()
+            .remove(WALL_SCENE_KEY).remove(WALL_KEY).remove(CUSTOM_WALL_KEY).apply();
+        }else{
+          useReferenceWallpaper=false;
+          wallpaperIndex=which-1;
+          getSharedPreferences(PREFS,MODE_PRIVATE).edit()
+            .putInt(WALL_SCENE_KEY,wallpaperIndex).putInt(WALL_KEY,wallpaperIndex)
+            .remove(CUSTOM_WALL_KEY).apply();
+        }
         dialog.dismiss();
         buildShell();
-        showInfo("壁纸已切换","已切换为："+scenes[which]+"。该选择会保存在本机，下次启动继续使用。");
+        showInfo("壁纸已切换",which==0
+          ?"已恢复月夜女剑士首页参考背景。主题与壁纸分别保存。"
+          :"已切换为："+scenes[which]+"。该选择会保存在本机，下次启动继续使用。");
       }).setNegativeButton("关闭",null).show();
   }
-
   private void showSettings(){
     ScrollView scroll=new ScrollView(this);
     LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
@@ -1216,11 +1301,11 @@ public class MainActivity extends Activity {
       Bitmap bitmap;try(java.io.InputStream in=getContentResolver().openInputStream(uri)){bitmap=BitmapFactory.decodeStream(in,null,opts);}
       if(bitmap==null)throw new IllegalStateException("图片无法解码");
       BitmapDrawable wallpaper=new BitmapDrawable(getResources(),bitmap);wallpaper.setGravity(Gravity.FILL);
-      rootView.setBackground(wallpaper);
+      rootView.setBackground(wallpaperWithScrim(wallpaper));
     }catch(Exception e){
       customWallpaperUri="";
       getSharedPreferences(PREFS,MODE_PRIVATE).edit().remove(CUSTOM_WALL_KEY).apply();
-      rootView.setBackground(new MantingWallpaperDrawable(wallpaperIndex));
+      applyBuiltInWallpaper();
       showInfo("自定义壁纸不可用","图片可能已被移动或系统权限已失效，已恢复预设主题。");
     }
   }
