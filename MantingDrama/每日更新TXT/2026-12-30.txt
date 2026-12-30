@@ -209,3 +209,43 @@
 
 
 [14:35:59] 本地音频后台播放服务第一阶段代码补记：新增 MusicPlaybackService（Media3 MediaSessionService）持有共享 ExoPlayer，LocalMediaActivity 为音频播放传递 audio-only 标记，PlayerActivity 音频分支改为 MediaController；视频继续走原有页面内 ExoPlayer，未改影视视频路径。最新 CI 状态记录：工作流状态待查询。这阶段尚未完成首页控制面板接入，也未验证退出播放页后持续播放、下一首切换和专辑封面读取；这些仍为未完成项，不计入完成率。
+
+
+------------------------------------------------------------
+19:36 后续追加：最新分支构建、模拟器与数字化进度复核
+------------------------------------------------------------
+核查基准：2026-12-30 19:36（Asia/Shanghai）；分支 HEAD dee23a9f48be33180dfc2ce92b3dff246b87ecfc。
+
+一、真实提交与本轮代码变化
+- 最新 HEAD dee23a9f 为文档记录提交（Docs: record local music background session work），其父提交 5dddff00 也是每日进度记录；二者本身不代表新增业务代码。
+- 最近可确认的业务代码提交 6c67ca3c（2026-12-30 14:23:37，Asia/Shanghai）：修改 MainActivity 首页内容/分类结果分层；首页默认聚焦快捷卡与音乐/推荐区，分类内容放入独立片库区；音乐面板去除黑胶伪封面，空状态改为“暂无封面/暂无播放曲目/来源：暂无”；音乐面板背景接入当前主题毛玻璃。
+- 5aa13108 为首页布局检查规则适配提交；51ed2936 为首页背景/顶部状态/署名相关代码提交。提交存在不等于完整入口验收通过。
+
+二、最新 HEAD 的构建、签名和产物（与功能验收分开）
+- 最新 HEAD dee23a9 对应 APK 工作流 Run 52695966820（Build #264）整体 success。
+- APK 构建步骤 assembleDebug 成功；APK ZIP 完整性检查通过；classes.dex 存在；APK 签名验证通过（V2）；APK signer 与缓存 debug keystore 证书 SHA-256 一致。
+- APK 文件 SHA-256：1f677e14c0c08c0e00efaf87db20eec93d5d8b564916028cf4ed3522b1712518。
+- APK Actions artifact：ID 18218700625，名称“曼婷专享港剧-APK”，265,651,341 bytes；产物已上传。此为 debug 测试签名，不是用户自持正式 release key。
+- 因构建、签名、APK产物均针对最新 HEAD 成功，A线构建/签名/产物门禁本轮记为通过；不代表 PR 综合检查或所有功能测试通过。
+
+三、Android 9/API 28 模拟器
+- 同一 Run 52695966820 的 Android 9 API 28 TV 模拟器 smoke job success。
+- 实际下载最新 APK artifact、安装成功；TV 1080p 配置启动，分辨率校验 1920×1080 通过；保存真实模拟器截图（1,195,167 bytes）；logcat 未发现 FATAL EXCEPTION。
+- 该 job 是安装/启动/基础 smoke test，不是逐功能点击验收；ACCEPTANCE_MATRIX.md 仍不得因此勾选功能项。
+
+四、PR Check 失败及根因
+- 同一最新 HEAD 的 PR Check Run 52695966730 failure，与 APK build/smoke run 分开。
+- Android TV unit tests：1309 项中 1 项失败，BiliSponsor1140Test（IllegalArgumentException，BiliSponsor1140Test.kt:112）；当前尚未看到修复提交。
+- Go race detector 与 fast tests 失败：日志明确指出 testdata/contract_fixtures.json 与 Go wire structs 不同步，需更新 Kotlin Models.kt/ContractJsonTest.kt 并运行指定 update-contract 测试；另有更新镜像回退路径断言不符、模拟本地网络请求超时、Web bridge/session 断言失败等问题。部分失败来自网络/代理超时，不能将其全部归因于单一代码缺陷。
+- 本轮未修改业务代码，也未重跑或跳过失败测试；以上问题修复状态仍为待处理。
+
+五、数字化任务进度（按 WORK_QUEUE.md 当前勾选项；新增条目已拆成独立验收小项）
+- A 构建工程/发布：9/14 项完成，64.29%；剩余 5 项。验证通过 0/6，0%；构建门禁已通过，但矩阵内安装兼容、低内存、遥控器和发布元数据等逐项验收仍待测。当前阻塞：康佳实机验收、稳定 release keystore 与正式交付材料。
+- B 互联网浏览器：6/13 项完成，46.15%；剩余 7 项。验证通过 0/12，0%。当前阻塞：Android 9网页交互逐项点击、书签/历史/下载/权限等剩余能力与康佳低内存实测。
+- C 影视/直播/音乐：1/11 项完成，9.09%；剩余 10 项。验证通过 0/17，0%。当前阻塞：合法免费来源与实际播放验证不足；当前目录没有已确认授权免费直播放流，不能虚构可播资源。
+- D 首页/视觉/毛玻璃/USB/本地媒体：16/48 项完成，33.33%；剩余 32 项。验证通过 0/12，0%。当前阻塞：首页参考图完整对齐、逐组件毛玻璃与焦点验证、USB双盘/拔插、Android 9及康佳实机本地媒体测试。
+- E 整合验收：ACCEPTANCE_MATRIX.md 通过 0/61，待测 61，失败 0；通过率 0%。按 A01-A04/I05-I06、G01-G12、C01-C07/D01-D05/E01-E05、B01/B07/B08/F01-F06/I01-I03、其余跨模块项分组，分别为 A 0/6、B 0/12、C 0/17、D 0/12、E 0/14；这些矩阵验收项均未因构建或 smoke test 自动勾选。
+- Android TV APK 核心整体实现率：43/97=44.33%。分母包含共享基础11项、A 14项、B 13项、C 11项、D 48项；不含 Cloudflare后台和跨平台客户端。Cloudflare后台另计 2/7=28.57%；跨平台本地媒体设计及跨平台方向另计 0/6=0%。
+- 以上为 WORK_QUEUE.md 勾选状态的重新统计；代码已提交、CI成功、APK上传、模拟器smoke、矩阵功能验收和康佳实机验收分别计数，不相互替代。
+
+记录备注：本条仅追加核查结果；未修改业务代码、未修改ACCEPTANCE_MATRIX.md，未回写或覆盖其他日期记录。
