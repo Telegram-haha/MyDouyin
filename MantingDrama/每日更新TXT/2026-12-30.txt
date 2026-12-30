@@ -206,3 +206,6 @@
 - 最新 API 28 smoke run 52694574082 状态：success（记录时查询）。因此第二轮分类显隐和音乐空态调整尚未计为完整模拟器验收通过。
 - PR Check 52692977299 的 Go 测试/竞态检测报告了 internal/core/live_comment.go 相关数据竞争、TestContractFixturesInSync 夹具不同步及外部网络超时；本轮 MantingDrama 未修改这些 Go 文件，未删除或跳过相关测试。PR 检查在后续分支推送时取消，不能记为通过。
 - 今日 A-D 核心进度仍以 WORK_QUEUE 勾选项统计；本次拆分细项已写入队列。E 线逐功能验收、H8 Pro 实机验收、背景原图高分辨率替换和 APK ABI 分包均未提前计为完成。
+
+
+[14:35:59] 本地音频后台播放服务第一阶段代码补记：新增 MusicPlaybackService（Media3 MediaSessionService）持有共享 ExoPlayer，LocalMediaActivity 为音频播放传递 audio-only 标记，PlayerActivity 音频分支改为 MediaController；视频继续走原有页面内 ExoPlayer，未改影视视频路径。最新 CI 状态记录：工作流状态待查询。这阶段尚未完成首页控制面板接入，也未验证退出播放页后持续播放、下一首切换和专辑封面读取；这些仍为未完成项，不计入完成率。
