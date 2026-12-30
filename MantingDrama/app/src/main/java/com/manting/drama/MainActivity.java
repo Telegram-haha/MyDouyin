@@ -55,7 +55,8 @@ public class MainActivity extends Activity {
     {Color.rgb(48,30,17), Color.rgb(111,70,32), Color.rgb(213,157,79)},
     {Color.rgb(12,37,32), Color.rgb(35,86,70), Color.rgb(117,183,143)}
   };
-  private LinearLayout sideNav, page, categoryRow, libraryList, rootView, ownerPanelCard;
+  private LinearLayout sideNav, page, categoryRow, libraryList, rootView, ownerPanelCard, homeContent, librarySection;
+  private TextView libraryHeading;
   private EditText search;
   private TextView statusTitle, statusBody, selectedNav, syncLabel, wifiStatusView, clockStatusView;
   private boolean useReferenceWallpaper = true;
@@ -270,11 +271,20 @@ public class MainActivity extends Activity {
     buildTopBar();
     ScrollView scroll=new ScrollView(this); LinearLayout body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(0,dp(10),0,dp(18)); scroll.addView(body);
     page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-    buildHomeShortcutSection(body);
-    buildMusicAndTrending(body);
-    buildOwnerPanel(body);
-    buildLibrarySection(body);
-    buildRecentSection(body);
+    homeContent = new LinearLayout(this);
+    homeContent.setOrientation(LinearLayout.VERTICAL);
+    body.addView(homeContent);
+    buildHomeShortcutSection(homeContent);
+    buildMusicAndTrending(homeContent);
+
+    librarySection = new LinearLayout(this);
+    librarySection.setOrientation(LinearLayout.VERTICAL);
+    buildLibrarySection(librarySection);
+    boolean home = "首页".equals(currentCategory);
+    homeContent.setVisibility(home ? View.VISIBLE : View.GONE);
+    librarySection.setVisibility(home ? View.GONE : View.VISIBLE);
+    body.addView(librarySection);
+
     TextView author = label("✿ 作者：穆青", 11, true, muted);
     author.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
     LinearLayout.LayoutParams authorLp = new LinearLayout.LayoutParams(-1, dp(24));
@@ -402,7 +412,7 @@ public class MainActivity extends Activity {
     surface.setOrientation(LinearLayout.HORIZONTAL);
     surface.setGravity(Gravity.CENTER_VERTICAL);
     surface.setPadding(dp(16), dp(12), dp(12), dp(12));
-    surface.setBackground(glassShape(0xA51B1742, 20));
+    surface.setBackground(glassSurface(20));
 
     LinearLayout music = new LinearLayout(this);
     music.setOrientation(LinearLayout.VERTICAL);
@@ -420,20 +430,22 @@ public class MainActivity extends Activity {
     LinearLayout details = new LinearLayout(this);
     details.setOrientation(LinearLayout.HORIZONTAL);
     details.setGravity(Gravity.CENTER_VERTICAL);
-    TextView vinyl = label("●", 56, true, Color.rgb(90, 125, 255));
-    vinyl.setGravity(Gravity.CENTER);
-    GradientDrawable disc = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-      new int[]{Color.rgb(10,10,17), Color.rgb(38,37,52), Color.rgb(5,5,10)});
-    disc.setShape(GradientDrawable.OVAL);
-    disc.setStroke(dp(2), 0xAAE4D4FF);
-    vinyl.setBackground(disc);
-    details.addView(vinyl, new LinearLayout.LayoutParams(dp(92), dp(92)));
+    TextView coverPlaceholder = label("暂无\n封面", 11, true, muted);
+    coverPlaceholder.setGravity(Gravity.CENTER);
+    GradientDrawable emptyCover = new GradientDrawable();
+    emptyCover.setShape(GradientDrawable.OVAL);
+    emptyCover.setColor(0x553C3654);
+    emptyCover.setStroke(dp(1), 0x887F78A9);
+    coverPlaceholder.setBackground(emptyCover);
+    coverPlaceholder.setContentDescription("暂无专辑封面");
+    LinearLayout.LayoutParams coverLp = new LinearLayout.LayoutParams(dp(92), dp(92));
+    details.addView(coverPlaceholder, coverLp);
     LinearLayout song = new LinearLayout(this);
     song.setOrientation(LinearLayout.VERTICAL);
     song.setPadding(dp(12), 0, 0, 0);
     song.addView(label("暂无播放曲目", 16, true, fg));
-    song.addView(label("来源：未知", 12, false, muted));
-    song.addView(label("未识别到歌曲时显示黑胶唱片", 10, false, muted));
+    song.addView(label("来源：暂无", 12, false, muted));
+    song.addView(label("尚无可显示的专辑信息", 10, false, muted));
     details.addView(song, new LinearLayout.LayoutParams(0, -2, 1f));
     LinearLayout.LayoutParams detailLp = new LinearLayout.LayoutParams(-1, dp(100));
     detailLp.topMargin = dp(8);
@@ -965,7 +977,8 @@ public class MainActivity extends Activity {
 
   private void buildLibrarySection(LinearLayout body){
     LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
-    TextView h=label("片库",19,true,fg);row.addView(h,new LinearLayout.LayoutParams(0,dp(36),1));
+    libraryHeading=label(librarySectionTitle(),19,true,fg);
+    row.addView(libraryHeading,new LinearLayout.LayoutParams(0,dp(36),1));
     row.addView(label("仅展示核验通过的免费授权资源",12,false,muted));body.addView(row);
     libraryList=new LinearLayout(this);libraryList.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(10);body.addView(libraryList,lp);
     renderLibrary();
@@ -1135,9 +1148,22 @@ public class MainActivity extends Activity {
     }
     openCategory(item);
   }
+  private String librarySectionTitle() {
+    if ("收藏".equals(currentCategory)) return "我的收藏";
+    if ("观看记录".equals(currentCategory)) return "观看记录";
+    if ("电视直播".equals(currentCategory) || "CCTV中央台".equals(currentCategory)
+        || "香港地方台".equals(currentCategory) || "地方台".equals(currentCategory)) return currentCategory;
+    if ("首页".equals(currentCategory)) return "片库";
+    return currentCategory;
+  }
+
   private void openCategory(String item){
     currentCategory = "观看历史".equals(item) ? "观看记录" : item;
     if(item.equals("设置")){showSettings();return;}
+    boolean home = "首页".equals(currentCategory);
+    if (homeContent != null) homeContent.setVisibility(home ? View.VISIBLE : View.GONE);
+    if (librarySection != null) librarySection.setVisibility(home ? View.GONE : View.VISIBLE);
+    if (libraryHeading != null) libraryHeading.setText(librarySectionTitle());
     // Favorites and viewing history are backed by local SharedPreferences and are rendered by renderLibrary().
     renderLibrary();
     if(selectedNav!=null)selectedNav.setTypeface(Typeface.DEFAULT,Typeface.NORMAL);
