@@ -14,3 +14,6 @@
 - PR Check run `53075156870`：PR 门禁与 Go vet/gofmt 通过；Race detector 失败，定位到 `TestLiveCommentPageReadinessScriptAndDiagnostics` 与 `awaitLiveCommentPage` 之间共享状态的数据竞争。快速测试及 Android JVM 单元测试复核时仍在运行。
 - Race/快速测试日志还显示多项 Go 测试失败，包含 WebView bridge 断言不一致、测试 HTTP server 请求超时/镜像不可达、TVBox/YouTube proxy 断言及 `TestContractFixturesInSync` fixture 不同步。上述问题需按实际原因分别处理；本轮没有修改或屏蔽这些测试。
 - 本轮未执行 Android 9 全功能逐项点击、USB 实际扫描播放或康佳 H8 Pro 实机测试；验收矩阵不因 APK smoke test 通过而勾选。
+
+- 处理 Race detector 报告：`live_comment.go` 中包级 readiness timeout/poll 原为可变全局变量，测试通过临时改写它们时，与并发直播评论请求的读取发生数据竞争。改为常量默认值，并新增带每次调用 timing 参数的内部 helper；生产调用沿用原 25 秒/400 毫秒设置，测试只传入短时参数，不再写共享全局变量。提交 `ac3dd8c`、`b610959`。
+- 上述数据竞争修复尚未经过新 CI 验证；未宣称 Race detector 已通过。其他 WebView bridge/测试服务/fixture 失败仍需结合新 CI 日志逐项确认。
