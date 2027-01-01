@@ -258,6 +258,7 @@ public class LocalMediaActivity extends Activity {
 
   @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
     super.onActivityResult(requestCode, resultCode, data);
+    refreshStorageStatus();
     if (requestCode != REQUEST_TREE || resultCode != RESULT_OK || data == null || data.getData() == null) return;
     Uri tree = data.getData();
     try {
