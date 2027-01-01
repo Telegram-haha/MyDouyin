@@ -185,7 +185,14 @@ public class PlayerActivity extends Activity {
       try (java.io.FileInputStream input = new java.io.FileInputStream(queueFile)) {
         byte[] buffer = new byte[8192];
         int count;
-        while ((count = input.read(buffer)) != -1) bytes.write(buffer, 0, count);
+        long totalBytes = 0L;
+        while ((count = input.read(buffer)) != -1) {
+          totalBytes += count;
+          if (totalBytes > 2L * 1024L * 1024L) {
+            throw new java.io.IOException("Playback queue exceeded 2 MiB while reading");
+          }
+          bytes.write(buffer, 0, count);
+        }
       }
       org.json.JSONArray entries = new org.json.JSONArray(
           new String(bytes.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
