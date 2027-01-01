@@ -517,7 +517,22 @@ public class LocalMediaActivity extends Activity {
       android.util.Log.w("MantingDrama", "Could not persist local playback queue", e);
       Toast.makeText(this, "播放列表创建失败，将尝试播放当前文件。", Toast.LENGTH_LONG).show();
     }
-    startActivity(intent);
+    if (item.audio) {
+      Intent playback = new Intent(this, MantingPlaybackService.class);
+      playback.putExtra(MantingPlaybackService.EXTRA_PLAYLIST_FILE, queueFile.getAbsolutePath());
+      playback.putExtra(MantingPlaybackService.EXTRA_START_INDEX, startIndex);
+      try {
+        if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(playback);
+        else startService(playback);
+        Toast.makeText(this, "已开始后台音乐播放，可返回首页使用播放控件。", Toast.LENGTH_SHORT).show();
+        finish();
+      } catch (Exception e) {
+        android.util.Log.e("MantingDrama", "Could not start background audio playback", e);
+        Toast.makeText(this, "后台音乐服务启动失败，请重试。", Toast.LENGTH_LONG).show();
+      }
+    } else {
+      startActivity(intent);
+    }
   }
 
   private Button button(String value) {
