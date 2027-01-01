@@ -56,3 +56,11 @@
 
 - PR Check #221（run 53080008876）复查发现 `internal/core/core_test.go` 仍未通过 gofmt；日志定位为 `dialWS` 与 `readBridgeRequest` 之间多余空行，而非先前空白字符行。已删除多余空行并提交 `999f35860cbf326f3c6027cef62a18e28ca48390`，等待后续 CI 复验。#221 的 PR gate 通过，但 gofmt job失败；快速测试、Race detector、Android JVM 单测当时仍运行，未提前记录结果。
 - Build #325 的 APK build/upload job成功，artifact `18377342617`（266,206,539 bytes，SHA-256 `495befa69489125bfe8858b11ae2cb41e39b8910d4c8b8d1092c3bbf041a0db8`）；Android 9/API 28 smoke job `164368756157`仍在执行。本轮未执行Android 9全功能逐项点击、USB实际媒体播放或康佳H8 Pro实机验收，未修改验收矩阵。
+
+
+## 2027-01-01 最新分支与 CI 对齐复核
+- 核对分支 `manting-acceptance-fix` 当前 HEAD 为 `b8f6a5802ea415df6214b511a8f0c8e6d5ab2bfe`；PR #10 的 head 也指向该提交。工作队列当前共有 146 个 checkbox，其中 56 个已勾选，总进度按队列口径为 38.4%。此前 45/111 的 40.5% 属于旧基线，不再作为当前总进度。
+- PR Check run `53082978843` 与 APK Build run `53082978839` 实际触发时记录的 head SHA 是父提交 `e2294e1b364ff3d4949de5727bd1ed3fb88e9d23`，早于自动生成 contract fixture 的提交 `b8f6a580`；因此这两轮 CI 不能作为最新 HEAD 的验收证据。
+- 旧 SHA 的 Race detector job `164376920290` 失败，日志明确报告 `TestContractFixturesInSync` fixture 与 Go wire structs 不同步；同一日志未检索到 `WARNING: DATA RACE`，但因测试 job 失败，Race 检查仍记为失败，不能勾选通过。该结果与其 checkout 早于 fixture 自动提交的时间线一致，需在 b8f6a580 之后的新 PR run 复验。
+- 旧 SHA 的 gofmt / 跨平台 go vet job `164376920438` 成功；PR 描述与产物门禁 job `164376920267` 成功。Go 快速测试 job `164376920272` 与 Android JVM 单元测试 job `164376920084` 在本次复核时仍运行中。APK Build job `164378086305` 的 APK 编译步骤成功，上传步骤当时仍运行中；这些均不是最新 HEAD 的最终结论。
+- 本次仅追加复核记录，没有改写此前日期条目，也没有修改验收矩阵或把基础 APK smoke test 记作完整功能验收。Android 9 全功能逐项点击/截图、USB 实际扫描与连续播放、康佳 H8 Pro 实机验收仍未完成。
