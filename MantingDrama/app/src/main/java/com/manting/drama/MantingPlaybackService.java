@@ -94,7 +94,14 @@ public final class MantingPlaybackService extends MediaSessionService {
       try (FileInputStream input = new FileInputStream(queueFile)) {
         byte[] buffer = new byte[8192];
         int count;
-        while ((count = input.read(buffer)) != -1) bytes.write(buffer, 0, count);
+        long totalBytes = 0L;
+        while ((count = input.read(buffer)) != -1) {
+          totalBytes += count;
+          if (totalBytes > 2L * 1024L * 1024L) {
+            throw new java.io.IOException("Audio playlist exceeded 2 MiB while reading");
+          }
+          bytes.write(buffer, 0, count);
+        }
       }
       JSONArray entries = new JSONArray(
           new String(bytes.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
