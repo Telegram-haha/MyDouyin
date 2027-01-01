@@ -445,6 +445,7 @@ public class LocalMediaActivity extends Activity {
         if (hitVisitLimit) summary += " 本次检查已达到 " + MAX_VISITED_ENTRIES + " 个目录/文件节点上限，请按子文件夹分批扫描。";
         if (hitPendingLimit) summary += " 为保护低内存设备，目录待处理队列达到 " + MAX_PENDING_ENTRIES + " 项上限；如有遗漏，请按子文件夹分批扫描。";
         status.setText(summary);
+        refreshStorageStatus();
         scanning = false;
         scanButton.setEnabled(true);
       });
