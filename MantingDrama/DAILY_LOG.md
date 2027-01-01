@@ -71,3 +71,9 @@
 - [x] 在前一提交 `abbc4bba2f903e13d7ae1207960ee709605d438a` 的 PR Check 中，Race detector job `164379082973` 成功，跨平台 go vet/gofmt job `164379082980` 成功，PR gate job `164379083046` 成功。
 - [ ] 同一轮的 Go 快速测试 job `164379082632` 与 Android JVM 单测 job `164379082988` 在提交封面实现时仍运行中；APK Build run `53083664760` 的 APK 构建仍运行中。新提交 `6ccf344` 的测试/构建结果待确认，不得沿用父提交结果替代。
 - [ ] 尚未执行真实音频文件专辑封面显示、后台播放/切歌/Seek 操作的 Android 9 全功能验收；USB扫描和康佳 H8 Pro 实机验收仍未完成。
+
+
+## 2027-01-01 本地媒体播放队列内存保护
+- [x] 在 `MantingPlaybackService.loadPlaylist()` 与 `PlayerActivity.loadPlaylistFromCacheFile()` 中加入内部播放队列 JSON 文件大小上限：超过 2 MiB 即拒绝读取；仍只接受应用缓存目录内的队列文件。这样可避免异常/损坏队列文件被无界读入内存，对低内存 Android TV 设备提供额外保护。提交：`47f96372c9b2b3af11d7a2d5e308e8920cf9ac2b`、`bfe04061bebe410cbebc9cb77d7daa785e87e5e2`。
+- [ ] 该保护尚未通过最新 Android JVM/模拟器回归验证；不能将代码提交记为播放功能验收通过。最新 HEAD 为 `bfe04061bebe410cbebc9cb77d7daa785e87e5e2`，PR Check run `53084485458` 与 APK Build run `53084485465` 已创建，当前均为 pending。
+- [ ] USB 实际扫描、音频后台连续播放、视频连续播放、首页封面真实显示和康佳 H8 Pro 实机验收仍需设备验证。
