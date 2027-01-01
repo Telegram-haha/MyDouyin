@@ -91,7 +91,8 @@
 - [ ] 等待 GitHub CI 构建、静态完整性检查和 Android 9 模拟器安装/播放回归。
 - [ ] 康佳投影仪实机验证 U 盘识别、MP3、M4A、MP4 播放及拔插行为；尚未实机验收。
 
-- [ ] 2026-12-30：本地音频新增共享 MediaSessionService，PlayerActivity 音频分支改用 MediaController，视频仍走原 ExoPlayer；待 CI/API 28 实测，首页面板控制、歌曲封面/歌手信息接线仍未完成。
+- [ ] 共享后台音乐播放服务与 MediaSession：此前记录称已新增 MediaSessionService/MediaController；2027-01-01 代码审计发现 app 源码树中不存在该 Service 类，AndroidManifest.xml 也未注册服务，PlayerActivity 仍在 Activity 内创建并释放 ExoPlayer。该项实际未实现，须先补齐 Service、MediaSession、前台播放通知及 MediaController，再接通首页控制；不得沿用此前“已新增”的记录。
+- [ ] USB 状态探测异步化：提交 00d7442 将卷探测移至单线程执行器并丢弃过期结果，提交 3d56f4d 在 Activity 销毁时使待处理回调失效；等待最新提交 CI 编译及 Android 9/实机验证，未验证前不计入通过。
 ## P0 — 跨平台本地媒体能力设计
 - [ ] Windows：通过用户授权文件夹/可移动卷监听，发现新磁盘后按设置提示扫描；支持本地音乐和视频。
 - [ ] macOS：使用系统文件选择器和安全书签授权访问文件夹/外置磁盘；用户允许后监听卷挂载。
