@@ -395,7 +395,7 @@ public class MainActivity extends Activity {
     rootView.setPadding(dp(14),dp(12),dp(14),dp(12));
     sideNav = new LinearLayout(this); sideNav.setOrientation(LinearLayout.VERTICAL);
     sideNav.setPadding(dp(10),dp(10),dp(10),dp(10)); sideNav.setBackground(glassSurface(18));
-    int railWidth = Math.max(dp(150), pxToDp(getResources().getDisplayMetrics().widthPixels * 0.167f) - dp(14));
+    int railWidth = Math.max(dp(150), pxToDp(getResources().getDisplayMetrics().widthPixels * 0.20f) - dp(14));
     rootView.addView(sideNav,new LinearLayout.LayoutParams(railWidth,-1));
     LinearLayout brand = new LinearLayout(this); brand.setOrientation(LinearLayout.HORIZONTAL); brand.setGravity(Gravity.CENTER_VERTICAL);
     brand.setPadding(dp(8),dp(8),dp(4),dp(20));
@@ -704,7 +704,7 @@ public class MainActivity extends Activity {
     HorizontalScrollView hs = new HorizontalScrollView(this);
     hs.setHorizontalScrollBarEnabled(false);
     hs.addView(hotRow);
-    int panelHeight = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.473f);
+    int panelHeight = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.62f);
     int posterHeight = Math.max(dp(180), panelHeight - dp(92));
     trending.addView(hs, new LinearLayout.LayoutParams(-1, posterHeight));
 
