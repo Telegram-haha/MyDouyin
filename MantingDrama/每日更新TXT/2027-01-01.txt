@@ -153,3 +153,14 @@
 - 工作队列重新核对：56 项已完成、91 项未完成，共 147 项，38.1%。本轮没有更改 WORK_QUEUE.md 或验收矩阵，不重复计算 APK 构建和基础 smoke 成果。
 - 尚未完成：Android 9 全功能逐项点击及逐项截图、后台音乐完整控制与连续播放、USB 双盘和实际媒体扫描播放、康佳 H8 Pro 实机验收。
 - 下一轮先定位并解决上述三处测试失败，再以新 HEAD 重新跑完整 CI；所有失败历史保留，只有新一轮实际通过后才能更新状态。
+
+
+[12:13 Asia/Singapore] 最新分支与测试问题追踪
+
+- 当前分支 manting-acceptance-fix HEAD：7840b655f8e77a46a71dc92119ef2dac93c5ef6b。最新提交只为 PhoneZhihu1318Test 增加等待问题元数据加载的同步条件；等待新 CI 验证。
+- PR Check run 53086762873（#243）仍 pending，尚无 job 结果。APK Build run 53086762887（#347）正在执行 APK 构建步骤，上传与 Android 9 smoke 尚未开始。
+- 旧 Go 快速测试日志确认 TestDyMusicLoop1481 点击“单曲循环”时提示层仍遮挡点击区域。当前源码包含等待提示消退逻辑，但最新 PR Check 尚未给出结果；未宣称修复通过。
+- BiliSponsor1140Test 仍在 pixelsLike() helper 第112行失败。旧日志只有 IllegalArgumentException 类型和行号，缺少异常消息/完整栈；现有证据不足以区分截图根视图、图形环境或尺寸原因，本轮未盲目修改。
+- Zhihu 测试已补等待条件，仍待最新 CI 验证。未屏蔽任何测试。
+- 本轮只核查代码、提交差异、CI状态和日志，没有改动业务代码/WORK_QUEUE/ACCEPTANCE_MATRIX；总进度仍56/147（38.1%）。
+- 尚未完成 Android 9 全功能逐项点击截图、USB 实际扫描连续播放及康佳 H8 Pro 实机验收。
