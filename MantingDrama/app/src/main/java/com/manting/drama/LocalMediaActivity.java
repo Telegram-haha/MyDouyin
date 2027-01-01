@@ -518,6 +518,10 @@ public class LocalMediaActivity extends Activity {
       Toast.makeText(this, "播放列表创建失败，将尝试播放当前文件。", Toast.LENGTH_LONG).show();
     }
     if (item.audio) {
+      if (!queueFile.isFile()) {
+        Toast.makeText(this, "播放列表文件未能创建，暂时无法开始后台播放。", Toast.LENGTH_LONG).show();
+        return;
+      }
       Intent playback = new Intent(this, MantingPlaybackService.class);
       playback.putExtra(MantingPlaybackService.EXTRA_PLAYLIST_FILE, queueFile.getAbsolutePath());
       playback.putExtra(MantingPlaybackService.EXTRA_START_INDEX, startIndex);
