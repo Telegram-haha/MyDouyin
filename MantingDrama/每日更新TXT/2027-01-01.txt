@@ -107,3 +107,17 @@
 
 - 上一条记录在 09:42 核查时对应的 PR Check #182（run 53070696761）与 Build #286（run 53070696676）均以旧 HEAD 355d427f13d507bee0a5f49eb4dca063ad7e117a 运行；PR Check 当时 in_progress，Build 当时 pending。
 - 本条进度记录提交后，分支 HEAD 更新为 dd932e6173679a4e9aa7903f84d8a175222efd54（仅追加每日记录）。因此上述 CI 运行不能证明 dd932e6 这一最新文档提交已完成门禁；需重新核对其对应运行。Build #286 当前仍不是最新 HEAD 的构建证据。
+
+
+[09:46 Asia/Singapore] C线首轮 MediaSession 后台音乐播放实现
+
+- 本轮修改文件：
+  - MantingDrama/app/build.gradle：增加与现有 Media3 1.11.1 版本一致的 media3-session 依赖。
+  - MantingDrama/app/src/main/AndroidManifest.xml：声明 FOREGROUND_SERVICE 权限，并注册 MantingPlaybackService，媒体播放前台服务类型为 mediaPlayback，加入 Media3 MediaSessionService action。
+  - MantingDrama/app/src/main/java/com/manting/drama/MantingPlaybackService.java：新增共享 ExoPlayer + MediaSession 服务；读取应用缓存目录内的本地音频队列 JSON，校验队列文件路径位于 app cache 内，并只接受 content/file/https URI；加载播放列表并启动播放；配置媒体音频属性与耳机拔出/音频变更时暂停（handleAudioBecomingNoisy）。
+  - MantingDrama/app/src/main/java/com/manting/drama/LocalMediaActivity.java：用户选择本地音频后，将混合扫描结果中的音频子队列交给后台服务，启动成功后返回上一页；视频仍走原 PlayerActivity，未迁移。
+  - MantingDrama/app/src/main/java/com/manting/drama/MainActivity.java：首页建立 MediaController，接入上一首、播放/暂停、下一首与当前播放队列；显示当前媒体标题及本地媒体来源状态；控制器异步连接回调切回主线程，并在 Activity 停止时释放连接。
+- 代码提交序列：669d451（Media3 session依赖）、942b44a（Manifest服务声明）、9ae4920（本地音频转后台服务）、6ad7c3b（新增服务实现）、e2775ec（首页控制器接入）、52162d4（异步控制器生命周期保护）、473f343（队列文件缺失保护）、1fe8f34（首页控件重复赋值清理）、51bd0b6（修正 MediaSession.ControllerInfo 方法签名）、5e838d7（控制器回调切回主线程）；工作队列状态说明提交 78b952a。
+- 当前实现范围：本地音频队列已接入后台服务和首页媒体控制；在线音频、PlayerActivity 视频/在线播放迁移、播放进度持久化、专辑封面、服务被系统回收后的恢复、音频焦点边界、USB 移除行为尚未完成。不得将本轮描述为完整播放器迁移。
+- 代码核查已修正 MediaSession.ControllerInfo 参数类型、首页控制器异步回调线程及播放列表文件缺失处理。尚未取得 CI 编译结果；没有本地 Gradle 构建环境，本轮未执行本地编译。
+- 未完成验证：最新 HEAD 对应 GitHub Build/签名/APK 产物门禁；Android 9/API 28 模拟器后台播放、通知、首页控件、队列连续播放；康佳 H8 Pro 实机测试。没有勾选 WORK_QUEUE 或 ACCEPTANCE_MATRIX 的验收通过项。
