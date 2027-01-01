@@ -330,6 +330,7 @@ public class LocalMediaActivity extends Activity {
     for (String item : trees) saved.put(item);
     getSharedPreferences(PREFS, MODE_PRIVATE).edit()
         .putString(KEY_TREES, saved.toString()).apply();
+    refreshStorageStatus();
     Uri target = Uri.parse(value);
     for (android.content.UriPermission permission : getContentResolver().getPersistedUriPermissions()) {
       if (!target.equals(permission.getUri())) continue;
