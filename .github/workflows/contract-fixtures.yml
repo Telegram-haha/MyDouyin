@@ -12,7 +12,7 @@ on:
       - ".github/workflows/contract-fixtures.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   generate:
@@ -34,3 +34,12 @@ jobs:
           path: internal/core/testdata/contract_fixtures.json
           if-no-files-found: error
           retention-days: 7
+      - name: Commit generated fixture when changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add internal/core/testdata/contract_fixtures.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Go contract fixtures [skip ci]"
+            git push
+          fi
