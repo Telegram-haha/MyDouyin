@@ -72,3 +72,13 @@
 - ACCEPTANCE_MATRIX.md：61/61 项仍为待测，验证通过 0/61。Android 9 API 28 模拟器逐项截图验收及康佳 H8 Pro 实机验收均未完成。
 - Build #279 / PR Check #175 因后续分支提交而取消；Build #280 / PR Check #176 亦取消。当前分支最新 HEAD 为本报告文档提交后触发的 Build #281（run 53070106094，pending）及 PR Check #177（run 53070106093，queued），均须等待最终结果；旧 Build #266 不代表本轮最新 USB 改动已通过。
 - 本日结论：D线已新增 USB 卷状态异步探测与销毁回调保护代码；构建门禁仍待最终结果；首页音乐后台服务/MediaSession 与首页控制仍未实现；B 浏览器剩余功能、C 合法免费内容实播验证、E 全量端到端验收仍未完成。
+
+
+[09:39 Asia/Singapore] D线 USB 写入探测健壮性修复
+
+- 修改文件：MantingDrama/app/src/main/java/com/manting/drama/UsbStorageManager.java。
+- 代码提交：c7fa5f584c144a982741da1de66071430b890dd0（Use unique temporary files for USB write checks）。
+- 修复内容：原实现使用固定文件名 `.manting_write_test` 检查 USB 可写性；若应用在上一次检查时异常退出、留下同名探测文件，下一次 `createNewFile()` 会返回 false，可能把实际可写的 USB 卷误判为不可用。本次改为在目标卷目录创建唯一临时探测文件并尝试删除，避免固定文件名残留造成的误判。
+- 代码层面核对：仅调整可写性探测文件的创建方式，未扩大存储访问权限，仍只检查 Android 为应用提供的外部专属目录；没有绕过 SAF 授权。
+- 验证状态：尚未取得该提交对应的 CI 构建结果；未在 Android 9/API 28 模拟器或康佳 H8 Pro 实测 USB 插拔、只读卷、空间不足及残留探测文件场景。不得标记为验证通过。
+- 本轮最新代码 HEAD 为 c7fa5f584c144a982741da1de66071430b890dd0；GitHub Actions 对应运行尚未出现在提交运行列表中，后续需核对最新 HEAD 的构建/签名/APK 产物门禁。
