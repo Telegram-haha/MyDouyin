@@ -58,9 +58,21 @@ func TestProxySystemAndResolver(t *testing.T) {
 
 // Android reports its system proxy at run time: it wins over what the OS
 // commands read, an explicit setting wins over it, and "" clears it.
-func TestResolverBypassesLoopbackForEveryProxySource(t *testing.T) {
+func TestResolverKeepsExplicitProxyForLoopbackDestinations(t *testing.T) {
 	var r Resolver
-	if err := r.Set("http://192.0.2.10:8080"); err != nil {
+	if err := r.Set("http://127.0.0.1:8080"); err != nil {
+		t.Fatal(err)
+	}
+	for _, raw := range []string{"http://localhost:1234/", "http://127.0.0.1:1234/", "http://[::1]:1234/"} {
+		req, err := http.NewRequest(http.MethodGet, raw, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := r.Proxy(req); err != nil || got == nil || got.Host != "127.0.0.1:8080" {
+			t.Errorf("explicit proxy for %s = %v, %v; want configured proxy", raw, got, err)
+		}
+	}
+	if err := r.Set(""); err != nil {
 		t.Fatal(err)
 	}
 	for _, raw := range []string{"http://localhost:1234/", "http://127.0.0.1:1234/", "http://[::1]:1234/"} {
@@ -69,12 +81,14 @@ func TestResolverBypassesLoopbackForEveryProxySource(t *testing.T) {
 			t.Fatal(err)
 		}
 		if got, err := r.Proxy(req); err != nil || got != nil {
-			t.Errorf("loopback proxy for %s = %v, %v; want direct", raw, got, err)
+			t.Errorf("automatic loopback proxy for %s = %v, %v; want direct", raw, got, err)
 		}
 	}
 	req, _ := http.NewRequest(http.MethodGet, "http://192.0.2.20:1234/", nil)
-	if got, err := r.Proxy(req); err != nil || got == nil || got.Host != "192.0.2.10:8080" {
-		t.Errorf("non-loopback explicit proxy = %v, %v", got, err)
+	if got, err := r.Proxy(req); err != nil {
+		t.Errorf("non-loopback automatic proxy lookup failed: %v", err)
+	} else if got != nil && got.Host == "127.0.0.1:8080" {
+		t.Errorf("cleared explicit proxy still active: %v", got)
 	}
 }
 
