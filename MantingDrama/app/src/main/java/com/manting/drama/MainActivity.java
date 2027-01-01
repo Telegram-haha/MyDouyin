@@ -343,19 +343,24 @@ public class MainActivity extends Activity {
 
   private void updateHomeStatus() {
     if (wifiStatusView != null) {
+      String networkStatus;
       try {
         android.net.ConnectivityManager manager =
             (android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
         android.net.NetworkInfo network = manager == null ? null : manager.getActiveNetworkInfo();
         if (network == null || !network.isConnected()) {
-          wifiStatusView.setText("Wi-Fi 未连接");
+          networkStatus = "Wi-Fi 未连接";
         } else {
-          wifiStatusView.setText(network.getType() == android.net.ConnectivityManager.TYPE_WIFI
-              ? "Wi-Fi 已连接" : "网络已连接");
+          networkStatus = network.getType() == android.net.ConnectivityManager.TYPE_WIFI
+              ? "Wi-Fi 已连接" : "网络已连接";
         }
       } catch (Exception e) {
-        wifiStatusView.setText("网络状态未知");
+        networkStatus = "网络状态未知";
       }
+      // Keep the approved compact status glyph; expose connection details to accessibility
+      // instead of replacing it with long text that wraps on 1080p TV layouts.
+      wifiStatusView.setText("⌁");
+      wifiStatusView.setContentDescription(networkStatus);
     }
     if (clockStatusView != null) {
       clockStatusView.setText(new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
