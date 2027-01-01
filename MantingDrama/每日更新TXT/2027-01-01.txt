@@ -183,3 +183,13 @@
 - Android 9/API 28 模拟器 smoke job 164407775616 已开始，当前下载 APK；安装、启动与 D-pad 检查仍待完成，不能提前记为通过。
 - PR Check run 53091990623 的 PR gate、跨平台 go vet/gofmt、Race detector 已成功；Go 快速测试和 Android JVM 单测仍运行中，最终结论待定。
 - 本轮未修改 WORK_QUEUE 或 ACCEPTANCE_MATRIX，总进度保持 56/147（38.1%）。APK 构建不等于完整功能验收；Android 9 全功能逐项点击截图、USB 实际扫描/连续播放和康佳 H8 Pro 实机验收仍未完成。
+
+
+[13:24 Asia/Singapore] 最新 CI 结果复核与失败项定位
+
+- 当前分支 HEAD（日志追加前）为 a75f135fa909657f6a89e1b1dd4cb6e18b2674e0。PR Check run 53092789486 最终失败；PR门禁、跨平台 go vet/gofmt、Race detector 通过，Go 快速测试与 Android JVM 单测失败。
+- Go 快速测试两项失败：TestDyMusicLoop1481 在 dy_music_1481_test.go:242 等待“单曲循环”提示消失 5 秒仍未消失；TestCompanionTwitterSyncAndNonDestructivePluginAuthMerge 在 internal/core/companion_test.go:824 等待 WebSocket EvToast 事件时 reader 超时。两项根因仍需继续确认。
+- Android JVM 1309 项中 3 项失败：PhoneLongPlayerTest.douyinLiveRoomSendsACommentIntoItsChatOnce 等待 liveChatItems 超时；BiliSponsor1140Test 的 Compose captureToImage().toPixelMap() 在第116行仍抛 IllegalArgumentException；TvSingleModeSearchAndContextMenuTest.touchSearchRetainsCursorAndCardsAcrossVerification 在分页加载状态等待处超时。未屏蔽或删除任何断言。
+- APK Build run 53092789515 成功，artifact 18383550512（266,208,140 bytes）；Android 9/API 28 smoke job 164409577828 成功。该结果仅为安装/启动/D-pad基础冒烟，不是全功能验收。
+- 本轮只进一步检查 CI 日志与测试代码，并追加 DAILY_LOG；未改业务代码、WORK_QUEUE 或 ACCEPTANCE_MATRIX。进度仍 56/147（38.1%）。
+- 后续：取得 5 项失败的完整根因证据后再做最小修复，重新运行 PR Check；继续完成 Android 9 全功能逐项点击截图、USB实际扫描播放与康佳 H8 Pro 实机验收。
