@@ -9,3 +9,8 @@
 - 按用户最新产品约束收敛视觉设置：主题固定为唯一“月光淡紫”，移除多主题配色切换和自定义图片壁纸上传/权限处理；保留内置壁纸库与恢复默认。该修改尚待新 CI 与 Android 9 页面回归验收。
 - 最新提交 `5662f31` 的 APK 工作流在项目自检阶段失败：`verify-project.py` 仍硬编码要求五套主题和自定义壁纸上传，与最新产品约束冲突；现修订自检规则为单一月光淡紫主题、内置壁纸库、禁用自定义上传，不跳过其他完整性检查。
 - 本次记录的是代码修改与CI状态；未进行真实 Android 9 全功能逐项点击验收，也未进行康佳 H8 Pro 实机测试。验收矩阵不得据此勾选通过。
+
+- 复核最新 commit `70c2610`：APK Build run `53075156882` 构建与上传成功，Android 9/API 28 模拟器安装、启动和 D-pad smoke job `164352566388` 最终通过；该结果仅是冒烟测试，不等于全部功能入口验收。
+- PR Check run `53075156870`：PR 门禁与 Go vet/gofmt 通过；Race detector 失败，定位到 `TestLiveCommentPageReadinessScriptAndDiagnostics` 与 `awaitLiveCommentPage` 之间共享状态的数据竞争。快速测试及 Android JVM 单元测试复核时仍在运行。
+- Race/快速测试日志还显示多项 Go 测试失败，包含 WebView bridge 断言不一致、测试 HTTP server 请求超时/镜像不可达、TVBox/YouTube proxy 断言及 `TestContractFixturesInSync` fixture 不同步。上述问题需按实际原因分别处理；本轮没有修改或屏蔽这些测试。
+- 本轮未执行 Android 9 全功能逐项点击、USB 实际扫描播放或康佳 H8 Pro 实机测试；验收矩阵不因 APK smoke test 通过而勾选。
