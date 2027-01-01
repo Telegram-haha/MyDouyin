@@ -234,11 +234,11 @@ func TestDyMusicLoop1481(t *testing.T) {
 	// Wait for it to leave the hit area before checking the next control.
 	tt.Move(600, 300)
 	toastDeadline := time.Now().Add(5 * time.Second)
-	for tt.HasText("顺序播放：播完接着放下一首") && time.Now().Before(toastDeadline) {
+	for tt.HasText("单曲循环：播完重新播放这一首") && time.Now().Before(toastDeadline) {
 		tt.Frame()
 		time.Sleep(25 * time.Millisecond)
 	}
-	if tt.HasText("顺序播放：播完接着放下一首") {
+	if tt.HasText("单曲循环：播完重新播放这一首") {
 		t.Fatal("the playback-mode toast did not expire")
 	}
 	clickMusic1481(t, tt, "下一首")
