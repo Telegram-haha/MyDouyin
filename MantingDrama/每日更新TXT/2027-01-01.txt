@@ -82,3 +82,11 @@
 - 代码层面核对：仅调整可写性探测文件的创建方式，未扩大存储访问权限，仍只检查 Android 为应用提供的外部专属目录；没有绕过 SAF 授权。
 - 验证状态：尚未取得该提交对应的 CI 构建结果；未在 Android 9/API 28 模拟器或康佳 H8 Pro 实测 USB 插拔、只读卷、空间不足及残留探测文件场景。不得标记为验证通过。
 - 本轮最新代码 HEAD 为 c7fa5f584c144a982741da1de66071430b890dd0；GitHub Actions 对应运行尚未出现在提交运行列表中，后续需核对最新 HEAD 的构建/签名/APK 产物门禁。
+
+
+[09:40 Asia/Singapore] D线 USB 写入探测清理失败保护
+
+- 修改文件：MantingDrama/app/src/main/java/com/manting/drama/UsbStorageManager.java。
+- 代码提交：47fadad29638b8984a32a2284670e96d063b4581（Reject USB volumes when write probe cleanup fails）。
+- 修复内容：进一步检查临时写入探测文件的删除结果；如果探测文件无法删除，则记录警告并跳过该卷，不将其报告为可安全写入的缓存卷，避免在 U 盘留下测试文件或将异常卷误用作缓存目录。
+- 验证状态：属于代码级防护修改，尚未获得该提交对应的 CI 构建结果；尚未在 Android 9/API 28 模拟器或康佳 H8 Pro 实测只读卷、文件系统异常、拔出时序和正常可写卷。USB功能验收仍未通过。
