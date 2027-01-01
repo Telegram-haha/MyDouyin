@@ -54,7 +54,7 @@ func (c *Core) liveComment(r *http.Request) (any, error) {
 	return LiveCommentResult{Item: item}, nil
 }
 
-var (
+const (
 	liveCommentReadyTimeout = 25 * time.Second
 	liveCommentEvalTimeout  = 10 * time.Second
 	liveCommentPoll         = 400 * time.Millisecond
@@ -115,9 +115,15 @@ func (e *env) sendDouyinLiveComment(ctx context.Context, room func(context.Conte
 // script needs, its signing (window.bdms) loaded, muting and pausing its own
 // player meanwhile: the app plays the room, the hidden page only signs.
 func awaitLiveCommentPage(ctx context.Context, e *env, eval func(context.Context, string) (any, error), webRID string) error {
+	return awaitLiveCommentPageWithTiming(ctx, e, eval, webRID, liveCommentReadyTimeout, liveCommentPoll)
+}
+
+// awaitLiveCommentPageWithTiming keeps timeout tuning local to each invocation,
+// so tests never mutate process-wide timing state while another request is polling.
+func awaitLiveCommentPageWithTiming(ctx context.Context, e *env, eval func(context.Context, string) (any, error), webRID string, readyTimeout, pollInterval time.Duration) error {
 	check := `document.querySelectorAll('video,audio').forEach(m => { m.muted = true; try { m.pause(); } catch (_) {} });
 ` + dy.LivePageCheck(webRID)
-	ready, cancel := context.WithTimeout(ctx, liveCommentReadyTimeout)
+	ready, cancel := context.WithTimeout(ctx, readyTimeout)
 	defer cancel()
 	lastDetail := "no response"
 	// A page still navigating (a WAF hop, a redirect) fails an eval; the
@@ -144,7 +150,7 @@ func awaitLiveCommentPage(ctx context.Context, e *env, eval func(context.Context
 			log.Printf("core: live_comment page timeout: %s", detail)
 			e.recordDiag("live_comment", http.StatusBadGateway, "page_timeout", detail)
 			return &Error{Status: http.StatusBadGateway, Code: "upstream", Message: errLiveCommentPage.Error(), Action: ActionRetry}
-		case <-time.After(liveCommentPoll):
+		case <-time.After(pollInterval):
 		}
 	}
 }
