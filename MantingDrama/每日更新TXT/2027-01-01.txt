@@ -143,3 +143,13 @@
 - 旧 Build #287 结论保持 FAILURE，不覆盖、不改写；本修复需由最新 HEAD 的新 CI 构建重新验证。
 - 旧 Build #287 的 Android 9 API 28 smoke test 因前置 APK 构建失败而 skipped，不能视为设备测试通过。
 - 本轮仍无成功 APK、签名门禁通过或设备验收证据；没有勾选 WORK_QUEUE/ACCEPTANCE_MATRIX 完成项。
+
+
+[当日追加] 最新 APK、测试结果与任务备份
+
+- 当前代码 HEAD 复核：本轮业务代码基线为 88e76726c6651d1493640ddebb37825690e99aff；本条及 DAILY_LOG.md 仅追加进度记录，不改动业务代码。
+- Build run 53084727148 已成功完成 APK 构建、上传；APK artifact ID 18380030868，大小 266,208,140 bytes。Android 9/API 28 模拟器基础 smoke job 164384477235 成功，完成安装、启动和 D-pad 步骤；不代表全部功能验收。
+- PR Check run 53084727107：PR 门禁、跨平台 go vet/gofmt、Race detector 成功；Go 快速测试失败于 TestDyMusicLoop1481（“单曲循环”点击被提示层挡住）；Android JVM 单测 1309 项中 2 项失败：BiliSponsor1140Test（IllegalArgumentException，:112）与 PhoneZhihu1318Test（AssertionError，:497）。两项 Android 失败目前只有测试位置，没有足够证据确认根因；不跳过、不屏蔽、不提前标记通过。
+- 工作队列重新核对：56 项已完成、91 项未完成，共 147 项，38.1%。本轮没有更改 WORK_QUEUE.md 或验收矩阵，不重复计算 APK 构建和基础 smoke 成果。
+- 尚未完成：Android 9 全功能逐项点击及逐项截图、后台音乐完整控制与连续播放、USB 双盘和实际媒体扫描播放、康佳 H8 Pro 实机验收。
+- 下一轮先定位并解决上述三处测试失败，再以新 HEAD 重新跑完整 CI；所有失败历史保留，只有新一轮实际通过后才能更新状态。
