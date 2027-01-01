@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"net/http"
 	"sync"
 	"time"
 
@@ -52,10 +53,30 @@ func (ev *events) subscribe() (chan Event, func()) {
 	}
 }
 
-// serve writes events to c until it closes, with a ping every 25 s so a
-// dead TV connection ends.
+// handler registers the subscriber before completing the WebSocket handshake.
+// A client can send its first command as soon as Dial returns; subscribing only
+// after Accept returned left a small window in which that first event was lost.
+func (ev *events) handler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ch, unsub := ev.subscribe()
+		c, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			unsub()
+			return
+		}
+		ev.serveSubscribed(r.Context(), c, ch, unsub)
+	}
+}
+
+// serve is kept for callers that already accepted a WebSocket connection.
 func (ev *events) serve(ctx context.Context, c *websocket.Conn) {
 	ch, unsub := ev.subscribe()
+	ev.serveSubscribed(ctx, c, ch, unsub)
+}
+
+// serveSubscribed writes events to c until it closes, with a ping every 25 s
+// so a dead TV connection ends.
+func (ev *events) serveSubscribed(ctx context.Context, c *websocket.Conn, ch <-chan Event, unsub func()) {
 	defer unsub()
 	ctx = c.CloseRead(ctx)
 	ping := time.NewTicker(25 * time.Second)
