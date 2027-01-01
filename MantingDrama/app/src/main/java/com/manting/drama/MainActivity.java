@@ -169,7 +169,15 @@ public class MainActivity extends Activity {
   private LanControlServer lanControlServer;
   private ListenableFuture<MediaController> musicControllerFuture;
   private MediaController musicController;
-  private TextView musicTitleView, musicSourceView, musicToggleView;
+  private TextView musicTitleView, musicSourceView, musicToggleView, musicTimeView;
+  private SeekBar musicProgressBar;
+  private boolean userSeekingMusic;
+  private final Runnable musicProgressTicker = new Runnable() {
+    @Override public void run() {
+      updateMusicProgress();
+      if (musicController != null) main.postDelayed(this, 1000L);
+    }
+  };
   private final Player.Listener homeMusicListener = new Player.Listener() {
     @Override public void onMediaMetadataChanged(MediaMetadata metadata) { updateMusicPanel(); }
     @Override public void onMediaItemTransition(androidx.media3.common.MediaItem item, int reason) { updateMusicPanel(); }
@@ -180,6 +188,8 @@ public class MainActivity extends Activity {
   @Override protected void onStart() {
     super.onStart();
     connectMusicController();
+    main.removeCallbacks(musicProgressTicker);
+    main.post(musicProgressTicker);
     main.removeCallbacks(homeStatusTicker);
     updateHomeStatus();
     main.postDelayed(homeStatusTicker, 60_000L);
@@ -206,6 +216,7 @@ public class MainActivity extends Activity {
 
   @Override protected void onStop() {
     disconnectMusicController();
+    main.removeCallbacks(musicProgressTicker);
     main.removeCallbacks(homeStatusTicker);
     if (lanControlServer != null) lanControlServer.stop();
     if (localMediaReceiver != null) {
@@ -266,6 +277,29 @@ public class MainActivity extends Activity {
       musicSourceView.setText("来源：" + source + (musicController.isPlaying() ? " · 正在播放" : " · 已暂停"));
     }
     if (musicToggleView != null) musicToggleView.setText(musicController.isPlaying() ? "暂停" : "播放");
+    updateMusicProgress();
+  }
+
+  private void updateMusicProgress() {
+    if (musicController == null || musicProgressBar == null || musicTimeView == null) return;
+    long duration = musicController.getDuration();
+    long position = musicController.getCurrentPosition();
+    if (duration <= 0 || duration == androidx.media3.common.C.TIME_UNSET) {
+      musicProgressBar.setEnabled(false);
+      musicProgressBar.setProgress(0);
+      musicTimeView.setText(formatMusicTime(position) + " / --:--");
+      return;
+    }
+    musicProgressBar.setEnabled(true);
+    if (!userSeekingMusic) {
+      musicProgressBar.setProgress((int) Math.min(1000L, Math.max(0L, position * 1000L / duration)));
+    }
+    musicTimeView.setText(formatMusicTime(position) + " / " + formatMusicTime(duration));
+  }
+
+  private String formatMusicTime(long millis) {
+    long seconds = Math.max(0L, millis / 1000L);
+    return String.format(java.util.Locale.ROOT, "%02d:%02d", seconds / 60L, seconds % 60L);
   }
 
   private void showHomePlaybackQueue() {
@@ -566,6 +600,33 @@ public class MainActivity extends Activity {
       bp.rightMargin = dp(4);
       controls.addView(button, bp);
     }
+    LinearLayout progressRow = new LinearLayout(this);
+    progressRow.setGravity(Gravity.CENTER_VERTICAL);
+    musicTimeView = label("00:00 / 00:00", 10, false, muted);
+    musicTimeView.setGravity(Gravity.CENTER);
+    musicTimeView.setMinWidth(dp(94));
+    musicProgressBar = new SeekBar(this);
+    musicProgressBar.setMax(1000);
+    musicProgressBar.setContentDescription("音乐播放进度");
+    musicProgressBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+      @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) { }
+      @Override public void onStartTrackingTouch(SeekBar bar) { userSeekingMusic = true; }
+      @Override public void onStopTrackingTouch(SeekBar bar) {
+        userSeekingMusic = false;
+        if (musicController != null) {
+          long duration = musicController.getDuration();
+          if (duration > 0 && duration != androidx.media3.common.C.TIME_UNSET) {
+            musicController.seekTo((duration * bar.getProgress()) / 1000L);
+          }
+        }
+      }
+    });
+    progressRow.addView(musicProgressBar, new LinearLayout.LayoutParams(0, dp(30), 1f));
+    progressRow.addView(musicTimeView);
+    LinearLayout.LayoutParams progressLp = new LinearLayout.LayoutParams(-1, dp(30));
+    progressLp.topMargin = dp(3);
+    music.addView(progressRow, progressLp);
+
     LinearLayout.LayoutParams controlsLp = new LinearLayout.LayoutParams(-1, dp(36));
     controlsLp.topMargin = dp(8);
     music.addView(controls, controlsLp);
