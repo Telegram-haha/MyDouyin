@@ -11,3 +11,7 @@
 - ACCEPTANCE_MATRIX.md 共 61 项，状态全部为“待测”，实际通过 0/61；其中 A构建6项、B互联网12项、C影视/直播/音乐17项、D界面/USB/本地媒体14项、E整合/设置/发布12项，全部待测。
 - 康佳 H8 Pro 实机：未取得安装、播放、遥控器、双USB及低内存实测通过证据。
 - 本次仅新增本日进度文件；未修改业务代码、WORK_QUEUE.md、ACCEPTANCE_MATRIX.md 或历史封存记录。
+
+[09:28 Asia/Singapore] 追加核对
+- 为保存本日核查结果，新增本日记录提交 c8a332be4feb8a4ea6551a1466ce50c4d6e56ff9；因此当前分支 HEAD 已推进至该文档提交。
+- Build #266 与 PR Check #162 均对应上一提交 1e381d13489e81e1570dd9891a3b98d461aea7cf，不对应当前 HEAD c8a332be4feb8a4ea6551a1466ce50c4d6e56ff9。当前 HEAD 尚无可核实的构建/签名/APK产物记录，A线严格最新提交门禁仍未通过。
