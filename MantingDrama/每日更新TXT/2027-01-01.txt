@@ -15,3 +15,11 @@
 [09:28 Asia/Singapore] 追加核对
 - 为保存本日核查结果，新增本日记录提交 c8a332be4feb8a4ea6551a1466ce50c4d6e56ff9；因此当前分支 HEAD 已推进至该文档提交。
 - Build #266 与 PR Check #162 均对应上一提交 1e381d13489e81e1570dd9891a3b98d461aea7cf，不对应当前 HEAD c8a332be4feb8a4ea6551a1466ce50c4d6e56ff9。当前 HEAD 尚无可核实的构建/签名/APK产物记录，A线严格最新提交门禁仍未通过。
+
+[09:34 Asia/Singapore] D线 USB 状态刷新改进
+
+- 修改文件：MantingDrama/app/src/main/java/com/manting/drama/LocalMediaActivity.java。
+- 提交：f0259594d909d917a3fa895425413b7b857e42f2（Refresh USB volume status on eject and removal）。
+- 变更：本地媒体页面的动态存储广播现在在挂载、卸载、弹出、移除及异常拔出事件发生时刷新 USB 可写卷状态；仅在挂载事件且用户启用提醒时弹出“选择并扫描”授权提示，不自动扫描未经授权目录。
+- 验证状态：对应最新提交的 Build #269（run 53069458476）和 PR Check #165（run 53069458438）已触发，当前仍 pending；尚不能标记编译或测试通过。尚未进行 Android 9 真实点击、双 USB 实测或康佳 H8 Pro 实机验收。
+- 本次只改 LocalMediaActivity.java 一个业务文件；未改播放器核心、构建配置、历史日期或验收矩阵。
