@@ -18,7 +18,7 @@ public final class MantingThemeComponents {
   public static final String KEY_GLASS_BLUR = "glass_blur_global";
   public static final int DEFAULT_GLASS_ALPHA = 204; // 80% opaque = 20% translucent
   public static final int DEFAULT_GLASS_BLUR = 20;   // independent blur strength
-  private static final int[][] GLASS_TINTS = {{43,27,73}};
+  private static final int[][] GLASS_TINTS = {{91,67,137}};
   private static final int[] FOCUS_TINTS = {0xD98558D8};
   private static final int[] SELECTED_TINTS = {0xC86F4DB7};
   private MantingThemeComponents() {}
