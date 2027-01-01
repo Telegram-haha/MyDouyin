@@ -42,3 +42,14 @@
 - 最新代码提交：90e2db6f4d5529cae0afa2c45ccc3d3ddc747a80；系统文件选择器返回时（包括用户取消选择）立即刷新 USB 可写卷状态，避免 UI 保留过期卷信息。
 - 该提交尚无对应完成的 Build/APK/Android 9 结果；前一提交的 Build #273 因分支继续更新而取消，不能作为通过证据。
 - 当日业务代码修改均局限于 LocalMediaActivity.java 的 USB 状态同步；仍未进行真实设备测试，WORK_QUEUE 和 ACCEPTANCE_MATRIX 未勾选。
+
+
+[09:35 Asia/Singapore] D线 USB 状态刷新性能改进与播放器核查
+
+- 修改文件：MantingDrama/app/src/main/java/com/manting/drama/LocalMediaActivity.java。
+- 代码提交：00d74429d0502c73171a673250b90edc09c66ec1（Move USB volume probing off the UI thread）。
+- 变更：USB 卷状态探测会检查外部卷挂载状态、目录可写性并创建/删除探测文件；此前 refreshStorageStatus() 在 Activity 主线程同步执行，慢速 U 盘可能造成界面卡顿。本次改为复用单线程扫描执行器异步探测，并用请求序号丢弃过期结果；Activity 退出或执行器关闭时安全忽略更新。
+- 代码检查：LocalMediaActivity 的广播回调运行于主线程，UI 更新通过主线程 Handler；目录扫描仍受待处理队列、访问节点及媒体条目上限约束。尚未在 Android 9 模拟器或康佳 H8 Pro 实测。
+- CI 核查：Build #275（run 53069631166）与 PR Check #171（run 53069631157）均为 cancelled，不是成功；二者 head SHA 为 90e2db6f，而当前分支曾继续推进，不能用旧 Build #266 代替最新源码门禁。
+- 播放器代码核查：PlayerActivity 当前仍在 Activity 内创建并释放 ExoPlayer；仓库 app 源码树未发现 MediaSessionService 类，AndroidManifest.xml 也未注册媒体会话服务。MainActivity 首页音乐面板的上一首/暂停/下一首仍显示“暂无播放曲目”提示，没有实际控制后台播放器。此前 WORK_QUEUE 中“2026-12-30 已新增共享 MediaSessionService”的记录与当前仓库代码不符，需后续更正并实现，不能据此标记完成。
+- 今日完成：提交 USB 状态异步刷新代码并完成播放器/服务结构核查。今日尚未完成：最新提交干净构建、签名与 APK 产物门禁；Android 9 全功能逐项点击截图；康佳 H8 Pro 实机验收；首页音乐面板真实接入播放器。
