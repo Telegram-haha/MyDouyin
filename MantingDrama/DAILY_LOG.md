@@ -82,3 +82,12 @@
 ## 2027-01-01 播放队列读取上限加固
 - [ ] 在上一轮 2 MiB 文件长度检查基础上，进一步为 `MantingPlaybackService` 与 `PlayerActivity` 的队列流式读取增加累计字节计数；即使文件在长度检查后发生变化，读取累计超过 2 MiB 也立即抛出 IOException 并停止继续分配内存。提交：`70f6711`、`be01101`。等待最新 PR CI、Android 构建与模拟器回归，未验证前不计为完成。
 - [ ] 本轮开始时 HEAD `e59c635d` 的 PR Check run `53084543523` 仍在运行，APK Build run `53084543538` 仍 pending；后续两个代码提交会触发新一轮验证。USB 实际扫描/播放、真实专辑封面和康佳 H8 Pro 实机验收仍未完成。
+
+
+## 2027-01-01 最新 CI 复核（HEAD 88e76726）
+- [x] 最新 HEAD 的 APK Build run 53084727148 已完成：APK 构建与上传成功，artifact ID 18380030868（266,208,140 bytes）；Android 9/API 28 模拟器基础 smoke job 164384477235 成功，完成 APK 安装、启动和 D-pad 步骤。该结果不代表全部功能逐项验收、USB 实际扫描播放或康佳 H8 Pro 实机验收。
+- [x] 同一 HEAD 的 PR Check 中，PR 门禁、跨平台 go vet/gofmt 与 Race detector 均成功；Race detector 本轮通过。
+- [ ] PR Check run 53084727107 最终失败，不能记为整体验收通过。Go 快速测试仅发现一项失败：`TestDyMusicLoop1481` 在点击“单曲循环”时被同屏提示层遮挡，测试报告点击位置不是目标控件；需进一步区分界面遮挡问题与测试时钟/提示消退机制问题，不得直接跳过测试。
+- [ ] Android JVM 单元测试完成 1309 项，其中 2 项失败：`BiliSponsor1140Test.tvSkipsBiliSponsorsWithItsOwnSwitchColorsTheBarAndOkTakesASkipBack`（IllegalArgumentException，BiliSponsor1140Test.kt:112）和 `PhoneZhihu1318Test.phoneZhihuFeedRendersRecommendAndHotAndOpensVerticalDetailNotNovelReader`（AssertionError，PhoneZhihu1318Test.kt:497）。当前 CI 日志只给出失败位置，尚未取得足够信息确认根因；不得猜测修复或屏蔽测试。
+- [ ] Android 9 全功能入口逐项点击及截图、后台音乐连续播放与首页控件、USB 双盘/实际扫描播放、康佳 H8 Pro 实机验收仍未完成。
+- 工作队列本次复核仍为 56 项已完成、91 项未完成，共 147 项（38.1%）；本轮只追加真实 CI 记录，不改变任务总数，不将构建或 smoke 结果重复计入已完成项。
