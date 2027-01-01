@@ -21,3 +21,5 @@
 - 复核 PR Check #209（run 53076111407）Race job 日志：此前直播评论 timing race 已不再出现在当前报告中；发现新的 `internal/netproxy.releaseCandidates` URL 指针并发读写竞争，读写分别发生在候选构造 `RawQuery` 赋值和下载 goroutine 的 `URL.String()`。已通过复制 `url.URL` 后再设置 RawQuery 修复，提交 `e2ffb4f`，等待下一轮 Race 结果。
 - 同次 Race 日志确认 `internal/core` 仍有多个测试失败：更新镜像本地测试服务器请求超时、镜像路径期望不一致、WebView bridge follow/login 测试失败，以及 contract fixtures 与 Go wire structs 不同步；本轮没有屏蔽这些测试，也未将其标记为通过。
 - APK Build #313（head `88849514`）已成功完成构建、APK ZIP 检查、包名/应用标签与 SDK 版本检查、ARMv7/x86_64 ABI 检查、签名验证及签名证书指纹匹配；APK artifact ID `18375852216`，大小 266,206,539 bytes。Android 9/API 28 smoke job 当时仍在执行，尚未记为通过。
+
+- Build #313 的 Android 9/API 28 emulator smoke job `164357102606` 最终通过：模拟器启动、APK 安装成功，`MainActivity` 启动状态为 `ok` 且进程存活；捕获并校验 1920×1080 横屏 PNG 首页截图；执行 D-pad 按键；AndroidRuntime logcat 未发现 `FATAL EXCEPTION`。诊断 artifact `18376750656`（1,198,028 bytes）。此结果仅证明该 APK 在 API 28 模拟器的基础安装/启动/遥控器冒烟路径通过，不代表全部功能逐项点击、播放、USB 扫描或康佳 H8 Pro 实机验收。
