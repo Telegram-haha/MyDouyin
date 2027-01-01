@@ -91,7 +91,7 @@
 - [ ] 等待 GitHub CI 构建、静态完整性检查和 Android 9 模拟器安装/播放回归。
 - [ ] 康佳投影仪实机验证 U 盘识别、MP3、M4A、MP4 播放及拔插行为；尚未实机验收。
 
-- [ ] 共享后台音乐播放服务与 MediaSession：2027-01-01 已提交首轮实现（Media3 `media3-session` 依赖、`MantingPlaybackService`/`MediaSession`、Manifest 前台媒体服务声明、LocalMediaActivity 音频队列交给服务播放、MainActivity 通过 MediaController 接通首页上一首/播放暂停/下一首/队列）；首页已补实时 SeekBar、当前/总时长及拖动定位，进度条按秒刷新并在用户拖动时暂停UI覆盖。当前仅覆盖本地音频队列，PlayerActivity 中的视频/在线媒体仍由 Activity 持有播放器。最新代码待 CI 编译、APK/签名门禁及 Android 9/API 28 实测，未验证前不计为完成；还需验证服务通知、退到后台连续播放、进程/任务移除、音频焦点、断点续播与 USB 拔出。
+- [ ] 共享后台音乐播放服务与 MediaSession：2027-01-01 已提交首轮实现（Media3 `media3-session` 依赖、`MantingPlaybackService`/`MediaSession`、Manifest 前台媒体服务声明、LocalMediaActivity 音频队列交给服务播放、MainActivity 通过 MediaController 接通首页上一首/播放暂停/下一首/队列）；首页已补实时 SeekBar、当前/总时长及拖动定位，进度条按秒刷新并在用户拖动时暂停UI覆盖。Build #287（head b24b12e）因 MainActivity 缺少 `java.util.ArrayList` import 编译失败，已在 544939e 修复，等待新 HEAD 门禁复验。当前仅覆盖本地音频队列，PlayerActivity 中的视频/在线媒体仍由 Activity 持有播放器。未验证前不计为完成；还需验证服务通知、退到后台连续播放、进程/任务移除、音频焦点、断点续播与 USB 拔出。
 - [ ] USB 状态探测异步化：提交 00d7442 将卷探测移至单线程执行器并丢弃过期结果，提交 3d56f4d 在 Activity 销毁时使待处理回调失效；等待最新提交 CI 编译及 Android 9/实机验证，未验证前不计入通过。
 ## P0 — 跨平台本地媒体能力设计
 - [ ] Windows：通过用户授权文件夹/可移动卷监听，发现新磁盘后按设置提示扫描；支持本地音乐和视频。
