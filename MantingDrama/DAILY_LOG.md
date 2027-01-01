@@ -140,3 +140,11 @@
 - 对照已成功的 APK 构建 run `53092789515`：它构建的是 `MantingDrama` 子工程，执行 `gradle -p MantingDrama assembleDebug`，不是 `tv/android` 工程；因此 APK 成功不能证明 `tv/android` JVM 单测构建配置正常。Android 9/API 28 smoke job `164409577828` 已成功完成安装、启动和 D-pad 基础冒烟，但仍不是全功能验收。
 - 本轮尚未修改业务代码、Gradle 依赖版本、WORK_QUEUE 或 ACCEPTANCE_MATRIX；因当前 Android 测试在测试执行前就被插件解析挡住，缺少证据决定安全修复版本。需要继续取得插件仓库元数据/Gradle --info 解析细节，确认 2.4.21 工件的真实发布情况或是否为仓库访问故障，再决定修复。
 - 总进度维持 56/147（38.1%）。本轮未把 APK 构建或 API 28 smoke 重复计入项目完成项。待办仍包括：解决 tv/android 插件解析；验证 Go 两项既有失败（音乐循环提示计时、配对 WebSocket EvToast 读取）；恢复并跑完 Android JVM 用例（直播评论、B站截图、搜索分页）；完成 Android 9 全功能逐项点击截图、USB 实际扫描/连续播放及康佳 H8 Pro 实机验收。
+
+
+## 2027-01-01 本轮继续推进：最新 CI 复查（13:31）
+- 最新分支 HEAD 为 `cdb4f2214cd3e60ebe49f159586acf15dfd87d08`。对应 PR Check run `53094514223`：Race detector、PR 门禁、跨平台 go vet/gofmt 已通过；Android TV 单元测试已进入实际运行步骤（不再停留在 Gradle 插件解析阶段）；Go 快速测试仍运行中。
+- APK Build run `53094514230` 仍处于 pending，尚未开始/完成构建，不能宣称已有新 APK。
+- 本轮未改业务代码、WORK_QUEUE 或 ACCEPTANCE_MATRIX；总进度保持 56/147（38.1%）。测试结果尚未最终确定，原有失败项是否解决仍待本轮 CI 完成后核对。
+- 本轮尝试读取运行中 job 的实时日志，GitHub 日志存储暂返回 BlobNotFound；当前只依据 GitHub job/step 状态汇报，不推断测试通过。待 CI 完成后继续检查 Android/Go 测试结果与 APK 构建产物。
+- Android 9 全功能逐项点击截图、USB 实际扫描/连续播放、康佳 H8 Pro 实机验收仍未完成；不将基础构建或 smoke 重复计入项目完成项。
