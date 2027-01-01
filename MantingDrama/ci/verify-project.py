@@ -74,16 +74,13 @@ wall_names = re.search(r"WALL_NAMES\s*=\s*\{([^}]+)\}", java)
 if not wall_names:
     fail("cannot locate the approved built-in theme library")
 names = re.findall(r'"([^"]+)"', wall_names.group(1))
-expected_themes = ["月光淡紫", "深海蓝境", "樱花绯粉", "琥珀古金", "竹林青岚"]
+expected_themes = ["月光淡紫"]
 if names != expected_themes:
-    fail("the five user-requested selectable themes must be present in the approved order")
-if 'THEME_KEY = "theme_style"' not in java or "showThemePicker()" not in java:
-    fail("persistent selectable theme settings are required")
-wallpaper_names_match = re.search(r"WALLPAPER_NAMES\s*=\s*\{([^}]+)\}", java)
-if not wallpaper_names_match:
-    fail("custom wallpaper metadata is missing")
-if not any(name in java for name in ("自定义首页壁纸", "自定义底层壁纸")) or "ACTION_OPEN_DOCUMENT" not in java:
-    fail("user-selectable custom wallpaper flow is required")
+    fail("only the single user-approved 月光淡紫 theme may be selectable")
+if 'THEME_KEY = "theme_style"' not in java or "themeIndex=0;" not in java:
+    fail("the single 月光淡紫 theme must remain fixed across launches")
+if "showThemePicker()" in java or "REQ_CUSTOM_WALLPAPER" in java or "自定义底层壁纸" in java:
+    fail("removed multi-theme and custom-wallpaper upload controls must not return")
 # Glass rendering is centralized in MantingThemeComponents. Validate the
 # shared component implementation rather than requiring its code to live in
 # MainActivity (which only consumes the shared API).
@@ -95,10 +92,10 @@ if "heroWallpaper" in java:
     fail("custom wallpaper must not replace the foreground hero/card layer")
 colors = re.search(r"WALL_COLORS\s*=\s*\{(.*?)\n  \};", java, re.S)
 if not colors:
-    fail("cannot locate the five built-in theme palettes")
+    fail("cannot locate the single built-in lavender theme palette")
 palette_count = len(re.findall(r"\{Color\.rgb\(", colors.group(1)))
-if palette_count != len(expected_themes):
-    fail("each selectable theme must have its own wallpaper palette")
+if palette_count != 1:
+    fail("the single lavender theme must have exactly one color palette")
 for theme_name in expected_themes:
     if theme_name not in java:
         fail(f"theme metadata is missing: {theme_name}")
@@ -134,12 +131,12 @@ if "暂无专辑封面" not in java or "黑胶唱片" in java:
     fail("the empty music state must not fake album artwork with a vinyl icon")
 
 wallpaper_drawable = wallpaper_drawable_path.read_text(encoding="utf-8")
-# The five themes are independent color palettes. Preset and custom wallpapers stay
-# on the bottom background layer beneath the translucent home and settings surfaces.
-if "takePersistableUriPermission" not in java or not any(name in java for name in ("自定义首页壁纸（不改变毛玻璃界面）", "自定义底层壁纸")):
-    fail("custom wallpaper selection and persistent permission flow are missing")
-if "applyCustomWallpaper()" not in java or "rootView.setBackground(wallpaperWithScrim(wallpaper))" not in java:
-    fail("custom wallpaper must be applied only to the dimmed root background layer")
+# Preset wallpapers remain on the bottom background layer beneath the
+# translucent home and settings surfaces. User-supplied image uploads are disabled.
+if "applyBuiltInWallpaper()" not in java or "showWallpaperScenePicker()" not in java:
+    fail("the built-in wallpaper library and restore-default flow are required")
+if "takePersistableUriPermission" in java or "ACTION_OPEN_DOCUMENT" in java:
+    fail("custom wallpaper file selection and persisted image permissions must remain disabled")
 wallpaper_asset = root / "app" / "src" / "main" / "assets" / "moon_wallpapers.b64"
 if not wallpaper_asset.exists() or not wallpaper_asset.read_text(encoding="utf-8").strip():
     print("WARN: original 20-photo wallpaper collage is not yet embedded; 20 offline vector scenes remain available.")
@@ -293,4 +290,4 @@ for required in ('android:label="曼婷专享港剧"', 'android.permission.INTER
     if required not in manifest:
         fail(f"Android manifest is missing required entry: {required}")
 
-print(f"PASS: catalog JSON; {len(items)} unique catalogue entries; HTTPS policy; {len(names)} approved selectable themes; {palette_count} palettes; custom wallpaper behind translucent glass UI; embedded 256x144 heroine WEBP; custom wallpaper flow; ad-free app UI; HTTPS portal browser security; Android 9 API compatibility; local encrypted proxy; no proxy credential upload; embedded JPEG; Android TV manifest.")
+print(f"PASS: catalog JSON; {len(items)} unique catalogue entries; HTTPS policy; one approved 月光淡紫 theme; built-in wallpaper library; embedded 256x144 heroine WEBP; no custom wallpaper upload; ad-free app UI; HTTPS portal browser security; Android 9 API compatibility; local encrypted proxy; no proxy credential upload; embedded JPEG; Android TV manifest.")
