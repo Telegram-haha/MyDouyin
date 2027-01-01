@@ -3,7 +3,9 @@ package com.manting.drama;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
+import android.provider.DocumentsContract;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -402,6 +404,9 @@ public class LocalMediaActivity extends Activity {
             unavailable++;
             continue;
           }
+          String rootName = root.getName();
+          String sourceName = rootName == null || rootName.trim().isEmpty()
+              ? "本地设备" : rootName;
           ArrayDeque<DocumentFile> pending = new ArrayDeque<>();
           pending.add(root);
           while (!pending.isEmpty() && found.size() < MAX_MEDIA_ITEMS
@@ -410,15 +415,29 @@ public class LocalMediaActivity extends Activity {
             DocumentFile current = pending.removeLast();
             visitedEntries++;
             if (current.isDirectory()) {
-              DocumentFile[] children = current.listFiles();
-              if (children != null) {
-                for (DocumentFile child : children) {
-                  if (child == null || !child.canRead()) continue;
-                  if (pending.size() >= MAX_PENDING_ENTRIES) {
-                    pendingLimitReached = true;
-                    break;
+              // Avoid listFiles(): it materializes every child before our queue cap.
+              String currentDocumentId = DocumentsContract.getDocumentId(current.getUri());
+              Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
+                  uri, currentDocumentId);
+              try (Cursor children = getContentResolver().query(
+                  childrenUri,
+                  new String[] { DocumentsContract.Document.COLUMN_DOCUMENT_ID },
+                  null, null, null)) {
+                if (children != null) {
+                  while (children.moveToNext()) {
+                    if (Thread.currentThread().isInterrupted()) break;
+                    if (pending.size() >= MAX_PENDING_ENTRIES) {
+                      pendingLimitReached = true;
+                      break;
+                    }
+                    String childDocumentId = children.getString(0);
+                    if (childDocumentId == null || childDocumentId.isEmpty()) continue;
+                    Uri childUri = DocumentsContract.buildDocumentUriUsingTree(
+                        uri, childDocumentId);
+                    DocumentFile child = DocumentFile.fromSingleUri(this, childUri);
+                    if (child == null || !child.canRead()) continue;
+                    pending.addLast(child);
                   }
-                  pending.addLast(child);
                 }
               }
             } else if (current.isFile()) {
@@ -428,7 +447,7 @@ public class LocalMediaActivity extends Activity {
               boolean video = isVideo(name, current.getType());
               String itemUri = current.getUri().toString();
               if ((audio || video) && seen.add(itemUri)) {
-                found.add(new MediaEntry(name, itemUri, audio, root.getName() == null ? "本地设备" : root.getName()));
+                found.add(new MediaEntry(name, itemUri, audio, sourceName));
                 if (found.size() >= MAX_MEDIA_ITEMS) truncated = true;
               }
             }
