@@ -183,15 +183,11 @@ func TestLiveCommentPageReadinessScriptAndDiagnostics(t *testing.T) {
 	c := startCore(t, Config{})
 	defer c.Close()
 
-	origReady, origPoll := liveCommentReadyTimeout, liveCommentPoll
-	liveCommentReadyTimeout, liveCommentPoll = 60*time.Millisecond, 10*time.Millisecond
-	t.Cleanup(func() { liveCommentReadyTimeout, liveCommentPoll = origReady, origPoll })
-
 	var gotScript string
-	err := awaitLiveCommentPage(t.Context(), c.env, func(callCtx context.Context, js string) (any, error) {
+	err := awaitLiveCommentPageWithTiming(t.Context(), c.env, func(callCtx context.Context, js string) (any, error) {
 		gotScript = js
 		return "state=interactive bdms=undefined sessionid=secret123 https://live.douyin.com/123", nil
-	}, "123")
+	}, "123", 60*time.Millisecond, 10*time.Millisecond)
 	if err == nil || !strings.Contains(err.Error(), "直播间暂时无法载入") {
 		t.Fatalf("awaitLiveCommentPage err = %v, want 直播间暂时无法载入", err)
 	}
