@@ -212,3 +212,11 @@
 - [ ] PR Check #213（run 53078162680）仍在运行：PR 门禁通过，跨平台 go vet/gofmt 已通过；Go 快速测试、Android JVM 单元测试和 Race detector 尚未全部结束。Build #317（run 53078162659）也在运行，不能提前记录结果。
 - [ ] 追查上一轮更新测试 25/50 秒超时：本地 httptest 请求被 netproxy 的系统/环境代理设置接管，日志中本应访问 127.0.0.1 的请求被发往代理端口。已在 Resolver.Proxy 对 localhost、IPv4 loopback 和 IPv6 loopback 强制直连，保留非 loopback 请求的显式代理行为；新增回归测试覆盖三类 loopback 地址及非 loopback 显式代理。提交 `237e244`、`7fcafe6`，等待 CI 验证。
 - [ ] WebView 测试收到 `webview.proxy` 的兼容处理、镜像路径测试断言、contract fixture 同步仍未修复；本轮不将它们误记为已解决。Android 9 全功能验收与康佳 H8 Pro 实机验收仍未完成。
+
+
+## 2027-01-01 显式代理与回环目标修正（最新复核）
+- [ ] PR Check #215（run 53078636925，head `f0af699c`）Race job 失败；日志未出现 `WARNING: DATA RACE`，但 `internal/core` 多项测试失败，不能计为 Race 通过。失败包括图片代理路由、Twitch 显式代理、WebView `webview.proxy` 握手未被测试响应、TVBox/YouTube bridge 断言，以及 contract fixture 不同步。
+- [x] 进一步确认 loopback 直连规则过宽：它在显式代理 override 之前执行，错误地绕过用户明确配置的本地代理服务器，导致 YouTube 图片和 Twitch API/媒体测试落到 origin。已调整 `Resolver.Proxy` 优先尊重用户显式代理，再对系统/环境自动代理的 loopback 目标直连；同步重写回归测试，覆盖显式 loopback proxy 保留及清除 override 后的 loopback 直连。提交 `0a07bd1`、`8caad61`。
+- [ ] 新提交尚待 CI 复验；WebView 握手测试、contract fixture、移动镜像 fallback 与 companion proxy 同步断言仍未解决。
+- [ ] Build #319 APK 构建成功；Android 9 API 28 emulator smoke job当时仍在安装/启动/D-pad执行中，最终结果待复核。该测试不是全功能点击验收。
+- [ ] Android 9 全功能入口逐项验收、USB 实际扫描/播放与康佳 H8 Pro 实机验收仍未完成。

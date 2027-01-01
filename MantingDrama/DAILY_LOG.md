@@ -33,3 +33,9 @@
 
 - 继续推进更新测试失败定位：上一轮日志显示多个访问 127.0.0.1 httptest 服务的请求超时，实际原因是 netproxy 将 loopback 请求交给系统/环境代理，导致请求被送往代理而非本地测试服务器。已修改 `internal/netproxy/proxy.go`，对 localhost、127.0.0.0/8 和 ::1 直连，并保留外部地址的显式代理；在 `proxy_test.go` 增加 loopback 直连与非 loopback 显式代理回归测试。提交 `237e244`、`7fcafe6`，尚待 CI 复验。
 - 新 HEAD 的 PR Check #213 / Build #317 触发后仍在运行；当前只确认 PR 门禁与 go vet/gofmt 已通过，其余快速测试、Android JVM、Race detector、APK build 和 Android 9 smoke 以最终 CI 结果为准。WebView proxy 握手测试、移动镜像候选断言、contract fixture 不同步仍未修复；未进行 Android 9 全功能点击验收或康佳 H8 Pro 实机测试。
+
+
+- 继续检查 PR Check #215（run 53078636925）的完整 Race 日志：未发现 `WARNING: DATA RACE`，但 `internal/core` 测试失败使 Race job 仍为 failure。明确失败项包括 `TestImageProxySplitRoutingDomesticDirectOverseasProxied`、Twitch 显式代理 GraphQL/媒体、多个测试未处理先到达的 `webview.proxy` 握手、TVBox/YouTube bridge 测试，以及 `TestContractFixturesInSync`。不能将 Race job 标记为通过。
+- 发现上一轮 loopback 修复误把显式配置的 loopback 代理也绕过，造成 YouTube 图片与 Twitch API/媒体错误直连。已调整代理优先级：用户显式 override 始终优先（包括 loopback proxy）；仅自动系统/环境代理对 loopback 目标直连。回归测试同步改为验证显式 loopback proxy 保留及清除 override 后 loopback 直连。提交 `0a07bd1`、`8caad61`。
+- Build #319（run 53078636917）APK 构建 job `164364029224` 成功并上传 APK；Android 9/API 28 smoke job `164364803298` 在本轮检查时仍处于安装、启动和 D-pad 测试步骤，尚无最终通过结论。
+- 本轮没有修改验收矩阵；没有执行 Android 9 全功能逐项点击、USB 实际媒体播放或康佳 H8 Pro 实机测试。
