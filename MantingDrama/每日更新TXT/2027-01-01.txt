@@ -193,3 +193,11 @@
 - APK Build run 53092789515 成功，artifact 18383550512（266,208,140 bytes）；Android 9/API 28 smoke job 164409577828 成功。该结果仅为安装/启动/D-pad基础冒烟，不是全功能验收。
 - 本轮只进一步检查 CI 日志与测试代码，并追加 DAILY_LOG；未改业务代码、WORK_QUEUE 或 ACCEPTANCE_MATRIX。进度仍 56/147（38.1%）。
 - 后续：取得 5 项失败的完整根因证据后再做最小修复，重新运行 PR Check；继续完成 Android 9 全功能逐项点击截图、USB实际扫描播放与康佳 H8 Pro 实机验收。
+
+
+## 2027-01-01 本轮继续推进：Android 测试环境阻塞核查（13:31）
+- 本轮先核对最新分支与 CI：开始时 HEAD 为 `cbb98af2455cb85a5b17d8e51f76a16d139559fb`。PR Check run `53094326102` 正在执行，PR gate 已成功；Go 快速测试、Race detector、跨平台 go vet/gofmt 尚在运行。
+- Android TV unit tests job `164412810125` 已失败，但失败发生在 Gradle 项目配置阶段，测试用例尚未开始执行：`tv/android/build.gradle.kts:1` 无法解析插件 `org.jetbrains.kotlin.plugin.compose:2.4.21`，Gradle 搜索 Google、Maven Central、Gradle Plugin Portal 后均未解析到插件工件。日志没有给出更具体的网络状态码/仓库响应，因此目前只能确认“插件解析失败”，不能断言是版本不存在或网络故障。没有擅自改 Kotlin/Compose 版本，避免引入不兼容升级/降级。
+- 对照已成功的 APK 构建 run `53092789515`：它构建的是 `MantingDrama` 子工程，执行 `gradle -p MantingDrama assembleDebug`，不是 `tv/android` 工程；因此 APK 成功不能证明 `tv/android` JVM 单测构建配置正常。Android 9/API 28 smoke job `164409577828` 已成功完成安装、启动和 D-pad 基础冒烟，但仍不是全功能验收。
+- 本轮尚未修改业务代码、Gradle 依赖版本、WORK_QUEUE 或 ACCEPTANCE_MATRIX；因当前 Android 测试在测试执行前就被插件解析挡住，缺少证据决定安全修复版本。需要继续取得插件仓库元数据/Gradle --info 解析细节，确认 2.4.21 工件的真实发布情况或是否为仓库访问故障，再决定修复。
+- 总进度维持 56/147（38.1%）。本轮未把 APK 构建或 API 28 smoke 重复计入项目完成项。待办仍包括：解决 tv/android 插件解析；验证 Go 两项既有失败（音乐循环提示计时、配对 WebSocket EvToast 读取）；恢复并跑完 Android JVM 用例（直播评论、B站截图、搜索分页）；完成 Android 9 全功能逐项点击截图、USB 实际扫描/连续播放及康佳 H8 Pro 实机验收。
