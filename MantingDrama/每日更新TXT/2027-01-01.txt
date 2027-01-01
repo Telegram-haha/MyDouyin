@@ -121,3 +121,15 @@
 - 当前实现范围：本地音频队列已接入后台服务和首页媒体控制；在线音频、PlayerActivity 视频/在线播放迁移、播放进度持久化、专辑封面、服务被系统回收后的恢复、音频焦点边界、USB 移除行为尚未完成。不得将本轮描述为完整播放器迁移。
 - 代码核查已修正 MediaSession.ControllerInfo 参数类型、首页控制器异步回调线程及播放列表文件缺失处理。尚未取得 CI 编译结果；没有本地 Gradle 构建环境，本轮未执行本地编译。
 - 未完成验证：最新 HEAD 对应 GitHub Build/签名/APK 产物门禁；Android 9/API 28 模拟器后台播放、通知、首页控件、队列连续播放；康佳 H8 Pro 实机测试。没有勾选 WORK_QUEUE 或 ACCEPTANCE_MATRIX 的验收通过项。
+
+
+[09:50 Asia/Singapore] C线首页音乐播放进度控件补齐
+
+- 修改文件：MantingDrama/app/src/main/java/com/manting/drama/MainActivity.java。
+- 代码提交：6fbd681（Add live seek bar and elapsed time to home music panel）；布局尺寸与控制器连接后的进度刷新修正提交 b16de57（Fit home music seek controls within compact panel and keep ticker active）。
+- 实现内容：首页正在播放面板增加 SeekBar 和已播放/总时长显示；连接 MediaController 后每秒读取播放位置刷新；用户拖动进度条期间暂停自动覆盖，松开后通过 MediaController.seekTo() 跳转；无已知总时长的媒体禁用定位并显示 --:--。
+- 布局核对：将封面占位区、曲目信息、进度条与控制按钮高度压缩，控制面板目标高度约 170dp，低于当前 190dp 分配高度，避免新增进度条挤出面板；实际设备布局仍需验收。
+- 代码复核发现并修正一个刷新时序：若首页进度Ticker首次执行时MediaController尚未连接，Ticker原本不会继续调度；现在控制器连接成功后重新启动Ticker。
+- WORK_QUEUE.md 已补充该SeekBar实现状态，但该任务仍保持未完成。当前仅本地音频后台播放，在线音频与视频播放器未迁移。
+- CI：此前最新代码 b24b12e 的 PR Check #?（run 53071292999）与 APK Build（run 53071292987）在本次修改前仍为 in_progress，未产生成功/失败结论；本轮新增提交会触发新的门禁。尚无最新 APK、签名或构建通过证据。
+- 未执行本地 Gradle 编译、Android 9/API 28 模拟器或康佳 H8 Pro 实机测试；未勾选任何验收项。
