@@ -8,7 +8,6 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.BitmapDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -49,17 +48,9 @@ public class MainActivity extends Activity {
   private static final String WALL_KEY = "wallpaper";
   private static final String THEME_KEY = "theme_style";
   private static final String WALL_SCENE_KEY = "wallpaper_scene";
-  private static final String CUSTOM_WALL_KEY = "custom_wallpaper_uri";
-  private static final int REQ_CUSTOM_WALLPAPER = 714;
-  private String customWallpaperUri = "";
-  private static final String[] WALL_NAMES = {"月光淡紫", "深海蓝境", "樱花绯粉", "琥珀古金", "竹林青岚"};
-  private static final String[] WALLPAPER_NAMES = {"月光淡紫色原始背景"};
+  private static final String[] WALL_NAMES = {"月光淡紫"};
   private static final int[][] WALL_COLORS = {
-    {Color.rgb(34,22,58), Color.rgb(91,62,126), Color.rgb(174,145,207)},
-    {Color.rgb(12,28,52), Color.rgb(28,65,98), Color.rgb(100,157,195)},
-    {Color.rgb(55,22,43), Color.rgb(119,48,83), Color.rgb(232,143,181)},
-    {Color.rgb(48,30,17), Color.rgb(111,70,32), Color.rgb(213,157,79)},
-    {Color.rgb(12,37,32), Color.rgb(35,86,70), Color.rgb(117,183,143)}
+    {Color.rgb(34,22,58), Color.rgb(91,62,126), Color.rgb(174,145,207)}
   };
   private LinearLayout sideNav, page, categoryRow, libraryList, rootView, ownerPanelCard, homeContent, librarySection;
   private TextView libraryHeading;
@@ -102,23 +93,11 @@ public class MainActivity extends Activity {
   private boolean isHttpUrl(String value) { return value != null && (value.startsWith("https://") || value.startsWith("http://")); }
   private int bg() { return WALL_COLORS[themeIndex][0]; }
   private void applyThemePalette(){
-    switch (Math.max(0, Math.min(WALL_NAMES.length - 1, themeIndex))) {
-      case 1:
-        panel=Color.rgb(29,55,85); panel2=Color.rgb(42,83,120);
-        fg=Color.rgb(240,248,255); muted=Color.rgb(190,215,238); accent=Color.rgb(111,190,230); break;
-      case 2:
-        panel=Color.rgb(93,48,76); panel2=Color.rgb(145,74,111);
-        fg=Color.rgb(255,246,250); muted=Color.rgb(244,203,222); accent=Color.rgb(242,143,184); break;
-      case 3:
-        panel=Color.rgb(83,54,28); panel2=Color.rgb(132,87,42);
-        fg=Color.rgb(255,249,233); muted=Color.rgb(235,211,170); accent=Color.rgb(235,177,93); break;
-      case 4:
-        panel=Color.rgb(29,67,61); panel2=Color.rgb(45,105,92);
-        fg=Color.rgb(241,251,244); muted=Color.rgb(190,222,205); accent=Color.rgb(118,202,159); break;
-      default:
-        panel=Color.rgb(76,52,103); panel2=Color.rgb(111,82,143);
-        fg=Color.rgb(255,249,255); muted=Color.rgb(220,202,239); accent=Color.rgb(194,157,232); break;
-    }
+    panel=Color.rgb(76,52,103);
+    panel2=Color.rgb(111,82,143);
+    fg=Color.rgb(255,249,255);
+    muted=Color.rgb(220,202,239);
+    accent=Color.rgb(194,157,232);
   }
   // Build trigger: wallpaper verifier now accepts configurable glass alpha.
   // Shared frosted-glass surface. 20% translucency means a mostly opaque
@@ -152,10 +131,10 @@ public class MainActivity extends Activity {
   @Override public void onCreate(Bundle state) {
     super.onCreate(state);
     android.content.SharedPreferences settings=getSharedPreferences(PREFS, MODE_PRIVATE);
-    themeIndex=Math.max(0,Math.min(WALL_NAMES.length - 1,settings.getInt(THEME_KEY,0)));
+    themeIndex=0;
+    settings.edit().putInt(THEME_KEY,0).remove("custom_wallpaper_uri").apply();
     wallpaperIndex=Math.max(0,Math.min(19,settings.getInt(WALL_SCENE_KEY,settings.getInt(WALL_KEY,0))));
     useReferenceWallpaper = !settings.contains(WALL_SCENE_KEY) && !settings.contains(WALL_KEY);
-    customWallpaperUri = settings.getString(CUSTOM_WALL_KEY, "");
     applyThemePalette();
     try{android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);importedChannels=new JSONArray(p.getString("source_live_parsed","[]"));importedSites=new JSONArray(p.getString("source_vod_parsed","[]"));importedPrograms=new JSONArray(p.getString("source_epg_parsed","[]"));}catch(Exception ignored){}
     String cached = getSharedPreferences(PREFS, MODE_PRIVATE).getString(CACHE_KEY, "");
@@ -417,7 +396,7 @@ public class MainActivity extends Activity {
     LinearLayout.LayoutParams authorLp = new LinearLayout.LayoutParams(-1, dp(24));
     authorLp.topMargin = dp(2);
     page.addView(author, authorLp);
-    setContentView(rootView); applyCustomWallpaper(); if(selectedNav!=null) selectedNav.requestFocus();
+    setContentView(rootView); if(selectedNav!=null) selectedNav.requestFocus();
   }
   private void rebuildNavigation(){
     if(sideNav==null)return;
@@ -1375,18 +1354,6 @@ public class MainActivity extends Activity {
     }catch(Exception e){showInfo("二维码生成失败","无法生成局域网二维码，请稍后重试。");}
   }
 
-  private void showThemePicker(){
-    new AlertDialog.Builder(this).setTitle("选择主题样式")
-      .setSingleChoiceItems(WALL_NAMES, themeIndex, (dialog, which) -> {
-        themeIndex = which;
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(THEME_KEY, which).apply();
-        applyThemePalette();
-        dialog.dismiss();
-        buildShell();
-        showInfo("主题已切换", "当前主题："+WALL_NAMES[which]+"。主题配色与底层壁纸分别保存，可独立更换。");
-      }).setNegativeButton("关闭", null).show();
-  }
-
   private void showWallpaperScenePicker(){
     String[] scenes={
       "恢复首页默认背景 · 月夜女剑士",
@@ -1397,18 +1364,17 @@ public class MainActivity extends Activity {
     };
     new AlertDialog.Builder(this).setTitle("选择预设壁纸场景")
       .setSingleChoiceItems(scenes,useReferenceWallpaper?0:wallpaperIndex+1,(dialog,which)->{
-        customWallpaperUri="";
         if(which==0){
           useReferenceWallpaper=true;
           wallpaperIndex=0;
           getSharedPreferences(PREFS,MODE_PRIVATE).edit()
-            .remove(WALL_SCENE_KEY).remove(WALL_KEY).remove(CUSTOM_WALL_KEY).apply();
+            .remove(WALL_SCENE_KEY).remove(WALL_KEY).remove("custom_wallpaper_uri").apply();
         }else{
           useReferenceWallpaper=false;
           wallpaperIndex=which-1;
           getSharedPreferences(PREFS,MODE_PRIVATE).edit()
             .putInt(WALL_SCENE_KEY,wallpaperIndex).putInt(WALL_KEY,wallpaperIndex)
-            .remove(CUSTOM_WALL_KEY).apply();
+            .remove("custom_wallpaper_uri").apply();
         }
         dialog.dismiss();
         buildShell();
@@ -1421,13 +1387,8 @@ public class MainActivity extends Activity {
     ScrollView scroll=new ScrollView(this);
     LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
     list.setPadding(dp(12),dp(10),dp(12),dp(10));scroll.addView(list);
-    addSettingsGlassOption(list,"🎨  主题样式","5 套不同配色风格；主题与壁纸独立设置",()->showThemePicker());
+    addSettingsGlassOption(list,"🎨  主题样式","唯一主题：月光淡紫",()->showInfo("主题样式","当前版本只保留月光淡紫唯一主题，不提供其他配色主题。"));
     addSettingsGlassOption(list,"🌙  预设壁纸场景","20 个离线月夜场景；切换只更改底层背景",()->showWallpaperScenePicker());
-    addSettingsGlassOption(list,"🖼  自定义底层壁纸","更换壁纸只改变最底层图片，不覆盖按钮和毛玻璃",()->{
-      Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");
-      pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-      try{startActivityForResult(pick,REQ_CUSTOM_WALLPAPER);}catch(Exception e){showInfo("无法选择图片","当前系统没有可用的图片文件选择器。");}
-    });
     addSettingsGlassOption(list,"✨  毛玻璃外观调节","统一调整各页面选项框的玻璃底色浓度；初始约20%透光",()->showGlassAppearanceDialog());
     addSettingsGlassOption(list,"📺  影视数据源与直播源","管理影视和直播来源",()->showSourceManagerDialog());
     addSettingsGlassOption(list,"🌐  代理设置（本机）","配置本机网络代理",()->{try{startActivity(new Intent(this,ProxySubscriptionActivity.class));}catch(Exception e){showInfo("无法打开","代理订阅设置暂时无法打开。");}});
@@ -1479,38 +1440,6 @@ public class MainActivity extends Activity {
       }).show();
   }
 
-  private void applyCustomWallpaper(){
-    if(rootView==null||customWallpaperUri==null||customWallpaperUri.isEmpty())return;
-    android.net.Uri uri=android.net.Uri.parse(customWallpaperUri);
-    try{
-      BitmapFactory.Options bounds=new BitmapFactory.Options();bounds.inJustDecodeBounds=true;
-      try(java.io.InputStream in=getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(in,null,bounds);}
-      int sample=1;while(bounds.outWidth/sample>1920||bounds.outHeight/sample>1080)sample*=2;
-      BitmapFactory.Options opts=new BitmapFactory.Options();opts.inSampleSize=sample;
-      Bitmap bitmap;try(java.io.InputStream in=getContentResolver().openInputStream(uri)){bitmap=BitmapFactory.decodeStream(in,null,opts);}
-      if(bitmap==null)throw new IllegalStateException("图片无法解码");
-      BitmapDrawable wallpaper=new BitmapDrawable(getResources(),bitmap);wallpaper.setGravity(Gravity.FILL);
-      rootView.setBackground(wallpaperWithScrim(wallpaper));
-    }catch(Exception e){
-      customWallpaperUri="";
-      getSharedPreferences(PREFS,MODE_PRIVATE).edit().remove(CUSTOM_WALL_KEY).apply();
-      applyBuiltInWallpaper();
-      showInfo("自定义壁纸不可用","图片可能已被移动或系统权限已失效，已恢复预设主题。");
-    }
-  }
-
-  @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
-    super.onActivityResult(requestCode,resultCode,data);
-    if(requestCode!=REQ_CUSTOM_WALLPAPER||resultCode!=RESULT_OK||data==null||data.getData()==null)return;
-    android.net.Uri uri=data.getData();
-    try{
-      getContentResolver().takePersistableUriPermission(uri,data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION);
-      customWallpaperUri=uri.toString();
-      getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString(CUSTOM_WALL_KEY,customWallpaperUri).apply();
-      applyCustomWallpaper();
-      showInfo("壁纸已更换","已使用你从设备中选择的图片作为自定义壁纸，选择会保存在本机。");
-    }catch(Exception e){showInfo("壁纸设置失败","系统未能保存这张图片的访问权限，请换一张图片重试。");}
-  }
   private void showInfo(String title,String message){new AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("知道了",(d,w)->d.dismiss()).show();}
 
   private void refreshCatalog(boolean manual){
