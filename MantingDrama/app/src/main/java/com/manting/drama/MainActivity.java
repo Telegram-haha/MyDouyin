@@ -390,7 +390,7 @@ public class MainActivity extends Activity {
     rootView.setPadding(dp(14),dp(12),dp(14),dp(12));
     sideNav = new LinearLayout(this); sideNav.setOrientation(LinearLayout.VERTICAL);
     sideNav.setPadding(dp(10),dp(10),dp(10),dp(10)); sideNav.setBackground(glassSurface(18));
-    int railWidth = Math.max(dp(250), pxToDp(getResources().getDisplayMetrics().widthPixels * 0.167f) - dp(14));
+    int railWidth = Math.max(dp(150), pxToDp(getResources().getDisplayMetrics().widthPixels * 0.167f) - dp(14));
     rootView.addView(sideNav,new LinearLayout.LayoutParams(railWidth,-1));
     LinearLayout brand = new LinearLayout(this); brand.setOrientation(LinearLayout.HORIZONTAL); brand.setGravity(Gravity.CENTER_VERTICAL);
     brand.setPadding(dp(8),dp(8),dp(4),dp(20));
@@ -496,7 +496,7 @@ public class MainActivity extends Activity {
     top.addView(settings,settingsLp);
 
     boolean home = "首页".equals(currentCategory);
-    pageTitleView.setVisibility(home ? View.GONE : View.VISIBLE);
+    pageTitleView.setVisibility(home ? View.INVISIBLE : View.VISIBLE);
     search.setVisibility(home ? View.GONE : View.VISIBLE);
     syncLabel.setVisibility(home ? View.GONE : View.VISIBLE);
     wifiStatusView.setText("⌁");
@@ -1354,7 +1354,7 @@ public class MainActivity extends Activity {
     if ("数据源".equals(item)) { showSourceManagerDialog(); return; }
     if ("本地媒体".equals(item) || "音乐".equals(item)) { openLocalMedia(false); return; }
     if ("互联网".equals(item)) { startActivity(new Intent(this, BrowserActivity.class)); return; }
-    if ("搜索".equals(item)) { if (search != null) { search.requestFocus(); search.performClick(); } return; }
+    if ("搜索".equals(item)) { openCategory("搜索"); if (search != null) search.requestFocus(); return; }
     if ("点播影视".equals(item)) { showVodCategoryPicker(); return; }
     if(item.equals("AV")){
       if(!adultCategoryEnabled){showInfo("分类暂未开放","AV 分类默认隐藏，待管理员在云端开启后显示。");return;}
@@ -1381,7 +1381,7 @@ public class MainActivity extends Activity {
     if (libraryHeading != null) libraryHeading.setText(librarySectionTitle());
     if (pageTitleView != null) pageTitleView.setText(librarySectionTitle());
     boolean homePage = "首页".equals(currentCategory);
-    if (pageTitleView != null) pageTitleView.setVisibility(homePage ? View.GONE : View.VISIBLE);
+    if (pageTitleView != null) pageTitleView.setVisibility(homePage ? View.INVISIBLE : View.VISIBLE);
     if (search != null) search.setVisibility(homePage ? View.GONE : View.VISIBLE);
     if (syncLabel != null) syncLabel.setVisibility(homePage ? View.GONE : View.VISIBLE);
     // Favorites and viewing history are backed by local SharedPreferences and are rendered by renderLibrary().
