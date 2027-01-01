@@ -27,6 +27,11 @@ import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.NetworkType;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
+import androidx.media3.common.MediaMetadata;
+import androidx.media3.common.Player;
+import androidx.media3.session.MediaController;
+import androidx.media3.session.SessionToken;
+import com.google.common.util.concurrent.ListenableFuture;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
@@ -162,9 +167,19 @@ public class MainActivity extends Activity {
 
   private android.content.BroadcastReceiver localMediaReceiver;
   private LanControlServer lanControlServer;
+  private ListenableFuture<MediaController> musicControllerFuture;
+  private MediaController musicController;
+  private TextView musicTitleView, musicSourceView, musicToggleView;
+  private final Player.Listener homeMusicListener = new Player.Listener() {
+    @Override public void onMediaMetadataChanged(MediaMetadata metadata) { updateMusicPanel(); }
+    @Override public void onMediaItemTransition(androidx.media3.common.MediaItem item, int reason) { updateMusicPanel(); }
+    @Override public void onIsPlayingChanged(boolean isPlaying) { updateMusicPanel(); }
+    @Override public void onPlaybackStateChanged(int state) { updateMusicPanel(); }
+  };
 
   @Override protected void onStart() {
     super.onStart();
+    connectMusicController();
     main.removeCallbacks(homeStatusTicker);
     updateHomeStatus();
     main.postDelayed(homeStatusTicker, 60_000L);
@@ -190,6 +205,7 @@ public class MainActivity extends Activity {
   }
 
   @Override protected void onStop() {
+    disconnectMusicController();
     main.removeCallbacks(homeStatusTicker);
     if (lanControlServer != null) lanControlServer.stop();
     if (localMediaReceiver != null) {
@@ -197,6 +213,78 @@ public class MainActivity extends Activity {
       localMediaReceiver = null;
     }
     super.onStop();
+  }
+
+
+  private void connectMusicController() {
+    if (musicController != null || musicControllerFuture != null) return;
+    SessionToken token = new SessionToken(this,
+        new android.content.ComponentName(this, MantingPlaybackService.class));
+    musicControllerFuture = new MediaController.Builder(this, token).buildAsync();
+    musicControllerFuture.addListener(() -> {
+      try {
+        MediaController controller = musicControllerFuture.get();
+        if (isFinishing() || isDestroyed()) {
+          MediaController.releaseFuture(musicControllerFuture);
+          musicControllerFuture = null;
+          return;
+        }
+        musicController = controller;
+        musicController.addListener(homeMusicListener);
+        updateMusicPanel();
+      } catch (Exception e) {
+        android.util.Log.w("MantingDrama", "Home media controller connection failed", e);
+        musicControllerFuture = null;
+        if (musicSourceView != null) musicSourceView.setText("来源：后台播放器未连接");
+      }
+    }, Runnable::run);
+  }
+
+  private void disconnectMusicController() {
+    if (musicController != null) {
+      musicController.removeListener(homeMusicListener);
+      musicController = null;
+    }
+    if (musicControllerFuture != null) {
+      MediaController.releaseFuture(musicControllerFuture);
+      musicControllerFuture = null;
+    }
+  }
+
+  private void updateMusicPanel() {
+    if (musicController == null) return;
+    MediaMetadata metadata = musicController.getMediaMetadata();
+    CharSequence title = metadata.title;
+    CharSequence artist = metadata.artist;
+    if (musicTitleView != null) {
+      musicTitleView.setText(title == null || title.length() == 0 ? "暂无播放曲目" : title);
+    }
+    if (musicSourceView != null) {
+      String source = artist == null || artist.length() == 0 ? "本地媒体" : artist.toString();
+      musicSourceView.setText("来源：" + source + (musicController.isPlaying() ? " · 正在播放" : " · 已暂停"));
+    }
+    if (musicToggleView != null) musicToggleView.setText(musicController.isPlaying() ? "暂停" : "播放");
+  }
+
+  private void showHomePlaybackQueue() {
+    if (musicController == null || musicController.getMediaItemCount() == 0) {
+      openLocalMedia(false);
+      return;
+    }
+    ArrayList<String> labels = new ArrayList<>();
+    for (int i = 0; i < musicController.getMediaItemCount(); i++) {
+      androidx.media3.common.MediaItem item = musicController.getMediaItemAt(i);
+      CharSequence title = item.mediaMetadata.title;
+      String name = title == null ? "本地音乐" : title.toString();
+      labels.add((i == musicController.getCurrentMediaItemIndex() ? "▶  " : "") + (i + 1) + ". " + name);
+    }
+    new AlertDialog.Builder(this).setTitle("音乐播放队列")
+        .setItems(labels.toArray(new String[0]), (dialog, which) -> {
+          if (musicController != null) {
+            musicController.seekToDefaultPosition(which);
+            musicController.play();
+          }
+        }).setNegativeButton("关闭", null).show();
   }
 
   private void updateHomeStatus() {
@@ -443,9 +531,11 @@ public class MainActivity extends Activity {
     LinearLayout song = new LinearLayout(this);
     song.setOrientation(LinearLayout.VERTICAL);
     song.setPadding(dp(12), 0, 0, 0);
-    song.addView(label("暂无播放曲目", 16, true, fg));
-    song.addView(label("来源：暂无", 12, false, muted));
-    song.addView(label("尚无可显示的专辑信息", 10, false, muted));
+    musicTitleView = label("暂无播放曲目", 16, true, fg);
+    musicSourceView = label("来源：等待播放", 12, false, muted);
+    song.addView(musicTitleView);
+    song.addView(musicSourceView);
+    song.addView(label("后台播放由媒体会话保持", 10, false, muted));
     details.addView(song, new LinearLayout.LayoutParams(0, -2, 1f));
     LinearLayout.LayoutParams detailLp = new LinearLayout.LayoutParams(-1, dp(100));
     detailLp.topMargin = dp(8);
@@ -459,9 +549,16 @@ public class MainActivity extends Activity {
       button.setGravity(Gravity.CENTER);
       button.setPadding(dp(8), dp(8), dp(8), dp(8));
       focusStyle(button, false);
+      if ("暂停".equals(control)) musicToggleView = button;
       button.setOnClickListener(v -> {
-        if ("播放列表".equals(control)) openLocalMedia(false);
-        else showInfo("音乐播放器", "当前没有正在播放的歌曲。请先进入本地媒体中心选择音乐；有播放任务时再执行上一首、暂停和下一首。");
+        if ("播放列表".equals(control)) showHomePlaybackQueue();
+        else if (musicController == null) {
+          connectMusicController();
+          Toast.makeText(this, "正在连接后台播放器；如尚未播放，请先从本地媒体中心选择音乐。", Toast.LENGTH_SHORT).show();
+        } else if ("上一首".equals(control)) musicController.seekToPreviousMediaItem();
+        else if ("下一首".equals(control)) musicController.seekToNextMediaItem();
+        else if (musicController.isPlaying()) musicController.pause();
+        else musicController.play();
       });
       LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(34), 1f);
       bp.rightMargin = dp(4);
