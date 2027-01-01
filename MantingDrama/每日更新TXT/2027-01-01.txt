@@ -36,3 +36,9 @@
 - 最新业务代码提交：8ca23410100a786c1e2f5e58e8a7b0a8b915f6ac；在用户移除某个 SAF 授权位置后立即刷新 USB 可写卷状态显示。
 - 本日 USB 状态改进累计涉及同一文件 LocalMediaActivity.java：存储挂载/卸载/弹出/移除广播刷新、扫描完成刷新、授权移除后刷新。
 - 最新提交的 Build #273（run 53069576727）与 PR Check #169（run 53069576690）已触发；PR Check 当前运行中，Build 仍待启动/结果未知。不得标记为通过。
+
+[09:44 Asia/Singapore] SAF 文件选择器返回状态刷新
+
+- 最新代码提交：90e2db6f4d5529cae0afa2c45ccc3d3ddc747a80；系统文件选择器返回时（包括用户取消选择）立即刷新 USB 可写卷状态，避免 UI 保留过期卷信息。
+- 该提交尚无对应完成的 Build/APK/Android 9 结果；前一提交的 Build #273 因分支继续更新而取消，不能作为通过证据。
+- 当日业务代码修改均局限于 LocalMediaActivity.java 的 USB 状态同步；仍未进行真实设备测试，WORK_QUEUE 和 ACCEPTANCE_MATRIX 未勾选。
