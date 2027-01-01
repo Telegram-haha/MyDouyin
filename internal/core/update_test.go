@@ -455,7 +455,9 @@ func TestUpdateMobileMirrorFallbackUsesMobileLatestReleaseTag(t *testing.T) {
 	updateClient = &http.Client{
 		Transport: netproxy.WithReleaseMirror(roundTripFunc(func(req *http.Request) (*http.Response, error) {
 			mu.Lock()
-			githubPaths = append(githubPaths, req.URL.Path)
+			if strings.Contains(req.URL.Path, "/releases/download/") {
+				githubPaths = append(githubPaths, req.URL.Path)
+			}
 			mu.Unlock()
 			switch req.URL.Path {
 			case "/margbug01/MyDouyin/releases/download/mobile-latest/mobile-latest.json":
