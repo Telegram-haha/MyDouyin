@@ -386,6 +386,10 @@ public class LocalMediaActivity extends Activity {
     scanner.execute(() -> {
       List<MediaEntry> found = new ArrayList<>();
       Set<String> seen = new HashSet<>();
+      // Some third-party SAF providers can expose the same document through
+      // multiple parent entries. Schedule each document URI only once so a
+      // cyclic/duplicated tree cannot waste the bounded traversal budget.
+      Set<String> scheduledDocuments = new HashSet<>();
       int unavailable = 0;
       int visitedEntries = 0;
       boolean truncated = false;
@@ -409,6 +413,7 @@ public class LocalMediaActivity extends Activity {
               ? "本地设备" : rootName;
           ArrayDeque<DocumentFile> pending = new ArrayDeque<>();
           pending.add(root);
+          scheduledDocuments.add(root.getUri().toString());
           while (!pending.isEmpty() && found.size() < MAX_MEDIA_ITEMS
               && visitedEntries < MAX_VISITED_ENTRIES
               && !Thread.currentThread().isInterrupted()) {
@@ -426,17 +431,19 @@ public class LocalMediaActivity extends Activity {
                 if (children != null) {
                   while (children.moveToNext()) {
                     if (Thread.currentThread().isInterrupted()) break;
-                    if (pending.size() >= MAX_PENDING_ENTRIES) {
-                      pendingLimitReached = true;
-                      break;
-                    }
                     String childDocumentId = children.getString(0);
                     if (childDocumentId == null || childDocumentId.isEmpty()) continue;
                     Uri childUri = DocumentsContract.buildDocumentUriUsingTree(
                         uri, childDocumentId);
+                    String childKey = childUri.toString();
+                    if (scheduledDocuments.contains(childKey)) continue;
+                    if (pending.size() >= MAX_PENDING_ENTRIES) {
+                      pendingLimitReached = true;
+                      break;
+                    }
                     DocumentFile child = DocumentFile.fromSingleUri(this, childUri);
                     if (child == null || !child.canRead()) continue;
-                    pending.addLast(child);
+                    if (scheduledDocuments.add(childKey)) pending.addLast(child);
                   }
                 }
               }
