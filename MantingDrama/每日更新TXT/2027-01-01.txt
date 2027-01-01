@@ -209,3 +209,12 @@
 - 本轮未改业务代码、WORK_QUEUE 或 ACCEPTANCE_MATRIX；总进度保持 56/147（38.1%）。测试结果尚未最终确定，原有失败项是否解决仍待本轮 CI 完成后核对。
 - 本轮尝试读取运行中 job 的实时日志，GitHub 日志存储暂返回 BlobNotFound；当前只依据 GitHub job/step 状态汇报，不推断测试通过。待 CI 完成后继续检查 Android/Go 测试结果与 APK 构建产物。
 - Android 9 全功能逐项点击截图、USB 实际扫描/连续播放、康佳 H8 Pro 实机验收仍未完成；不将基础构建或 smoke 重复计入项目完成项。
+
+
+## 2027-01-01 本轮继续推进：最新 PR Check 失败项复核（13:4x）
+- 最新分支 HEAD（本轮日志提交前）为 `a7c335e0cadd5c19f5943c853905e8ce28d6a7dd`。PR Check run `53094919282` 已结束并失败；Android 测试已实际运行 12分48秒，1309 项中 3 项失败；Go 快速测试也失败。Race detector、跨平台 go vet/gofmt、PR 门禁通过。
+- Android 失败项已确认：`BiliSponsor1140Test.tvSkipsBiliSponsorsWithItsOwnSwitchColorsTheBarAndOkTakesASkipBack` 在 `captureToImage().toPixelMap()` helper 第116行仍抛 `IllegalArgumentException`；`HongguoWatchedEpisodesTest.episodesPlayedThroughShowWatchedOnTheDetailPage` 在第127行断言失败（当前日志只提供 AssertionError 行号，需取得更完整报告/断言现场）；`TvSingleModeSearchAndContextMenuTest.touchSearchRetainsCursorAndCardsAcrossVerification[26]` 在第213行等待 Compose 状态超时。此前 `PhoneLongPlayerTest` 本轮未出现在失败清单，说明该测试在本轮已通过；但不据此推断全部直播评论功能验收完成。
+- Go 快速测试本轮明确失败仅见 `TestDyMusicLoop1481`：`dy_music_1481_test.go:242`，等待“单曲循环：播完重新播放这一首”提示在5秒内消失失败。配对 WebSocket `EvToast` 测试本轮未出现在失败输出，先前该项失败不再复现；但音乐提示消退问题仍存在。测试中使用真实 `time.Now()` deadline 与 `tt.Frame()` 混合等待，当前只能确认 toast 未按测试预期从命中区域消失，尚未证实是生产 toast 定时器还是测试时钟/渲染同步问题，不盲目放宽超时。
+- 最新 APK Build run `53094919270` 已成功完成构建、上传；Android 9 API 28 模拟器基础 smoke（安装、启动、D-pad）成功。该检查不覆盖全功能逐项点击和真实设备媒体/USB验收。
+- 读取了上述失败测试源码，确认 B站测试仍对实际绿色像素作断言、没有删断言；红果测试在关闭播放器后检查第2集观看标记保留、第3集未标记；搜索测试通过MockWebServer验证分页游标、验证恢复后第二页结果。当前缺少B站异常完整栈、红果失败时的语义树/实际值及搜索超时的异步请求现场，证据不足以安全改生产逻辑。本轮未修改业务代码、WORK_QUEUE 或 ACCEPTANCE_MATRIX。
+- 总进度仍为 `56/147（38.1%）`。待办：补足三个 Android 失败的现场证据并做最小修复；查清音乐 toast 定时器/测试时钟交互；重新跑全量 CI。继续完成 Android 9 全功能逐项点击及截图、USB 实际扫描连续播放、康佳 H8 Pro 实机验收。日志追加不改变任务完成数。
