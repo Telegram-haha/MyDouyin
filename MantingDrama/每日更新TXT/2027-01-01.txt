@@ -287,3 +287,12 @@
 - 同一 HEAD 的 PR Check run `53116524177` 曾因取消而未完成测试；模板门禁成功，但 Go 快速测试、Android JVM 单测、跨平台 vet/gofmt 与 Race detector均未获得有效结论，不能把 cancelled 视为通过。
 - 已触发取消 job 的重跑：Race detector job `164499771611` 正在执行；Android JVM 单测 job `164499773167` 与 Go 快速测试 job `164499773860` 当前仍为 cancelled。尝试逐个重跑时 GitHub 因该 workflow run 已在运行而拒绝后续请求，待当前 job 结束后继续重跑其余取消项。
 - 代码内容与工作队列未改；三项测试适配提交仍待完整 CI 结果验证。总进度保持 56/147（38.1%），不把APK构建、smoke或测试环境调整计入产品功能完成项。
+
+
+## 2027-01-01 本轮定时复核：最新 HEAD、Actions、产物与验收矩阵（20:42 JST）
+- 核对分支 `manting-acceptance-fix` 当前 HEAD：`68d6d2986c57a301e6016b57c1c8e94419324176`，提交时间 2027-01-01 10:01:42 UTC，提交说明为修正 Robolectric graphics mode 枚举。最新提交之后未发现更新的分支提交。
+- 最新 HEAD 对应 APK Build run `53122855155` 已完成成功；构建/签名 job 与 Android 9 API 28 模拟器基础 smoke job均成功。APK artifact `18394962645`（266,208,140 bytes，约254 MiB），诊断 artifacts：`18395286075`、`18395345881`。本次记录确认的是构建上传和基础安装/启动/D-pad smoke，不等于全部功能点击验收。
+- 最新 HEAD 对应 PR Check run `53122855231` 最终失败。Android JVM 单测 1309 项中 3 项失败：`PhoneLongPlayerTest.overviewFollowsTheSite`（ComposeTimeoutException，155行）、`BiliSponsor1140Test.tvSkipsBiliSponsorsWithItsOwnSwitchColorsTheBarAndOkTakesASkipBack`（145行断言失败）、`SideHoldBoost1070Test.douyinSideDoubleTapStillLikes`（163行断言失败）。Go 快速测试也失败；本轮日志末尾确认 `douyin/internal/app` 包失败，但本次截取的末尾日志未包含该包内具体失败测试名/断言，根因仍需从日志前段或测试报告定位。Cross-platform go vet/gofmt、Race detector、PR模板/路径门禁通过。故最新分支 PR 检查不通过，A线完整门禁不能记为通过。
+- 工作队列现有勾选统计：56/147（38.1%）。按 Android APK 核心范围排除 Cloudflare 后台 7 项和跨平台客户端 5 项，核心分母为135项、已勾选54项，整体实现清单率 40.0%；Cloudflare 单列2/7，跨平台单列0/5。按对应模块标题统计：A构建基线9/11；B内嵌浏览器6/13；C合法影视/直播/音乐1/11；D视觉/USB/本地媒体/毛玻璃/首页相关17/50。以上是工作队列实现勾选数，不代表验收通过。
+- `ACCEPTANCE_MATRIX.md` 共61项（A01-I09），当前全部为“待测”，实际通过0/61（0%）。Android 9当前只有安装、启动与D-pad基础冒烟成功记录，尚无61项逐项点击验收证据；康佳 H8 Pro实机验收也没有通过记录。
+- 本轮没有提交业务代码，也没有修改任何历史日期条目；仅核对最新提交、Actions、APK产物和验收矩阵。当前仍有最新PR Check失败，不能将APK构建成功等同于完整发布门禁通过。
