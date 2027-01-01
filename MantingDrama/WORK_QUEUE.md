@@ -220,3 +220,11 @@
 - [ ] 新提交尚待 CI 复验；WebView 握手测试、contract fixture、移动镜像 fallback 与 companion proxy 同步断言仍未解决。
 - [ ] Build #319 APK 构建成功；Android 9 API 28 emulator smoke job当时仍在安装/启动/D-pad执行中，最终结果待复核。该测试不是全功能点击验收。
 - [ ] Android 9 全功能入口逐项验收、USB 实际扫描/播放与康佳 H8 Pro 实机验收仍未完成。
+
+
+## 2027-01-01 WebView bridge 测试握手兼容（commit 858b4be）
+- [ ] 修复 `webview.proxy` 握手被旧 WebView 测试误当成 `webview.eval` 的问题：新增共享测试读取辅助函数，先识别并响应 proxy 配置消息（`result: {ok:true}`），再将真正的 eval 请求交给原测试断言；覆盖 `core_test.go`、`live_comment_test.go`、`mode_youtube_test.go`、`web_test.go`、`mode_tvbox_local_test.go` 中共 9 处 bridge 读取。提交 `858b4be`。该修改只调整测试端协议处理，不关闭或削弱生产端代理握手。
+- [ ] 等待新 CI 验证该测试修复；contract fixture、移动镜像 fallback、Companion proxy URL 同步断言仍需独立处理，不能视为已解决。
+- [x] Build #319（run `53078636917`）Android 9/API 28 emulator smoke job `164364803298` 最终成功：APK 下载、安装、启动与 D-pad 步骤通过，诊断上传成功。仅基础冒烟测试。
+- [ ] PR Check #217（run `53079440959`）截至本轮复核仍在运行：PR gate 与 gofmt/go vet 已通过；Race detector、快速测试、Android JVM 单测仍在运行。Build #321（run `53079440972`）APK build 仍在执行，尚未确认 APK 上传或 Android 9 smoke 结果。
+- [ ] Android 9 全功能入口逐项点击及截图、USB 实际扫描/播放、康佳 H8 Pro 实机验收未完成；不得将基础 smoke 计入完整验收。

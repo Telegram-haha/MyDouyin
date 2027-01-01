@@ -39,3 +39,10 @@
 - 发现上一轮 loopback 修复误把显式配置的 loopback 代理也绕过，造成 YouTube 图片与 Twitch API/媒体错误直连。已调整代理优先级：用户显式 override 始终优先（包括 loopback proxy）；仅自动系统/环境代理对 loopback 目标直连。回归测试同步改为验证显式 loopback proxy 保留及清除 override 后 loopback 直连。提交 `0a07bd1`、`8caad61`。
 - Build #319（run 53078636917）APK 构建 job `164364029224` 成功并上传 APK；Android 9/API 28 smoke job `164364803298` 在本轮检查时仍处于安装、启动和 D-pad 测试步骤，尚无最终通过结论。
 - 本轮没有修改验收矩阵；没有执行 Android 9 全功能逐项点击、USB 实际媒体播放或康佳 H8 Pro 实机测试。
+
+
+- 继续处理 PR Check #217（run 53079440959，head d5e9197）：确认当前失败簇中多个 bridge 测试将连接时由生产端发出的 webview.proxy 配置请求误当成 webview.eval。核对 Android NativeReverseBridge 的真实响应格式，确认 proxy 握手成功响应为 result {"ok":true}；没有关闭生产代理握手。
+- 新增 readBridgeRequest 测试辅助函数：循环读取 bridge 请求，遇到 webview.proxy 即按 Android 协议返回 {"ok":true}，再继续等待目标请求；将 core_test.go、live_comment_test.go、mode_youtube_test.go、web_test.go、mode_tvbox_local_test.go 共 9 处读取改用该 helper。提交 858b4be49a14a01d526ed84245ec5754c0e5e422。等待新 CI 验证，不能提前宣称测试通过。
+- 复核 Build #319（run 53078636917）：APK 构建和上传成功；Android 9 API 28 smoke job 164364803298 最终成功，安装/启动/D-pad步骤通过，诊断 artifact 已上传。该结果只覆盖基础冒烟，不等同完整功能验收。
+- PR Check #217 的 PR 门禁与 gofmt/cross-platform go vet 已通过；Race detector、快速测试和 Android JVM 单测仍在运行。Build #321 的 APK 构建步骤仍在运行，尚无最终结论。
+- 本轮只修改 bridge 测试，不修改 ACCEPTANCE_MATRIX；没有进行 Android 9 全功能点击、USB 实际媒体播放或康佳 H8 Pro 实机测试。
