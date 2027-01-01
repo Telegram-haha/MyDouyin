@@ -268,3 +268,13 @@
 - Android 失败现场：1309项中1项失败，仍为 `BiliSponsor1140Test.tvSkipsBiliSponsorsWithItsOwnSwitchColorsTheBarAndOkTakesASkipBack`，第117行 `captureToImage().toPixelMap()` 抛 `IllegalArgumentException`。本轮测试报告仍只给出异常类型和行号；新增的节点边界/堆栈诊断未出现在 Actions job 日志中，未取得可判定的尺寸或图形栈证据。绿色像素断言未删除，未跳过该测试。
 - 本轮没有足够根因证据进行安全代码修复，因此未改业务代码、工作队列或验收矩阵；总进度保持 56/147（38.1%）。没有把 APK build 或基础 smoke 重复计入功能完成项。
 - 后续待办：补足 Go Toast 暂停状态和鼠标/焦点现场；让 Android 测试输出可保留的异常诊断（如测试报告/XML 或明确写入 Gradle 可见输出），查明截图尺寸/渲染原因后再最小修复并重跑 PR Check。Android 9 全功能逐项点击截图、USB 实际扫描/连续播放及康佳 H8 Pro 实机验收仍未完成。
+
+
+## 2027-01-01 本轮继续推进：修正三项测试环境问题并启动复验
+- 读取 PR Check run `53114798787` 的完整 job 日志，确认 Go 快速测试实际有两类失败：`TestDyMusicLoop1481` 的 Toast 仍在；`TestStreamProxyLoopbackSelfProbeFallback/IPv6 loopback candidate serves streams when available` 在 IPv6 可绑定但回环 HTTP 探测被环境拦截时仍强制要求 IPv6 地址。
+- 查阅 `github.com/margbug01/mygo/ui/toast.go`，确认 Toast 计时会在全屏 Toast viewport 被鼠标悬停或焦点停留时暂停。测试此前把鼠标移到窗口内部，仍处于覆盖整个客户区的 viewport 范围；已改为移到窗口外，保留原5秒超时与提示消失断言。
+- 调整 IPv6 测试：不再仅凭 `net.Listen` 成功就认定回环可用；先启动临时健康检查服务并执行与生产代理相同的 HTTP 回环探测。只有探测确实可用时才继续验证 IPv6 fallback；受限环境明确 Skip 该环境能力测试，不改生产代理行为。
+- Android B站测试仍保留绿色像素检查；将该 Robolectric 测试的图形模式从 NATIVE 切换为 SOFTWARE，尝试避开此前 `captureToImage().toPixelMap()` 的环境截图异常。此项尚待 CI 验证，不提前认定修复成功。
+- 三处测试文件已依次提交到 `manting-acceptance-fix`：`78286023744240e64d8cd332110c4010549087be`、`be6fcca8b5e458af5241e6ad069c4b26baaadef1`、`9826ba79d03cf2ee157bf8530d9b0e1d2861d581`。PR #10 当前 HEAD 为最后一个提交。
+- 新一轮 PR Check run `53116458947` 已排队；APK Build run `53116458934` 正在执行。三项调整是否通过仍以新一轮 CI 最终结果为准。
+- 本轮仅调整测试操作/测试环境适配，没有删减应用功能、删除核心断言或跳过整组测试；工作队列与总进度不变，仍为 56/147（38.1%）。Android 9 全功能逐项点击截图、USB 实际扫描/连续播放及康佳 H8 Pro 实机验收仍未完成。
