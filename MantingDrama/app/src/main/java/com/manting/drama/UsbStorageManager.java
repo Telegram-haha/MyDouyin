@@ -74,8 +74,13 @@ public final class UsbStorageManager {
         // before deleting a fixed-name probe, which must not make a healthy
         // volume appear read-only on the next scan.
         File probe = File.createTempFile(".manting_write_test_", ".tmp", candidate);
-        boolean removed = probe.delete();
-        if (!removed) probe.deleteOnExit();
+        // A volume that cannot remove its own probe file is not a safe cache
+        // target: do not report it as writable or leave test debris behind.
+        if (!probe.delete()) {
+          android.util.Log.w("MantingDrama", "USB write probe could not be removed: "
+              + probe.getAbsolutePath());
+          continue;
+        }
         long free = candidate.getUsableSpace();
         if (free > 0) result.add(new Volume(candidate));
       } catch (Exception ignored) {
