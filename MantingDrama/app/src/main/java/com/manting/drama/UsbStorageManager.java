@@ -70,9 +70,12 @@ public final class UsbStorageManager {
       try {
         if (!Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState(candidate))) continue;
         if (!candidate.exists() && !candidate.mkdirs()) continue;
-        File probe = new File(candidate, ".manting_write_test");
-        if (!probe.createNewFile()) continue;
-        if (!probe.delete()) probe.deleteOnExit();
+        // Use a unique probe name: a previous process may have been killed
+        // before deleting a fixed-name probe, which must not make a healthy
+        // volume appear read-only on the next scan.
+        File probe = File.createTempFile(".manting_write_test_", ".tmp", candidate);
+        boolean removed = probe.delete();
+        if (!removed) probe.deleteOnExit();
         long free = candidate.getUsableSpace();
         if (free > 0) result.add(new Volume(candidate));
       } catch (Exception ignored) {
