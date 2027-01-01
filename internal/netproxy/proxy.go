@@ -53,15 +53,17 @@ func (r *Resolver) Set(raw string) error {
 
 // Proxy returns the proxy URL for req.
 func (r *Resolver) Proxy(req *http.Request) (*url.URL, error) {
-	// Loopback services (including httptest servers) are local endpoints, not
-	// destinations for a system or user-configured outbound proxy.
-	if host := req.URL.Hostname(); strings.EqualFold(host, "localhost") || net.ParseIP(host) != nil && net.ParseIP(host).IsLoopback() {
-		return nil, nil
-	}
+	// An explicit user override is authoritative, including when a local
+	// test or service intentionally routes through a loopback proxy.
 	if r != nil {
 		if u := r.override.Load(); u != nil {
 			return u, nil
 		}
+	}
+	// Loopback services are local endpoints, not destinations for automatic
+	// system or environment proxy discovery.
+	if host := req.URL.Hostname(); strings.EqualFold(host, "localhost") || net.ParseIP(host) != nil && net.ParseIP(host).IsLoopback() {
+		return nil, nil
 	}
 	if u := System(req.URL.Scheme); u != nil {
 		return u, nil
