@@ -221,6 +221,11 @@ func TestDyMusicLoop1481(t *testing.T) {
 	if !tt.HasText("顺序播放") {
 		t.Fatalf("顺序播放 is not the default: %q", tt.Texts())
 	}
+	// The default-mode confirmation toast overlays the control briefly. The
+	// headless UI clock is stopped unless the test advances it explicitly.
+	tt.Move(1099, 1)
+	tt.Advance(5 * time.Second)
+	tt.Frame()
 	clickMusic1481(t, tt, "单曲循环")
 	tt.Frame()
 	if tt.HasText("顺序播放") || !tt.HasText("单曲循环") {

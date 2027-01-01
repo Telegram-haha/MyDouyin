@@ -134,6 +134,29 @@ class BiliSponsor1140Test {
         return n
     }
 
+    private fun SemanticsNodeInteraction.pixelHistogram(): String {
+        val pixels = captureToImage().toPixelMap()
+        val counts = HashMap<Int, Int>()
+        for (y in 0 until pixels.height) {
+            for (x in 0 until pixels.width) {
+                val p = pixels[x, y]
+                val key = (((p.red * 255).toInt() and 0xFF) shl 24) or
+                    (((p.green * 255).toInt() and 0xFF) shl 16) or
+                    (((p.blue * 255).toInt() and 0xFF) shl 8) or
+                    ((p.alpha * 255).toInt() and 0xFF)
+                counts[key] = (counts[key] ?: 0) + 1
+            }
+        }
+        val dominant = counts.entries.sortedByDescending { it.value }.take(8).joinToString {
+            val k = it.key
+            "#%02X%02X%02X%02X:%d".format(
+                (k ushr 24) and 0xFF, (k ushr 16) and 0xFF,
+                (k ushr 8) and 0xFF, k and 0xFF, it.value,
+            )
+        }
+        return "${pixels.width}x${pixels.height} dominant=[$dominant]"
+    }
+
     @Test fun tvSkipsBiliSponsorsWithItsOwnSwitchColorsTheBarAndOkTakesASkipBack() {
         playBili()
         val pb = vm.playback
@@ -147,14 +170,20 @@ class BiliSponsor1140Test {
         setBiliSponsor(true)
         // Playback controls fade in; finish that animation before sampling the progress canvas.
         compose.runMain { vm.showPlayerChrome() }
-        compose.mainClock.advanceTimeBy(300)
+        compose.mainClock.advanceTimeBy(700)
         compose.idleMain()
         bar.assertIsDisplayed()
         val session = checkNotNull(pb.session)
         assertTrue("B站开关已启用但颜色计算未生效", vm.skipsSponsors(session))
         assertTrue("the sponsor segment is present", session.skipSegments.any { it.category == "sponsor" && it.startSec == 60.0 && it.endSec == 90.0 })
         val greenPixels = bar.pixelsLike(green)
-        assertTrue("the sponsor's stretch is green on the bar; found $greenPixels green pixels in " + bar.fetchSemanticsNode().boundsInRoot, greenPixels > 20)
+        val bounds = bar.fetchSemanticsNode().boundsInRoot
+        val histogram = if (greenPixels > 20) "" else bar.pixelHistogram()
+        System.err.println(
+            "BiliSponsor1140Test progress capture: greenPixels=$greenPixels " +
+                "bounds=$bounds durationMs=${pb.durationMs()} segments=${session.skipSegments.size} $histogram",
+        )
+        assertTrue("the sponsor's stretch is green on the bar; found $greenPixels green pixels in $bounds; $histogram", greenPixels > 20)
         assertEquals("playing into the sponsor jumps past it", 90_000L, compose.runMain { pb.sponsorTick(61_000) })
         compose.onNodeWithText("已跳过「赞助广告」· 按 OK 撤销").assertIsDisplayed()
         val pausesBefore = (vm.remote as RemoteState.LongPlayer).pendingOk

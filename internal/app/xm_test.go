@@ -1220,6 +1220,12 @@ func TestMyXimalayaListenQuotaMetering(t *testing.T) {
 		for i := 0; i < 5; i++ {
 			xmTickAged(a, agedStep)
 		}
+		if !aud.Playing() {
+			t.Fatal("quota track was not playing before the end event")
+		}
+		if got := int(a.xm.player.listenAcc); got != 25 {
+			t.Fatalf("listenAcc before track end = %d, want 25 seconds", got)
+		}
 		aud.setEnded(true)
 		a.xmTick()
 		waitXMListenReports(t, a, tt, svc, 1)

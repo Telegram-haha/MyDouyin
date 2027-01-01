@@ -110,6 +110,15 @@ android {
         // Parallel forks + periodic worker recycling keep Robolectric's multi-SDK sandboxes from
         // piling up in a single heap and turning full test runs into 15+ minute GC stalls.
         unitTests.all { test ->
+            if (!providers.environmentVariable("CI").orNull.isNullOrBlank()) {
+                // Robolectric fetches android-all at test runtime. Use Google's Maven Central
+                // mirror in CI to avoid Central's rate limits on parallel test workers.
+                test.systemProperty(
+                    "robolectric.dependency.repo.url",
+                    "https://maven-central.storage-download.googleapis.com/maven2/",
+                )
+                test.systemProperty("robolectric.dependency.repo.id", "googleMavenCentralMirror")
+            }
             test.maxHeapSize = "1152m"
             test.jvmArgs(
                 "-XX:MaxMetaspaceSize=512m",
