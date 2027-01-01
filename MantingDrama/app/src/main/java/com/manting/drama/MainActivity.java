@@ -149,7 +149,8 @@ public class MainActivity extends Activity {
   private LanControlServer lanControlServer;
   private ListenableFuture<MediaController> musicControllerFuture;
   private MediaController musicController;
-  private TextView musicTitleView, musicSourceView, musicToggleView, musicTimeView;
+  private TextView musicTitleView, musicSourceView, musicToggleView, musicTimeView, musicCoverPlaceholder;
+  private ImageView musicArtworkView;
   private SeekBar musicProgressBar;
   private boolean userSeekingMusic;
   private final Runnable musicProgressTicker = new Runnable() {
@@ -251,6 +252,7 @@ public class MainActivity extends Activity {
     MediaMetadata metadata = musicController.getMediaMetadata();
     CharSequence title = metadata.title;
     CharSequence artist = metadata.artist;
+    updateMusicArtwork(metadata.artworkData);
     if (musicTitleView != null) {
       musicTitleView.setText(title == null || title.length() == 0 ? "暂无播放曲目" : title);
     }
@@ -260,6 +262,37 @@ public class MainActivity extends Activity {
     }
     if (musicToggleView != null) musicToggleView.setText(musicController.isPlaying() ? "暂停" : "播放");
     updateMusicProgress();
+  }
+
+  private void updateMusicArtwork(byte[] artworkData) {
+    if (musicArtworkView == null || musicCoverPlaceholder == null) return;
+    android.graphics.Bitmap bitmap = null;
+    if (artworkData != null && artworkData.length > 0 && artworkData.length <= 8 * 1024 * 1024) {
+      try {
+        android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        android.graphics.BitmapFactory.decodeByteArray(artworkData, 0, artworkData.length, bounds);
+        int sample = 1;
+        while (bounds.outWidth / sample > 256 || bounds.outHeight / sample > 256) sample *= 2;
+        android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
+        options.inSampleSize = sample;
+        bitmap = android.graphics.BitmapFactory.decodeByteArray(
+            artworkData, 0, artworkData.length, options);
+      } catch (RuntimeException e) {
+        android.util.Log.w("MantingDrama", "Could not decode embedded music artwork", e);
+      }
+    }
+    if (bitmap != null) {
+      musicArtworkView.setImageBitmap(bitmap);
+      musicArtworkView.setVisibility(View.VISIBLE);
+      musicCoverPlaceholder.setVisibility(View.GONE);
+      musicArtworkView.setContentDescription("当前歌曲专辑封面");
+    } else {
+      musicArtworkView.setImageDrawable(null);
+      musicArtworkView.setVisibility(View.GONE);
+      musicCoverPlaceholder.setVisibility(View.VISIBLE);
+      musicArtworkView.setContentDescription("暂无专辑封面");
+    }
   }
 
   private void updateMusicProgress() {
@@ -536,16 +569,25 @@ public class MainActivity extends Activity {
     LinearLayout details = new LinearLayout(this);
     details.setOrientation(LinearLayout.HORIZONTAL);
     details.setGravity(Gravity.CENTER_VERTICAL);
-    TextView coverPlaceholder = label("暂无\n封面", 11, true, muted);
-    coverPlaceholder.setGravity(Gravity.CENTER);
+    FrameLayout coverFrame = new FrameLayout(this);
     GradientDrawable emptyCover = new GradientDrawable();
     emptyCover.setShape(GradientDrawable.OVAL);
     emptyCover.setColor(0x553C3654);
     emptyCover.setStroke(dp(1), 0x887F78A9);
-    coverPlaceholder.setBackground(emptyCover);
-    coverPlaceholder.setContentDescription("暂无专辑封面");
+    coverFrame.setBackground(emptyCover);
+    coverFrame.setClipToOutline(true);
+    musicArtworkView = new ImageView(this);
+    musicArtworkView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+    musicArtworkView.setVisibility(View.GONE);
+    musicCoverPlaceholder = label("暂无\n封面", 11, true, muted);
+    musicCoverPlaceholder.setGravity(Gravity.CENTER);
+    musicCoverPlaceholder.setContentDescription("暂无专辑封面");
+    coverFrame.addView(musicArtworkView,
+        new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+    coverFrame.addView(musicCoverPlaceholder,
+        new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
     LinearLayout.LayoutParams coverLp = new LinearLayout.LayoutParams(dp(72), dp(72));
-    details.addView(coverPlaceholder, coverLp);
+    details.addView(coverFrame, coverLp);
     LinearLayout song = new LinearLayout(this);
     song.setOrientation(LinearLayout.VERTICAL);
     song.setPadding(dp(12), 0, 0, 0);
