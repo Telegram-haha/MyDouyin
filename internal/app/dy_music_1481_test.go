@@ -232,7 +232,7 @@ func TestDyMusicLoop1481(t *testing.T) {
 
 	// The toast is timed by the real window clock, not the test's animation clock.
 	// Wait for it to leave the hit area before checking the next control.
-	tt.Move(600, 300)
+	tt.Move(-1, -1) // Move outside the window; the toast viewport covers the full client area.
 	toastDeadline := time.Now().Add(5 * time.Second)
 	frames := 0
 	for tt.HasText("单曲循环：播完重新播放这一首") && time.Now().Before(toastDeadline) {
