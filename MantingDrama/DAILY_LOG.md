@@ -52,3 +52,7 @@
 - PR Check #219 的 Race detector、快速测试和 Android JVM 单测当时仍在运行，日志尚未生成可读取 Blob；PR gate通过。未提前宣称测试通过。
 - 本轮没有执行本地 Go test（当前环境无法在本机运行该仓库的Go/Android CI构建链），没有生成或手工修改 contract fixture；后续应按测试提示由 -update-contract 从 Go wire types 生成并同步 Kotlin ContractJsonTest。
 - Build #321 APK构建成功，Android 9/API 28 smoke job仍在执行；尚未将其记为最终通过。没有进行 Android 9 全功能逐项点击、USB实际媒体播放或康佳 H8 Pro实机验收。
+
+
+- PR Check #221（run 53080008876）复查发现 `internal/core/core_test.go` 仍未通过 gofmt；日志定位为 `dialWS` 与 `readBridgeRequest` 之间多余空行，而非先前空白字符行。已删除多余空行并提交 `999f35860cbf326f3c6027cef62a18e28ca48390`，等待后续 CI 复验。#221 的 PR gate 通过，但 gofmt job失败；快速测试、Race detector、Android JVM 单测当时仍运行，未提前记录结果。
+- Build #325 的 APK build/upload job成功，artifact `18377342617`（266,206,539 bytes，SHA-256 `495befa69489125bfe8858b11ae2cb41e39b8910d4c8b8d1092c3bbf041a0db8`）；Android 9/API 28 smoke job `164368756157`仍在执行。本轮未执行Android 9全功能逐项点击、USB实际媒体播放或康佳H8 Pro实机验收，未修改验收矩阵。
