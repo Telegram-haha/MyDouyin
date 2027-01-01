@@ -75,7 +75,7 @@ func dialWS(t *testing.T, c *Core, path string) *websocket.Conn {
 	return conn
 }
 
- 
+
 // readBridgeRequest acknowledges connection-time proxy configuration messages
 // before returning the WebView request a test is waiting for.
 func readBridgeRequest(ctx context.Context, conn *websocket.Conn, out any) error {
