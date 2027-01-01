@@ -3,7 +3,6 @@ package dev.margbug.mydouyin.tv.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -13,12 +12,13 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
-import androidx.core.view.drawToBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import dev.margbug.mydouyin.tv.core.CoreJson
 import dev.margbug.mydouyin.tv.core.Mode
 import dev.margbug.mydouyin.tv.core.PlayRequest
@@ -110,13 +110,14 @@ class BiliSponsor1140Test {
 
     /** How many pixels inside [this] node are within a small distance of [color]. */
     private fun SemanticsNodeInteraction.pixelsLike(color: Color): Int {
-        val node = fetchSemanticsNode()
-        val bitmap = (node.root as ViewRootForTest).view.drawToBitmap()
-        val b = node.boundsInRoot
+        // Use Compose's test capture instead of drawing the underlying Android View.
+        // Robolectric may expose a zero-sized/unready ViewRoot even after the Compose
+        // root has laid out, which makes View.drawToBitmap() throw IllegalArgumentException.
+        val pixels = captureToImage().toPixelMap()
         var n = 0
-        for (y in b.top.toInt().coerceAtLeast(0) until b.bottom.toInt().coerceAtMost(bitmap.height)) {
-            for (x in b.left.toInt().coerceAtLeast(0) until b.right.toInt().coerceAtMost(bitmap.width)) {
-                val p = Color(bitmap.getPixel(x, y))
+        for (y in 0 until pixels.height) {
+            for (x in 0 until pixels.width) {
+                val p = pixels[x, y]
                 if (abs(p.red - color.red) < 0.06f && abs(p.green - color.green) < 0.06f && abs(p.blue - color.blue) < 0.06f) n++
             }
         }
