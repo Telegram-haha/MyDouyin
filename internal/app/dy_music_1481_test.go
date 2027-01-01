@@ -252,6 +252,11 @@ func TestDyMusicLoop1481(t *testing.T) {
 	clickMusic1481(t, tt, "单曲循环")
 	tr.last().setEnded(true)
 	waitFor(t, a, tt, plays("2"))
+	// The previous mode change leaves a toast over the loop button. Move the
+	// pointer away and advance the UI clock before clicking the control again.
+	tt.Move(1099, 1)
+	tt.Advance(5 * time.Second)
+	tt.Frame()
 
 	clickMusic1481(t, tt, "单曲循环")
 	flushTestSettings(t, a)
