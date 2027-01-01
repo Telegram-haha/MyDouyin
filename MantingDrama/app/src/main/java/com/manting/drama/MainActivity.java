@@ -1092,7 +1092,7 @@ public class MainActivity extends Activity {
       TextView name=label(title,12,true,fg);name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(20));np.topMargin=dp(3);card.addView(name,np);
       TextView meta=label(score+" · "+heat,9,true,Color.rgb(255,211,137));meta.setSingleLine(true);meta.setEllipsize(android.text.TextUtils.TruncateAt.END);card.addView(meta);
       String url=o.optString("url",o.optString("vod_url",""));if(isHttpUrl(url)){card.setFocusable(true);card.setClickable(true);card.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){showInfo("无法打开","官方播放入口暂时无法打开。");}});}
-      LinearLayout.LayoutParams cp=int posterWidth = Math.max(dp(116), Math.round(posterHeight * 0.64f));
+       int posterWidth = Math.max(dp(116), Math.round(posterHeight * 0.64f));
        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(posterWidth,-1);cp.rightMargin=dp(10);hotRow.addView(card,cp);shown++;
     }
     if(shown==0){
