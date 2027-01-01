@@ -130,6 +130,8 @@ public class LocalMediaActivity extends Activity {
   }
 
   @Override protected void onDestroy() {
+    // Invalidate any queued volume-status callback before stopping the worker.
+    storageRefreshSequence++;
     scanner.shutdownNow();
     super.onDestroy();
   }
