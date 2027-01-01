@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
@@ -106,6 +107,8 @@ class BiliSponsor1140Test {
         compose.idleMain()
         // Ensure the Compose root has completed its first layout before drawing it.
         compose.onRoot().assertIsDisplayed()
+        compose.runMain { vm.showPlayerChrome() }
+        compose.onNodeWithTag("player-progress-bar").assertIsDisplayed()
     }
 
     /** How many pixels inside [this] node are within a small distance of [color]. */
@@ -135,13 +138,17 @@ class BiliSponsor1140Test {
         playBili()
         val pb = vm.playback
         val green = SponsorCategory.SPONSOR.color
-        val bar = compose.onRoot()
+        val bar = compose.onNodeWithTag("player-progress-bar")
         assertNull("off, nothing skips", compose.runMain { pb.sponsorTick(65_000) })
         compose.runMain { vm.setYouTubeSponsorBlock(true) }
         assertNull("YouTube's switch is YouTube's", compose.runMain { pb.sponsorTick(65_000) })
         assertEquals("off, the bar is plain", 0, bar.pixelsLike(green))
 
         setBiliSponsor(true)
+        // Playback controls auto-hide while playing. Reveal them immediately before the visual assertion,
+        // and capture only the progress canvas rather than the full player surface.
+        compose.runMain { vm.showPlayerChrome() }
+        bar.assertIsDisplayed()
         assertTrue("the sponsor's stretch is green on the bar", bar.pixelsLike(green) > 20)
         assertEquals("playing into the sponsor jumps past it", 90_000L, compose.runMain { pb.sponsorTick(61_000) })
         compose.onNodeWithText("已跳过「赞助广告」· 按 OK 撤销").assertIsDisplayed()
