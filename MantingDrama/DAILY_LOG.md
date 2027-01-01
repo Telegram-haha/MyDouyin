@@ -17,3 +17,7 @@
 
 - 处理 Race detector 报告：`live_comment.go` 中包级 readiness timeout/poll 原为可变全局变量，测试通过临时改写它们时，与并发直播评论请求的读取发生数据竞争。改为常量默认值，并新增带每次调用 timing 参数的内部 helper；生产调用沿用原 25 秒/400 毫秒设置，测试只传入短时参数，不再写共享全局变量。提交 `ac3dd8c`、`b610959`。
 - 上述数据竞争修复尚未经过新 CI 验证；未宣称 Race detector 已通过。其他 WebView bridge/测试服务/fixture 失败仍需结合新 CI 日志逐项确认。
+
+- 复核 PR Check #209（run 53076111407）Race job 日志：此前直播评论 timing race 已不再出现在当前报告中；发现新的 `internal/netproxy.releaseCandidates` URL 指针并发读写竞争，读写分别发生在候选构造 `RawQuery` 赋值和下载 goroutine 的 `URL.String()`。已通过复制 `url.URL` 后再设置 RawQuery 修复，提交 `e2ffb4f`，等待下一轮 Race 结果。
+- 同次 Race 日志确认 `internal/core` 仍有多个测试失败：更新镜像本地测试服务器请求超时、镜像路径期望不一致、WebView bridge follow/login 测试失败，以及 contract fixtures 与 Go wire structs 不同步；本轮没有屏蔽这些测试，也未将其标记为通过。
+- APK Build #313（head `88849514`）已成功完成构建、APK ZIP 检查、包名/应用标签与 SDK 版本检查、ARMv7/x86_64 ABI 检查、签名验证及签名证书指纹匹配；APK artifact ID `18375852216`，大小 266,206,539 bytes。Android 9/API 28 smoke job 当时仍在执行，尚未记为通过。
