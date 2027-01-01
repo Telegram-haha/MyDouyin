@@ -86,6 +86,10 @@ public final class MantingPlaybackService extends MediaSessionService {
         return;
       }
       safeToDelete = true;
+      if (queueFile.length() > 2L * 1024L * 1024L) {
+        Log.w(TAG, "Rejected oversized audio playlist cache file");
+        return;
+      }
       ByteArrayOutputStream bytes = new ByteArrayOutputStream();
       try (FileInputStream input = new FileInputStream(queueFile)) {
         byte[] buffer = new byte[8192];
