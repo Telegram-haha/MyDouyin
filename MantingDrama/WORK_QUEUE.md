@@ -196,4 +196,4 @@
 - [ ] PR Check #209（run 53076111407）Race detector 新发现 `internal/netproxy.releaseCandidates` 数据竞争：多个并发请求共享 `releaseFile` 中的 URL 指针，函数直接改写 `RawQuery`，与其他 goroutine 的 `URL.String()` 并发读写冲突。已在 `internal/netproxy/mirror.go` 的候选构造函数中先复制 URL，再修改副本，提交 `e2ffb4f`；等待新 Race CI 复验，不得提前勾选通过。
 - [ ] 同一 Race run 的 `internal/core` 另有独立失败：更新检查测试的本地 HTTP 请求超时、镜像路径断言不匹配、WebView bridge 测试超时/断言不匹配、`TestContractFixturesInSync` fixture 不同步。需分别调查，不得把它们归为已解决。
 - [x] 最新 APK Build #313（run 53076111389，head `88849514`）构建成功，APK ZIP 完整性、包名/应用标签、minSdk 26、targetSdk 28、`armeabi-v7a`/`x86_64` ABI、APK 签名及与 CI keystore 指纹一致均通过；APK artifact `18375852216`（266,206,539 bytes）。
-- [ ] Build #313 的 Android 9/API 28 emulator smoke job 在复核时仍运行中；安装启动、截图和 D-pad 最终结果待任务结束。此 APK 构建成功不等于全功能验收或康佳实机验收。
+- [x] Build #313 的 Android 9/API 28 emulator smoke job `164357102606` 已完成成功：API 28 模拟器启动，APK 安装成功，MainActivity `Status: ok`，进程存活；采集并校验 1920×1080 横屏 PNG 截图，D-pad 按键步骤执行，logcat 未发现 `FATAL EXCEPTION`。这仅为安装/启动/遥控器冒烟测试，不等于全部功能入口逐项验收、媒体播放验收或康佳 H8 Pro 实机验收。诊断 artifact `18376750656`（1,198,028 bytes）。
