@@ -1,0 +1,13 @@
+曼婷专享港剧｜2027-01-01 每日进度核查
+
+[09:26 Asia/Singapore] 当日核查记录
+
+- 已核实 manting-acceptance-fix 当前 HEAD 为 1e381d13489e81e1570dd9891a3b98d461aea7cf；该提交仅新增 MantingDrama/每日更新TXT/2026-12-31.txt（12行），未修改业务代码。
+- 当日无新的代码/构建/测试进展。
+- 发现并核实 HEAD 对应 Build #266（run 52959883991）成功：APK build/upload job 成功；Android 9 API 28 emulator smoke test job 成功，步骤包含下载 APK、安装、启动及 D-pad 测试。此为基础 smoke test，不等于 ACCEPTANCE_MATRIX.md 逐项验收。
+- Build #266 产物：APK artifact ID 18327467270，大小 265651341 bytes；诊断产物 ID 18327841444；Android 9 smoke diagnostics ID 18328470648。签名工作流恢复了个人测试用 debug key，但本轮未取得足够证据确认正式 release 签名门禁。
+- 同一 HEAD 的 PR Check #162 失败：Android TV unit tests、Race detector on core & protocol packages、Fast tests & release script check 三个 job 失败；Cross-platform go vet & gofmt、PR template & artifacts gate 两个 job 成功。失败 job 级别已确认，具体测试断言/根因需进一步查看 Actions 原始日志，当前不能宣称修复。
+- WORK_QUEUE.md 当前勾选统计：45/110（全文件统计，包含 Android、Cloudflare、跨平台等范围）。Android TV APK 核心实现率按共享已提交功能 11项 + A14项 + B13项 + C11项 + D48项计算：43/97 = 44.33%。Cloudflare 2/7 = 28.57%；跨平台 0/6，不计入 Android APK 整体比例。
+- ACCEPTANCE_MATRIX.md 共 61 项，状态全部为“待测”，实际通过 0/61；其中 A构建6项、B互联网12项、C影视/直播/音乐17项、D界面/USB/本地媒体14项、E整合/设置/发布12项，全部待测。
+- 康佳 H8 Pro 实机：未取得安装、播放、遥控器、双USB及低内存实测通过证据。
+- 本次仅新增本日进度文件；未修改业务代码、WORK_QUEUE.md、ACCEPTANCE_MATRIX.md 或历史封存记录。
