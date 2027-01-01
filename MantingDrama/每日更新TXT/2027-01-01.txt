@@ -30,3 +30,9 @@
 - 随后提交 de47e1ba0d0b8937eca529c8c14fe2d2a81d624f，在本地媒体扫描完成后再次刷新 USB 卷状态。
 - 两项代码改动已提交，当前没有 Build/PR Check 的最终结果；此前针对中间提交触发的 Build #269 已取消，不能当作通过。
 - 未取得真实 Android 9 媒体挂载/卸载模拟器事件测试、双 USB 同时挂载测试或康佳 H8 Pro 实机证据。未勾选 WORK_QUEUE 或 ACCEPTANCE_MATRIX。
+
+[09:41 Asia/Singapore] 补充最终代码提交
+
+- 最新业务代码提交：8ca23410100a786c1e2f5e58e8a7b0a8b915f6ac；在用户移除某个 SAF 授权位置后立即刷新 USB 可写卷状态显示。
+- 本日 USB 状态改进累计涉及同一文件 LocalMediaActivity.java：存储挂载/卸载/弹出/移除广播刷新、扫描完成刷新、授权移除后刷新。
+- 最新提交的 Build #273（run 53069576727）与 PR Check #169（run 53069576690）已触发；PR Check 当前运行中，Build 仍待启动/结果未知。不得标记为通过。
