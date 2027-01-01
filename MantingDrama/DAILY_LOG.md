@@ -46,3 +46,9 @@
 - 复核 Build #319（run 53078636917）：APK 构建和上传成功；Android 9 API 28 smoke job 164364803298 最终成功，安装/启动/D-pad步骤通过，诊断 artifact 已上传。该结果只覆盖基础冒烟，不等同完整功能验收。
 - PR Check #217 的 PR 门禁与 gofmt/cross-platform go vet 已通过；Race detector、快速测试和 Android JVM 单测仍在运行。Build #321 的 APK 构建步骤仍在运行，尚无最终结论。
 - 本轮只修改 bridge 测试，不修改 ACCEPTANCE_MATRIX；没有进行 Android 9 全功能点击、USB 实际媒体播放或康佳 H8 Pro 实机测试。
+
+
+- PR Check #219（run 53079892850）在 gofmt 步骤失败，日志明确指出新增的 internal/core/core_test.go 未格式化；定位到 helper 前一个仅含空格的空白行。已清理该空白字符并提交 81673d4，等待新 CI 复验。该轮 gofmt 失败保留为真实历史结果，不将其覆盖成通过。
+- PR Check #219 的 Race detector、快速测试和 Android JVM 单测当时仍在运行，日志尚未生成可读取 Blob；PR gate通过。未提前宣称测试通过。
+- 本轮没有执行本地 Go test（当前环境无法在本机运行该仓库的Go/Android CI构建链），没有生成或手工修改 contract fixture；后续应按测试提示由 -update-contract 从 Go wire types 生成并同步 Kotlin ContractJsonTest。
+- Build #321 APK构建成功，Android 9/API 28 smoke job仍在执行；尚未将其记为最终通过。没有进行 Android 9 全功能逐项点击、USB实际媒体播放或康佳 H8 Pro实机验收。

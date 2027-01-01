@@ -228,3 +228,9 @@
 - [x] Build #319（run `53078636917`）Android 9/API 28 emulator smoke job `164364803298` 最终成功：APK 下载、安装、启动与 D-pad 步骤通过，诊断上传成功。仅基础冒烟测试。
 - [ ] PR Check #217（run `53079440959`）截至本轮复核仍在运行：PR gate 与 gofmt/go vet 已通过；Race detector、快速测试、Android JVM 单测仍在运行。Build #321（run `53079440972`）APK build 仍在执行，尚未确认 APK 上传或 Android 9 smoke 结果。
 - [ ] Android 9 全功能入口逐项点击及截图、USB 实际扫描/播放、康佳 H8 Pro 实机验收未完成；不得将基础 smoke 计入完整验收。
+
+
+## 2027-01-01 WebView bridge 测试格式修正（commit 81673d4）
+- [ ] PR Check #219 的 gofmt 检查指出 internal/core/core_test.go 新增 helper 含一个空白字符行；已清理该空白行并提交 81673d4。此前 #219 的 gofmt 失败仍属于该轮已发生的失败，需以新提交 CI 复验，不回写成通过。
+- [ ] 新一轮 CI 需验证 bridge helper 及其余 Go 测试；contract fixture 尚未生成更新，需用仓库指定的 go test ./internal/core -run TestContractFixturesInSync -update-contract 从 Go wire types 生成，不能手工猜写。
+- [ ] Build #321 的 APK 构建已成功，Android 9 smoke job仍在执行；Build #323/#322 状态以最新workflow为准。完整功能验收、USB播放与康佳 H8 Pro 实机验收未完成。
