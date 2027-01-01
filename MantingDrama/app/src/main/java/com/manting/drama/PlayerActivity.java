@@ -177,6 +177,10 @@ public class PlayerActivity extends Activity {
       String rootPath = cacheRoot.getPath() + File.separator;
       if (!queueFile.getPath().startsWith(rootPath)) return;
       safeToDelete = true;
+      if (queueFile.length() > 2L * 1024L * 1024L) {
+        android.util.Log.w("MantingDrama", "Rejected oversized playback queue cache file");
+        return;
+      }
       java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
       try (java.io.FileInputStream input = new java.io.FileInputStream(queueFile)) {
         byte[] buffer = new byte[8192];
