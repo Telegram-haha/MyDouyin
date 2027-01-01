@@ -190,3 +190,10 @@
 - [ ] Android 9 全功能点击验收、USB 实际扫描/播放与康佳 H8 Pro 实机验收仍未完成。
 
 - [ ] 2027-01-01：Race detector 定位到直播评论 readiness 测试通过修改包级 timeout/poll 变量，与并发请求读取同一变量发生数据竞争。已将超时/轮询配置改为每次调用参数，生产默认值保持常量，测试不再修改共享全局变量；提交 `ac3dd8c`、`b610959`。等待新 CI Race/单测复验，未验证前不勾选通过。
+
+
+## 2027-01-01 最新 CI 复核与后续修复（commit e2ffb4f）
+- [ ] PR Check #209（run 53076111407）Race detector 新发现 `internal/netproxy.releaseCandidates` 数据竞争：多个并发请求共享 `releaseFile` 中的 URL 指针，函数直接改写 `RawQuery`，与其他 goroutine 的 `URL.String()` 并发读写冲突。已在 `internal/netproxy/mirror.go` 的候选构造函数中先复制 URL，再修改副本，提交 `e2ffb4f`；等待新 Race CI 复验，不得提前勾选通过。
+- [ ] 同一 Race run 的 `internal/core` 另有独立失败：更新检查测试的本地 HTTP 请求超时、镜像路径断言不匹配、WebView bridge 测试超时/断言不匹配、`TestContractFixturesInSync` fixture 不同步。需分别调查，不得把它们归为已解决。
+- [x] 最新 APK Build #313（run 53076111389，head `88849514`）构建成功，APK ZIP 完整性、包名/应用标签、minSdk 26、targetSdk 28、`armeabi-v7a`/`x86_64` ABI、APK 签名及与 CI keystore 指纹一致均通过；APK artifact `18375852216`（266,206,539 bytes）。
+- [ ] Build #313 的 Android 9/API 28 emulator smoke job 在复核时仍运行中；安装启动、截图和 D-pad 最终结果待任务结束。此 APK 构建成功不等于全功能验收或康佳实机验收。
