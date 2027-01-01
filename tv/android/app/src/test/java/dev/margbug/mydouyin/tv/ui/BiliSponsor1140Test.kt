@@ -52,7 +52,7 @@ import kotlin.math.abs
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w960dp-h540dp-land-television-xhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@GraphicsMode(GraphicsMode.Mode.SOFTWARE)
 class BiliSponsor1140Test {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val core = PhoneTestCore(compose)
