@@ -25,6 +25,19 @@ var releasedAPKs = []string{
 	"mydouyin-tv-api22-0.2.91-arm64-v8a.apk", "mydouyin-tv-api22-0.2.91-armeabi-v7a.apk", "mydouyin-tv-api22-0.2.91-universal.apk",
 }
 
+// startUpdateTestCore disables the user's seeded proxy for tests that serve
+// update manifests from httptest loopback servers. Production proxy behavior
+// remains unchanged; checkUpdate then clears the global update override.
+func startUpdateTestCore(t *testing.T, cfg Config) *Core {
+	t.Helper()
+	c := startCore(t, cfg)
+	c.env.settings.mu.Lock()
+	c.env.settings.s.ProxyURL = ""
+	c.env.settings.s.ProxyURLInitialized = true
+	c.env.settings.mu.Unlock()
+	return c
+}
+
 func sumsOf(names ...string) map[string]string {
 	m := map[string]string{"mydouyin-0.2.91-linux-amd64.tar.gz": strings.Repeat("0", 64)}
 	for _, n := range names {
@@ -151,7 +164,7 @@ func waitDownload(t *testing.T, c *Core, want string) TVDownload {
 
 func TestUpdateCheckDownloadsTheBoxsAPKAndChecksIt(t *testing.T) {
 	fakeRelease(t, "0.2.92", "", "")
-	c := startCore(t, Config{AppVersion: "0.2.91-tv"})
+	c := startUpdateTestCore(t, Config{AppVersion: "0.2.91-tv"})
 	var u TVUpdate
 	if st := call(t, c, "GET", "/api/v1/update?abis=armeabi-v7a,armeabi", nil, &u); st != 200 {
 		t.Fatalf("check = %d", st)
