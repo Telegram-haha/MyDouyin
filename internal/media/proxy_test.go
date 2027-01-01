@@ -1195,7 +1195,22 @@ func TestStreamProxyLoopbackSelfProbeFallback(t *testing.T) {
 		if err != nil {
 			t.Skipf("IPv6 loopback unavailable in this environment: %v", err)
 		}
-		_ = ln6.Close()
+		// A successful bind does not prove this runner permits IPv6 loopback
+		// connections. Verify the exact HTTP probe used by the proxy before
+		// requiring the fallback path; restricted CI sandboxes may bind but block it.
+		health := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == loopbackProbePath {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			http.NotFound(w, r)
+		})}
+		go func() { _ = health.Serve(ln6) }()
+		if err := probeLoopbackProxy(ln6.Addr().String(), time.Second); err != nil {
+			_ = health.Close()
+			t.Skipf("IPv6 loopback connections unavailable in this environment: %v", err)
+		}
+		_ = health.Close()
 
 		var opened []net.Listener
 		var attempts int
