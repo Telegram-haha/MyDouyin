@@ -91,3 +91,12 @@
 - [ ] Android JVM 单元测试完成 1309 项，其中 2 项失败：`BiliSponsor1140Test.tvSkipsBiliSponsorsWithItsOwnSwitchColorsTheBarAndOkTakesASkipBack`（IllegalArgumentException，BiliSponsor1140Test.kt:112）和 `PhoneZhihu1318Test.phoneZhihuFeedRendersRecommendAndHotAndOpensVerticalDetailNotNovelReader`（AssertionError，PhoneZhihu1318Test.kt:497）。当前 CI 日志只给出失败位置，尚未取得足够信息确认根因；不得猜测修复或屏蔽测试。
 - [ ] Android 9 全功能入口逐项点击及截图、后台音乐连续播放与首页控件、USB 双盘/实际扫描播放、康佳 H8 Pro 实机验收仍未完成。
 - 工作队列本次复核仍为 56 项已完成、91 项未完成，共 147 项（38.1%）；本轮只追加真实 CI 记录，不改变任务总数，不将构建或 smoke 结果重复计入已完成项。
+
+
+## 2027-01-01 最新分支复核与三项测试问题追踪（12:13）
+- 重新核对分支 `manting-acceptance-fix`：当前 HEAD 为 `7840b655f8e77a46a71dc92119ef2dac93c5ef6b`，高于上一条记录的 `88e76726`。该提交只修改 `PhoneZhihu1318Test.kt`，在等待首条回答正文后，新增等待“全部回答 · 288 · 4,520 个关注 ›”问题元数据出现的同步步骤；这属于针对异步加载时序的测试修正，尚未取得新 CI 结果，不能标记通过。
+- 新 HEAD 的 PR Check run `53086762873`（#243）仍为 pending，尚未返回 job 列表/结果；APK Build run `53086762887`（#347）正在执行“Build APK with bounded automatic recovery”，APK 上传与 Android 9 smoke 尚未开始，不能报告本轮构建成功。
+- 回看上一轮 Go 快速测试完整日志：`TestDyMusicLoop1481` 失败时，提示层“顺序播放：播完接着放下一首”仍在屏幕上，点击坐标落到提示层而不是“单曲循环”目标。当前分支测试源码已包含等待提示消退的代码，但本轮新提交并未修改该 Go 测试；必须等待新 PR Check 确认此修正是否生效，不把旧失败覆盖为成功。
+- Android JVM 的 Zhihu 测试上一轮在问题元数据断言前失败；新提交已经补上等待条件，但仍待 run `53086762873` 实测。B站测试仍停在 `BiliSponsor1140Test.kt:112` 的 `pixelsLike()` helper；旧 CI 日志只提供异常类型和行号，没有完整异常原因。当前 helper 会读取 Compose 语义节点并对根 View 执行截图取像，现有证据不足以判断是截图/视图尺寸、Robolectric 图形环境还是其他原因；本轮不猜测修改，也不屏蔽该测试。
+- 本轮只做分支、提交差异、CI状态与失败日志核对，没有改动业务代码、WORK_QUEUE 或 ACCEPTANCE_MATRIX；总进度仍按最后核实口径 56/147（38.1%）。下一步等待当前 PR Check / APK Build 返回结果，再根据可读取的失败栈或测试报告继续定位 B站问题，并复核 Go 与 Zhihu 两项是否通过。
+- Android 9 全功能逐项点击及截图、USB 实际扫描与连续播放、康佳 H8 Pro 实机验收仍未完成；基础 smoke 不替代这些验收。
