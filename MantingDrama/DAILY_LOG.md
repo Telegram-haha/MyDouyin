@@ -109,3 +109,11 @@
 - 最新分支 HEAD 为 `aa5e84a9f76a80a7eb4facce0ef14abc85740625`。对应 PR Check run `53091942597` 已启动，包含 Go 快速测试、Race detector、Android JVM 单测和跨平台检查；APK Build run `53091942596` 已启动。当前检查仍在运行，本轮两处修复均未提前宣称通过。
 - 上一轮 Build run `53086992573` 已成功完成 APK 构建、签名/产物上传，并通过 Android 9/API 28 模拟器基础安装、启动和 D-pad smoke；APK artifact `18380502362`（266,208,140 bytes），Android 9 smoke diagnostics artifact `18380667644`。仅属基础冒烟，不代表全功能点击验收、USB 实际扫描播放或康佳 H8 Pro 实机验收。
 - 工作队列和验收矩阵未修改；总进度仍按已核实口径 56/147（38.1%），没有将本轮测试修正、APK 构建或 smoke 重复计入完成项。
+
+
+## 2027-01-01 最新 APK 与 API 28 smoke 复验
+- 分支 `manting-acceptance-fix` 当前 HEAD：`ae80784ac1549d32fd2a8586eaba795fe450aa41`。本轮测试修正提交分别为 `84c48189b2bd686e7739cc8c0cf91c7d8df29d8c`（音乐循环提示等待）和 `aa5e84a9f76a80a7eb4facce0ef14abc85740625`（B站测试截图改用 Compose captureToImage），最新 HEAD 另追加本轮日志备份提交；未改业务代码。
+- APK Build run `53091990564` 的构建步骤成功，APK 上传成功，artifact `18382562135`，大小 `266,208,140 bytes`；诊断 artifact `18383475029`。该 APK 对应 HEAD `ae80784a`。
+- Android 9/API 28 模拟器 smoke job `164407775616` 已开始执行，正在下载 APK，后续安装、启动和 D-pad 检查尚未完成，不能标记通过。
+- PR Check run `53091990623`：PR 门禁、跨平台 go vet/gofmt、Race detector 已成功；Go 快速测试与 Android JVM 单元测试仍在运行，尚无最终结论。两处测试修复仍待完整 CI 验证。
+- WORK_QUEUE / ACCEPTANCE_MATRIX 未修改；总进度保持 `56/147（38.1%）`，不把 APK 构建或基础 smoke 重复计入完成项。Android 9 全功能逐项点击截图、USB 实际扫描与连续播放、康佳 H8 Pro 实机验收仍未完成。
