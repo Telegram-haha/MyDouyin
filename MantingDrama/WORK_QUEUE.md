@@ -206,3 +206,9 @@
 - [x] Build #315（run 53076925903，head `2ec783dd`）APK 构建成功，Android 9/API 28 模拟器冒烟测试最终通过：APK 安装、MainActivity 启动状态 `ok`、进程存活、1920×1080 横屏截图、D-pad 步骤及无 `FATAL EXCEPTION` 检查通过。APK artifact `18376157197`（266,206,539 bytes）；此结果仅为基础冒烟测试。
 - [x] Build #316（run 53077245229，head `700c52b9`）APK 构建与上传成功，APK artifact `18376573347`（266,206,539 bytes，SHA-256 digest `97d3ac8eb22b9236b0b29431cdb5d74c4619960d97ad0a6014116544844b2f11`）。Android 9/API 28 smoke job `164361130426``当前排队，尚未验收。
 - [ ] Android 9 全功能入口逐项点击、媒体后台连续播放/SeekBar实际操作、USB大目录真实扫描及播放、康佳 H8 Pro 实机验收均未完成；不得将 Build #315/#316 的 smoke test 计入这些验收项。
+
+
+## 2027-01-01 继续修复更新测试的本地代理问题
+- [ ] PR Check #213（run 53078162680）仍在运行：PR 门禁通过，跨平台 go vet/gofmt 已通过；Go 快速测试、Android JVM 单元测试和 Race detector 尚未全部结束。Build #317（run 53078162659）也在运行，不能提前记录结果。
+- [ ] 追查上一轮更新测试 25/50 秒超时：本地 httptest 请求被 netproxy 的系统/环境代理设置接管，日志中本应访问 127.0.0.1 的请求被发往代理端口。已在 Resolver.Proxy 对 localhost、IPv4 loopback 和 IPv6 loopback 强制直连，保留非 loopback 请求的显式代理行为；新增回归测试覆盖三类 loopback 地址及非 loopback 显式代理。提交 `237e244`、`7fcafe6`，等待 CI 验证。
+- [ ] WebView 测试收到 `webview.proxy` 的兼容处理、镜像路径测试断言、contract fixture 同步仍未修复；本轮不将它们误记为已解决。Android 9 全功能验收与康佳 H8 Pro 实机验收仍未完成。
