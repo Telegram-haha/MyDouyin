@@ -100,3 +100,12 @@
 - Android JVM 的 Zhihu 测试上一轮在问题元数据断言前失败；新提交已经补上等待条件，但仍待 run `53086762873` 实测。B站测试仍停在 `BiliSponsor1140Test.kt:112` 的 `pixelsLike()` helper；旧 CI 日志只提供异常类型和行号，没有完整异常原因。当前 helper 会读取 Compose 语义节点并对根 View 执行截图取像，现有证据不足以判断是截图/视图尺寸、Robolectric 图形环境还是其他原因；本轮不猜测修改，也不屏蔽该测试。
 - 本轮只做分支、提交差异、CI状态与失败日志核对，没有改动业务代码、WORK_QUEUE 或 ACCEPTANCE_MATRIX；总进度仍按最后核实口径 56/147（38.1%）。下一步等待当前 PR Check / APK Build 返回结果，再根据可读取的失败栈或测试报告继续定位 B站问题，并复核 Go 与 Zhihu 两项是否通过。
 - Android 9 全功能逐项点击及截图、USB 实际扫描与连续播放、康佳 H8 Pro 实机验收仍未完成；基础 smoke 不替代这些验收。
+
+
+## 2027-01-01 自动测试修复跟进（本轮）
+- 复核最新上一轮 PR Check run `53086992705`（HEAD `2bf6221f`）：PR 门禁、跨平台 go vet/gofmt、Race detector 均成功；Go 快速测试因 `TestDyMusicLoop1481` 仍在等待错误的“顺序播放”提示文案，实际屏幕上的提示是“单曲循环：播完重新播放这一首”，因此提示仍遮挡“下一首”按钮；Android JVM 1309 项中仅剩 `BiliSponsor1140Test` 一项失败，知乎测试已通过。
+- 已修正 `internal/app/dy_music_1481_test.go`：等待实际出现的单曲循环提示消退后再点击“下一首”，不再检查不相关的顺序播放提示。提交 `84c48189b2bd686e7739cc8c0cf91c7d8df29d8c`。
+- 已调整 `BiliSponsor1140Test.kt` 的像素取色测试：改用 Compose 测试接口 `captureToImage().toPixelMap()` 获取界面图像，不再直接调用 Android View 的 `drawToBitmap()`。原失败落在旧截图取色 helper 第114行；这次改动只替换测试截图方式，仍保留对赞助区实际绿色像素数量的断言，没有删除或放宽功能断言。提交 `aa5e84a9f76a80a7eb4facce0ef14abc85740625`。
+- 最新分支 HEAD 为 `aa5e84a9f76a80a7eb4facce0ef14abc85740625`。对应 PR Check run `53091942597` 已启动，包含 Go 快速测试、Race detector、Android JVM 单测和跨平台检查；APK Build run `53091942596` 已启动。当前检查仍在运行，本轮两处修复均未提前宣称通过。
+- 上一轮 Build run `53086992573` 已成功完成 APK 构建、签名/产物上传，并通过 Android 9/API 28 模拟器基础安装、启动和 D-pad smoke；APK artifact `18380502362`（266,208,140 bytes），Android 9 smoke diagnostics artifact `18380667644`。仅属基础冒烟，不代表全功能点击验收、USB 实际扫描播放或康佳 H8 Pro 实机验收。
+- 工作队列和验收矩阵未修改；总进度仍按已核实口径 56/147（38.1%），没有将本轮测试修正、APK 构建或 smoke 重复计入完成项。
