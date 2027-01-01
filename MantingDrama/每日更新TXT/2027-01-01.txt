@@ -23,3 +23,10 @@
 - 变更：本地媒体页面的动态存储广播现在在挂载、卸载、弹出、移除及异常拔出事件发生时刷新 USB 可写卷状态；仅在挂载事件且用户启用提醒时弹出“选择并扫描”授权提示，不自动扫描未经授权目录。
 - 验证状态：对应最新提交的 Build #269（run 53069458476）和 PR Check #165（run 53069458438）已触发，当前仍 pending；尚不能标记编译或测试通过。尚未进行 Android 9 真实点击、双 USB 实测或康佳 H8 Pro 实机验收。
 - 本次只改 LocalMediaActivity.java 一个业务文件；未改播放器核心、构建配置、历史日期或验收矩阵。
+
+[09:37 Asia/Singapore] D线 USB 状态更新与 CI 触发记录
+
+- USB 状态刷新改进提交：f0259594d909d917a3fa895425413b7b857e42f2；在 LocalMediaActivity 接收 MEDIA_MOUNTED、MEDIA_UNMOUNTED、MEDIA_EJECT、MEDIA_REMOVED、MEDIA_BAD_REMOVAL 时刷新可写卷列表；仅用户启用提醒时对新挂载卷弹出 SAF 授权选择。
+- 随后提交 de47e1ba0d0b8937eca529c8c14fe2d2a81d624f，在本地媒体扫描完成后再次刷新 USB 卷状态。
+- 两项代码改动已提交，当前没有 Build/PR Check 的最终结果；此前针对中间提交触发的 Build #269 已取消，不能当作通过。
+- 未取得真实 Android 9 媒体挂载/卸载模拟器事件测试、双 USB 同时挂载测试或康佳 H8 Pro 实机证据。未勾选 WORK_QUEUE 或 ACCEPTANCE_MATRIX。
