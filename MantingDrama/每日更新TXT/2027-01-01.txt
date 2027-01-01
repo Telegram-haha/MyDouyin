@@ -278,3 +278,12 @@
 - 三处测试文件已依次提交到 `manting-acceptance-fix`：`78286023744240e64d8cd332110c4010549087be`、`be6fcca8b5e458af5241e6ad069c4b26baaadef1`、`9826ba79d03cf2ee157bf8530d9b0e1d2861d581`。PR #10 当前 HEAD 为最后一个提交。
 - 新一轮 PR Check run `53116458947` 已排队；APK Build run `53116458934` 正在执行。三项调整是否通过仍以新一轮 CI 最终结果为准。
 - 本轮仅调整测试操作/测试环境适配，没有删减应用功能、删除核心断言或跳过整组测试；工作队列与总进度不变，仍为 56/147（38.1%）。Android 9 全功能逐项点击截图、USB 实际扫描/连续播放及康佳 H8 Pro 实机验收仍未完成。
+
+
+## 2027-01-01 本轮继续推进：APK与Android 9冒烟通过，PR检查重跑中
+- 复核 PR #10 当前 HEAD：`f47d73a89710544e5b68a148ff171cbac8ecc460`。
+- 对应 APK Build run `53116524181` 已成功完成。Gradle 输出 `BUILD SUCCESSFUL`；APK 压缩完整性检查无错误，Android v2 签名验证为 true。已上传 APK artifact `18392841638`，大小 266,208,140 bytes（约254MB）。
+- Android 9 / API 28 模拟器 smoke job `164484516170` 成功：APK 安装成功，MainActivity 启动状态为 `Status: ok`，日志无 `FATAL EXCEPTION`，诊断 artifact `18392479936` 已上传。该项仅为安装/启动基础冒烟，不代表全部功能入口点击验收。
+- 同一 HEAD 的 PR Check run `53116524177` 曾因取消而未完成测试；模板门禁成功，但 Go 快速测试、Android JVM 单测、跨平台 vet/gofmt 与 Race detector均未获得有效结论，不能把 cancelled 视为通过。
+- 已触发取消 job 的重跑：Race detector job `164499771611` 正在执行；Android JVM 单测 job `164499773167` 与 Go 快速测试 job `164499773860` 当前仍为 cancelled。尝试逐个重跑时 GitHub 因该 workflow run 已在运行而拒绝后续请求，待当前 job 结束后继续重跑其余取消项。
+- 代码内容与工作队列未改；三项测试适配提交仍待完整 CI 结果验证。总进度保持 56/147（38.1%），不把APK构建、smoke或测试环境调整计入产品功能完成项。
