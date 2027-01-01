@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
   // Build trigger: wallpaper verifier now accepts configurable glass alpha.
   // Shared frosted-glass surface. 20% translucency means a mostly opaque
   // lavender-tinted pane so text remains readable over the wallpaper.
-  private GradientDrawable glassSurface(int radius){
+  private android.graphics.drawable.Drawable glassSurface(int radius){
     return MantingThemeComponents.glassSurface(this, radius);
   }
   private GradientDrawable shape(int color, int radius) {
@@ -125,7 +125,7 @@ public class MainActivity extends Activity {
       if (focused) view.playSoundEffect(android.view.SoundEffectConstants.CLICK);
     });
   }
-  private GradientDrawable focusDrawable(boolean selected, boolean focused) {
+  private android.graphics.drawable.Drawable focusDrawable(boolean selected, boolean focused) {
     return MantingThemeComponents.focusSurface(this, selected, focused);
   }
 
