@@ -53,3 +53,12 @@
 - CI 核查：Build #275（run 53069631166）与 PR Check #171（run 53069631157）均为 cancelled，不是成功；二者 head SHA 为 90e2db6f，而当前分支曾继续推进，不能用旧 Build #266 代替最新源码门禁。
 - 播放器代码核查：PlayerActivity 当前仍在 Activity 内创建并释放 ExoPlayer；仓库 app 源码树未发现 MediaSessionService 类，AndroidManifest.xml 也未注册媒体会话服务。MainActivity 首页音乐面板的上一首/暂停/下一首仍显示“暂无播放曲目”提示，没有实际控制后台播放器。此前 WORK_QUEUE 中“2026-12-30 已新增共享 MediaSessionService”的记录与当前仓库代码不符，需后续更正并实现，不能据此标记完成。
 - 今日完成：提交 USB 状态异步刷新代码并完成播放器/服务结构核查。今日尚未完成：最新提交干净构建、签名与 APK 产物门禁；Android 9 全功能逐项点击截图；康佳 H8 Pro 实机验收；首页音乐面板真实接入播放器。
+
+
+[09:35 Asia/Singapore] 代码收尾与门禁状态补记
+
+- 后续代码提交：3d56f4d37c6d751baca0d53f0b5106feb94f7719；Activity 销毁时递增 USB 状态请求序号，确保已排队的状态回调失效，避免页面退出后再写入 UI。
+- 已更正 WORK_QUEUE.md 中关于共享 MediaSessionService“已新增”的不准确记录：当前源码和 Manifest 均无该服务，后台音乐播放与首页真实控制仍是未实现项；该修正不代表功能已完成。
+- WORK_QUEUE.md 已登记 USB 状态异步探测代码提交及其待验证状态；未将未验证项勾选为完成。
+- 最新业务代码提交 3d56f4d37c6d751baca0d53f0b5106feb94f7719 已触发 Build #279（run 53070064450，pending）与 PR Check #175（run 53070064423，queued）。本条进度文档提交 592e5a672c79d86f843a2d1f5b5033c0802b474a 在其后，属于文档更新；当前尚无 Build #279 最终结果、APK/签名产物或 API 28 回归证据。
+- 本日工作总结：已完成 USB 卷状态异步探测与 Activity 退出回调失效保护；已审计并纠正播放器服务状态记录。未完成首页音乐后台服务及控件接线、最新构建产物验证、Android 9 逐项验收和康佳 H8 Pro 实机验收。
