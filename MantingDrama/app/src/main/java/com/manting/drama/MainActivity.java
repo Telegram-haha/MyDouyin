@@ -419,7 +419,7 @@ public class MainActivity extends Activity {
     // Reserve the upper hero area shown in the approved 1536×864 reference.
     View heroSpacer = new View(this);
     page.addView(heroSpacer, new LinearLayout.LayoutParams(-1,
-        pxToDp(getResources().getDisplayMetrics().heightPixels * 0.265f)));
+        pxToDp(getResources().getDisplayMetrics().heightPixels * 0.315f)));
     ScrollView scroll=new ScrollView(this); LinearLayout body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(0,dp(10),0,dp(18)); scroll.addView(body);
     page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
     homeContent = new LinearLayout(this);
@@ -532,10 +532,10 @@ public class MainActivity extends Activity {
       TextView glyph=label(item[0],46,true,fg);glyph.setGravity(Gravity.CENTER);card.addView(glyph,new LinearLayout.LayoutParams(-1,dp(88)));
       TextView caption=label(item[1],22,true,fg);caption.setGravity(Gravity.CENTER);card.addView(caption,new LinearLayout.LayoutParams(-1,dp(48)));
       focusStyle(card,false);card.setOnClickListener(v->selectNav(item[2]));
-      int shortcutHeight = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.169f);
+      int shortcutHeight = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.194f);
       LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,shortcutHeight,1f);lp.rightMargin=dp(10);row.addView(card,lp);
     }
-    int shortcutHeight = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.169f);
+    int shortcutHeight = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.194f);
     LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,shortcutHeight);rp.bottomMargin=dp(14);body.addView(row,rp);
   }
 
@@ -614,7 +614,7 @@ public class MainActivity extends Activity {
         new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
     coverFrame.addView(musicCoverPlaceholder,
         new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
-    int coverSize = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.205f);
+    int coverSize = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.236f);
     LinearLayout.LayoutParams coverLp = new LinearLayout.LayoutParams(coverSize, coverSize);
     details.addView(coverFrame, coverLp);
     LinearLayout song = new LinearLayout(this);
@@ -704,7 +704,7 @@ public class MainActivity extends Activity {
     HorizontalScrollView hs = new HorizontalScrollView(this);
     hs.setHorizontalScrollBarEnabled(false);
     hs.addView(hotRow);
-    int panelHeight = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.415f);
+    int panelHeight = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.473f);
     int posterHeight = Math.max(dp(180), panelHeight - dp(92));
     trending.addView(hs, new LinearLayout.LayoutParams(-1, posterHeight));
 
