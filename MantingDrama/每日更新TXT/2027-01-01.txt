@@ -90,3 +90,14 @@
 - 代码提交：47fadad29638b8984a32a2284670e96d063b4581（Reject USB volumes when write probe cleanup fails）。
 - 修复内容：进一步检查临时写入探测文件的删除结果；如果探测文件无法删除，则记录警告并跳过该卷，不将其报告为可安全写入的缓存卷，避免在 U 盘留下测试文件或将异常卷误用作缓存目录。
 - 验证状态：属于代码级防护修改，尚未获得该提交对应的 CI 构建结果；尚未在 Android 9/API 28 模拟器或康佳 H8 Pro 实测只读卷、文件系统异常、拔出时序和正常可写卷。USB功能验收仍未通过。
+
+
+[09:42 Asia/Singapore] C线后台播放架构复核与CI状态复查
+
+- 核对分支：manting-acceptance-fix；本轮开始时 HEAD 为 355d427f13d507bee0a5f49eb4dca063ad7e117a。
+- 再次核实播放器现状：app/build.gradle 仅包含 Media3 ExoPlayer、database、datasource、HLS、DASH、UI 依赖，尚无 media3-session；AndroidManifest.xml 未声明 MediaSessionService；PlayerActivity 仍在 Activity 内创建 ExoPlayer，并在 onStop() 暂停、onDestroy() 释放。
+- 核实本地音视频队列：LocalMediaActivity 将扫描条目写入应用缓存 JSON 文件，再通过 PlayerActivity.EXTRA_PLAYLIST_FILE 与 EXTRA_START_INDEX 传递；PlayerActivity 读取后构建 MediaItem 队列。该既有文件队列与线路回退、播放进度保存逻辑必须在迁移到 MediaSession 时一并保留，不能仅添加一个未接线的 Service 就宣称后台播放完成。
+- 核实首页音乐面板：MainActivity 当前显示“暂无播放曲目”；上一首、暂停、下一首按钮仍只弹出“当前没有正在播放的歌曲”提示，播放列表按钮仅打开本地媒体中心，尚未连接共享播放器状态或控制器。
+- CI复查：HEAD 对应 PR Check #? 尚未取得该 SHA 的 push workflow；PR Check run 53070696761（head SHA 355d427f13d507bee0a5f49eb4dca063ad7e117a）仍 in_progress，PR template & artifacts gate 已成功，其余 Race detector、Fast tests、Android TV unit tests、Go vet/gofmt 均仍运行中。Build Manting HK Drama APK run 53070696676 仍 pending，尚无 job 结果、APK/签名产物或 Android 9 smoke test 证据。
+- 本轮完成的是代码结构审计与CI状态复核；未修改业务代码、未勾选 WORK_QUEUE 或 ACCEPTANCE_MATRIX。未执行本地 Gradle 构建、Android 9 模拟器端到端测试或康佳 H8 Pro 实机测试。
+- 下一步应以独立提交实现 Media3 MediaSessionService/MediaController 的完整迁移：保留现有媒体缓存、播放队列、线路回退和进度记录，再接通首页媒体元数据、播放/暂停/上一首/下一首及队列；完成后才进行干净构建和 API 28 验证。
