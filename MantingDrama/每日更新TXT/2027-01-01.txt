@@ -98,6 +98,12 @@
 - 再次核实播放器现状：app/build.gradle 仅包含 Media3 ExoPlayer、database、datasource、HLS、DASH、UI 依赖，尚无 media3-session；AndroidManifest.xml 未声明 MediaSessionService；PlayerActivity 仍在 Activity 内创建 ExoPlayer，并在 onStop() 暂停、onDestroy() 释放。
 - 核实本地音视频队列：LocalMediaActivity 将扫描条目写入应用缓存 JSON 文件，再通过 PlayerActivity.EXTRA_PLAYLIST_FILE 与 EXTRA_START_INDEX 传递；PlayerActivity 读取后构建 MediaItem 队列。该既有文件队列与线路回退、播放进度保存逻辑必须在迁移到 MediaSession 时一并保留，不能仅添加一个未接线的 Service 就宣称后台播放完成。
 - 核实首页音乐面板：MainActivity 当前显示“暂无播放曲目”；上一首、暂停、下一首按钮仍只弹出“当前没有正在播放的歌曲”提示，播放列表按钮仅打开本地媒体中心，尚未连接共享播放器状态或控制器。
-- CI复查：HEAD 对应 PR Check #? 尚未取得该 SHA 的 push workflow；PR Check run 53070696761（head SHA 355d427f13d507bee0a5f49eb4dca063ad7e117a）仍 in_progress，PR template & artifacts gate 已成功，其余 Race detector、Fast tests、Android TV unit tests、Go vet/gofmt 均仍运行中。Build Manting HK Drama APK run 53070696676 仍 pending，尚无 job 结果、APK/签名产物或 Android 9 smoke test 证据。
+- CI复查：HEAD 对应 PR Check #182（run 53070696761）尚未取得该 SHA 的 push workflow；PR Check run 53070696761（head SHA 355d427f13d507bee0a5f49eb4dca063ad7e117a）仍 in_progress，PR template & artifacts gate 已成功，其余 Race detector、Fast tests、Android TV unit tests、Go vet/gofmt 均仍运行中。Build Manting HK Drama APK run 53070696676 仍 pending，尚无 job 结果、APK/签名产物或 Android 9 smoke test 证据。
 - 本轮完成的是代码结构审计与CI状态复核；未修改业务代码、未勾选 WORK_QUEUE 或 ACCEPTANCE_MATRIX。未执行本地 Gradle 构建、Android 9 模拟器端到端测试或康佳 H8 Pro 实机测试。
 - 下一步应以独立提交实现 Media3 MediaSessionService/MediaController 的完整迁移：保留现有媒体缓存、播放队列、线路回退和进度记录，再接通首页媒体元数据、播放/暂停/上一首/下一首及队列；完成后才进行干净构建和 API 28 验证。
+
+
+[09:43 Asia/Singapore] 进度记录提交后的门禁范围说明
+
+- 上一条记录在 09:42 核查时对应的 PR Check #182（run 53070696761）与 Build #286（run 53070696676）均以旧 HEAD 355d427f13d507bee0a5f49eb4dca063ad7e117a 运行；PR Check 当时 in_progress，Build 当时 pending。
+- 本条进度记录提交后，分支 HEAD 更新为 dd932e6173679a4e9aa7903f84d8a175222efd54（仅追加每日记录）。因此上述 CI 运行不能证明 dd932e6 这一最新文档提交已完成门禁；需重新核对其对应运行。Build #286 当前仍不是最新 HEAD 的构建证据。
