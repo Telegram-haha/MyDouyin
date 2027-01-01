@@ -230,19 +230,14 @@ func TestDyMusicLoop1481(t *testing.T) {
 	again()
 	again() // and is still watched
 
-	// The toast is timed by the real window clock, not the test's animation clock.
-	// Move to a valid point in the window, outside the toast's visible hit area.
-	// The UI library's toast tests use an in-window point too; negative coordinates do not reliably move the pointer.
+	// The headless Tester uses its own stopped clock for Context.Now. Real sleeps
+	// and extra frames do not age a Toast; move clear of the toast, then advance
+	// the UI clock just as ui/toast_test.go does.
 	tt.Move(1099, 1)
-	toastDeadline := time.Now().Add(5 * time.Second)
-	frames := 0
-	for tt.HasText("单曲循环：播完重新播放这一首") && time.Now().Before(toastDeadline) {
-		tt.Frame()
-		frames++
-		time.Sleep(25 * time.Millisecond)
-	}
+	tt.Advance(5 * time.Second)
+	tt.Frame()
 	if tt.HasText("单曲循环：播完重新播放这一首") {
-		t.Fatalf("the playback-mode toast did not expire after %d frames; screen=%q; image bounds=%v", frames, tt.Texts(), tt.Image().Bounds())
+		t.Fatalf("the playback-mode toast did not expire after advancing the UI clock; screen=%q; image bounds=%v", tt.Texts(), tt.Image().Bounds())
 	}
 	clickMusic1481(t, tt, "下一首")
 	waitFor(t, a, tt, plays("2"))

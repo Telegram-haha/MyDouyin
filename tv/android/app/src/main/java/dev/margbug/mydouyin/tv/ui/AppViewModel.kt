@@ -3700,8 +3700,20 @@ class AppViewModel internal constructor(
             if (d.card != card) return@launch
             detail = r.fold(
                 { det ->
-                    val routeId = det.resumeRouteId.ifEmpty { det.routes.firstOrNull()?.id.orEmpty() }
-                    d.copy(load = Load.Ready(det), routeId = routeId, group = initialDetailGroup(det, routeId))
+                    // A progress report can mark an episode watched locally before the server's
+                    // detail refresh returns. Keep those monotonic local marks when replacing the
+                    // route data, rather than letting an older detail response undo them.
+                    val watchedIds = d.load.valueOrNull?.routes.orEmpty()
+                        .flatMap { it.episodes }
+                        .filter { it.watched }
+                        .mapTo(mutableSetOf()) { it.id }
+                    val merged = if (watchedIds.isEmpty()) det else det.copy(
+                        routes = det.routes.map { route ->
+                            route.copy(episodes = route.episodes.withWatched(watchedIds))
+                        },
+                    )
+                    val routeId = merged.resumeRouteId.ifEmpty { merged.routes.firstOrNull()?.id.orEmpty() }
+                    d.copy(load = Load.Ready(merged), routeId = routeId, group = initialDetailGroup(merged, routeId))
                 },
                 { d.copy(load = Load.Failed(errorOf(it))) },
             )

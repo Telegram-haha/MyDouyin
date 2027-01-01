@@ -145,11 +145,16 @@ class BiliSponsor1140Test {
         assertEquals("off, the bar is plain", 0, bar.pixelsLike(green))
 
         setBiliSponsor(true)
-        // Playback controls auto-hide while playing. Reveal them immediately before the visual assertion,
-        // and capture only the progress canvas rather than the full player surface.
+        // Playback controls fade in; finish that animation before sampling the progress canvas.
         compose.runMain { vm.showPlayerChrome() }
+        compose.mainClock.advanceTimeBy(300)
+        compose.idleMain()
         bar.assertIsDisplayed()
-        assertTrue("the sponsor's stretch is green on the bar", bar.pixelsLike(green) > 20)
+        val session = checkNotNull(pb.session)
+        assertTrue("B站开关已启用但颜色计算未生效", vm.skipsSponsors(session))
+        assertTrue("the sponsor segment is present", session.skipSegments.any { it.category == "sponsor" && it.startSec == 60.0 && it.endSec == 90.0 })
+        val greenPixels = bar.pixelsLike(green)
+        assertTrue("the sponsor's stretch is green on the bar; found $greenPixels green pixels in " + bar.fetchSemanticsNode().boundsInRoot, greenPixels > 20)
         assertEquals("playing into the sponsor jumps past it", 90_000L, compose.runMain { pb.sponsorTick(61_000) })
         compose.onNodeWithText("已跳过「赞助广告」· 按 OK 撤销").assertIsDisplayed()
         val pausesBefore = (vm.remote as RemoteState.LongPlayer).pendingOk
