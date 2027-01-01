@@ -188,3 +188,5 @@
 - [ ] Race detector 失败：发现 `TestLiveCommentPageReadinessScriptAndDiagnostics` 与 `awaitLiveCommentPage` 对共享状态存在数据竞争；另有多项既有 Go 测试因 WebView bridge 期望不一致、测试 HTTP server 超时/镜像不可达、TVBox/YouTube proxy 断言和 contract fixture 不同步而失败。需逐项分类修复，不得跳过测试或计为通过。
 - [ ] Fast tests 与 Android JVM unit tests 在本次复核时仍运行中；等待最终结果。
 - [ ] Android 9 全功能点击验收、USB 实际扫描/播放与康佳 H8 Pro 实机验收仍未完成。
+
+- [ ] 2027-01-01：Race detector 定位到直播评论 readiness 测试通过修改包级 timeout/poll 变量，与并发请求读取同一变量发生数据竞争。已将超时/轮询配置改为每次调用参数，生产默认值保持常量，测试不再修改共享全局变量；提交 `ac3dd8c`、`b610959`。等待新 CI Race/单测复验，未验证前不勾选通过。
