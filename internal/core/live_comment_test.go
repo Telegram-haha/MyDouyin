@@ -80,7 +80,7 @@ func TestDouyinLiveCommentSignsOnTheRoomPageOverTheBridge(t *testing.T) {
 				SeedCookies []webCookie
 			}
 		}
-		if err := wsjson.Read(ctx, conn, &req); err != nil {
+		if err := readBridgeRequest(ctx, conn, &req); err != nil {
 			t.Fatal(err)
 		}
 		if req.Method != "webview.eval" || req.Params.URL != "https://live.douyin.com/123456" || req.Params.Blank {
@@ -226,7 +226,7 @@ func TestManualCookieImportUsesLoginURLAndCompanionRouteRecordsDiagnostics(t *te
 			URL string
 		}
 	}
-	if err := wsjson.Read(ctx, conn, &req); err != nil {
+	if err := readBridgeRequest(ctx, conn, &req); err != nil {
 		t.Fatal(err)
 	}
 	if err := wsjson.Write(ctx, conn, map[string]any{"id": req.ID, "result": map[string]any{"value": true}}); err != nil {

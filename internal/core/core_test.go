@@ -75,6 +75,35 @@ func dialWS(t *testing.T, c *Core, path string) *websocket.Conn {
 	return conn
 }
 
+ 
+// readBridgeRequest acknowledges connection-time proxy configuration messages
+// before returning the WebView request a test is waiting for.
+func readBridgeRequest(ctx context.Context, conn *websocket.Conn, out any) error {
+	for {
+		var msg struct {
+			ID     string          `json:"id"`
+			Method string          `json:"method"`
+			Params json.RawMessage `json:"params"`
+		}
+		if err := wsjson.Read(ctx, conn, &msg); err != nil {
+			return err
+		}
+		if msg.Method == "webview.proxy" {
+			if err := wsjson.Write(ctx, conn, map[string]any{
+				"id": msg.ID, "result": map[string]any{"ok": true},
+			}); err != nil {
+				return err
+			}
+			continue
+		}
+		data, err := json.Marshal(msg)
+		if err != nil {
+			return err
+		}
+		return json.Unmarshal(data, out)
+	}
+}
+
 func readEvent(t *testing.T, conn *websocket.Conn, typ string) map[string]any {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -377,7 +406,7 @@ func TestNativeBridgeRoundTrip(t *testing.T) {
 		ctx := context.Background()
 		for {
 			var req bridgeRequest
-			if err := wsjson.Read(ctx, conn, &req); err != nil {
+			if err := readBridgeRequest(ctx, conn, &req); err != nil {
 				return
 			}
 			// The core first sends webview.proxy when the bridge connects
@@ -436,7 +465,7 @@ func TestDouyinTVQRLoginPersistsOnlyConfirmedSession(t *testing.T) {
 			{`"valid"`, "sessionid=verified-test-session", true},
 		} {
 			var req bridgeRequest
-			if err := wsjson.Read(ctx, conn, &req); err != nil {
+			if err := readBridgeRequest(ctx, conn, &req); err != nil {
 				return
 			}
 			params := req.Params.(map[string]any)

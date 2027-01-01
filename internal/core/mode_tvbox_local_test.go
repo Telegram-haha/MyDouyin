@@ -61,7 +61,7 @@ func TestTVBoxLocalT3ToggleAndMixedSites(t *testing.T) {
 	go func() {
 		for {
 			var req bridgeRequest
-			if wsjson.Read(ctx, conn, &req) != nil {
+			if readBridgeRequest(ctx, conn, &req) != nil {
 				return
 			}
 			result := map[string]any{"code": 0}
@@ -235,7 +235,7 @@ func TestTVBoxPairedDesktopOfflineFallsBackToLocalT3(t *testing.T) {
 	go func() {
 		for {
 			var req bridgeRequest
-			if wsjson.Read(ctx, conn, &req) != nil {
+			if readBridgeRequest(ctx, conn, &req) != nil {
 				return
 			}
 			result := map[string]any{"code": 0}
