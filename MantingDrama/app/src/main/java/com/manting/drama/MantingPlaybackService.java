@@ -60,7 +60,7 @@ public final class MantingPlaybackService extends MediaSessionService {
     mediaSession = new MediaSession.Builder(this, player).build();
   }
 
-  @Override public MediaSession onGetSession(ControllerInfo controllerInfo) {
+  @Override public MediaSession onGetSession(MediaSession.ControllerInfo controllerInfo) {
     return mediaSession;
   }
 
