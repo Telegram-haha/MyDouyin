@@ -220,13 +220,14 @@ public class MainActivity extends Activity {
     if (musicController != null || musicControllerFuture != null) return;
     SessionToken token = new SessionToken(this,
         new android.content.ComponentName(this, MantingPlaybackService.class));
-    musicControllerFuture = new MediaController.Builder(this, token).buildAsync();
-    musicControllerFuture.addListener(() -> {
+    ListenableFuture<MediaController> future =
+        new MediaController.Builder(this, token).buildAsync();
+    musicControllerFuture = future;
+    future.addListener(() -> {
       try {
-        MediaController controller = musicControllerFuture.get();
-        if (isFinishing() || isDestroyed()) {
-          MediaController.releaseFuture(musicControllerFuture);
-          musicControllerFuture = null;
+        MediaController controller = future.get();
+        if (musicControllerFuture != future || isFinishing() || isDestroyed()) {
+          MediaController.releaseFuture(future);
           return;
         }
         musicController = controller;
@@ -234,7 +235,8 @@ public class MainActivity extends Activity {
         updateMusicPanel();
       } catch (Exception e) {
         android.util.Log.w("MantingDrama", "Home media controller connection failed", e);
-        musicControllerFuture = null;
+        if (musicControllerFuture == future) musicControllerFuture = null;
+        MediaController.releaseFuture(future);
         if (musicSourceView != null) musicSourceView.setText("来源：后台播放器未连接");
       }
     }, Runnable::run);
