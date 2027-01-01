@@ -228,3 +228,12 @@
 - 对照上一轮日志：音乐 toast 消退问题再次出现；B站像素截图问题在切换到 Compose capture API 后仍未解决。两项都保留为未完成，不覆盖历史失败记录。
 - 本轮未改业务代码、WORK_QUEUE 或 ACCEPTANCE_MATRIX；仅追加本轮真实 CI 结果到当日 DAILY_LOG。总进度仍为 56/147（38.1%），不将 Build #356 或基础 smoke 重复计入功能完成项。
 - 下一步：取得 BiliSponsor1140Test 的完整测试报告/异常堆栈，确认 captureToImage 的失败原因；检查 TestDyMusicLoop1481 的 toast 生产计时器与测试时钟/事件循环，修复后重新跑完整 PR Check。Android 9 全功能逐项点击截图、USB 实际扫描与连续播放、康佳 H8 Pro 实机验收仍未完成。
+
+
+## 2027-01-01 本轮继续推进：失败用例现场复核（14:xx）
+- 重新读取 PR #10：当前 HEAD 为 `1e58e4bfdb5b6a500dbe4c3ca82297f4161f3be3`，这是上一轮仅追加日志后的提交；没有新的业务代码提交。其父业务版本 `5403428fd873843a6ba50819688b2a2187bd147b` 对应的 CI 结果仍是 Build #356 成功、PR Check #252 失败。
+- 重新检查 PR Check #252 的 jobs：PR 模板门禁成功；Race detector 成功；跨平台 go vet/gofmt 成功；Go 快速测试失败；Android JVM 单测失败。没有把失败项误报为通过。
+- 进一步核对 Go 测试源码：`TestDyMusicLoop1481` 在切换单曲循环后，先调用两次模拟曲目结束/重播，再使用真实 `time.Now()` 设定 5 秒 deadline，并反复 `tt.Frame()` 检查提示消失；5 秒后提示仍存在。测试注释称提示由真实窗口时钟计时，而不是测试动画时钟。当前日志只能证明提示没有按测试预期消失，尚未拿到 toast 实现和测试时完整屏幕/计时状态，不能仅把 5 秒改大或删除断言来“修复”。
+- 进一步核对 Android 失败源码：`BiliSponsor1140Test` 在根节点已断言显示后，使用 `captureToImage().toPixelMap()` 获取根节点像素，仍在第116行抛 `IllegalArgumentException`。GitHub Actions 日志只有异常类型和行号，没有消息或堆栈；本次 run 没有可下载的测试报告 artifact。尚不能判断是根节点截图尺寸、Robolectric native graphics 还是 Compose 测试捕获问题，不把绿色像素断言删掉，也不更改生产播放器。
+- 本轮未找到足以安全提交代码修复的根因证据，因此没有修改业务代码、测试断言或工作队列；只完成源码与 CI 现场复核。项目总进度仍为 56/147（38.1%）。
+- 下一步需要为 Go toast 失败补充最小诊断信息（提示文本、窗口计时器剩余时间/触发状态），并为 B站截图失败获取完整异常堆栈及捕获节点尺寸；基于诊断结果再做最小修复并重新运行 CI。Android 9 全功能点击截图、USB 实际扫描/连续播放、康佳 H8 Pro 实机验收继续保留为未完成项。
