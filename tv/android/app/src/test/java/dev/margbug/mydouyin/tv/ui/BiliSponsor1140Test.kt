@@ -104,6 +104,8 @@ class BiliSponsor1140Test {
         }
         compose.setContent { CompositionLocalProvider(LocalIsTv provides true) { AppRoot(vm) } }
         compose.idleMain()
+        // Ensure the Compose root has completed its first layout before drawing it.
+        compose.onRoot().assertIsDisplayed()
     }
 
     /** How many pixels inside [this] node are within a small distance of [color]. */
