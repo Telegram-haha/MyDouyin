@@ -230,11 +230,16 @@ func TestDyMusicLoop1481(t *testing.T) {
 	again()
 	again() // and is still watched
 
-	// The toast of 单曲循环 may reach over 下一首 in a wide font: it goes first.
+	// The toast is timed by the real window clock, not the test's animation clock.
+	// Wait for it to leave the hit area before checking the next control.
 	tt.Move(600, 300)
-	for range 10 {
-		tt.Advance(time.Second)
+	toastDeadline := time.Now().Add(5 * time.Second)
+	for tt.HasText("顺序播放：播完接着放下一首") && time.Now().Before(toastDeadline) {
 		tt.Frame()
+		time.Sleep(25 * time.Millisecond)
+	}
+	if tt.HasText("顺序播放：播完接着放下一首") {
+		t.Fatal("the playback-mode toast did not expire")
 	}
 	clickMusic1481(t, tt, "下一首")
 	waitFor(t, a, tt, plays("2"))
