@@ -180,3 +180,11 @@
 - [x] 51ed293：顶部增加 Wi-Fi/网络状态和本地时钟，底部增加作者署名，并可恢复首页默认背景；已由 API 28 模拟器截图核对。
 - [ ] 6c67ca3 / 5aa1310：首页内容与分类结果分层，默认首页隐藏片库/公共信息/最近观看区块；等待最新 API 28 截图及分类入口点击验证。
 - [ ] 6c67ca3 / 5aa1310：音乐面板改用当前主题毛玻璃，移除黑胶伪封面；真实后台播放、专辑封面和首页控制仍待 MediaSession 接入。
+
+## 2027-01-01 最新 CI 复核（commit 70c2610）
+- [x] 最新单一月光淡紫主题自检、APK 构建与 APK 上传通过（Build run 53075156882；APK artifact 18374534256）。
+- [x] Android 9/API 28 模拟器安装、启动及 D-pad 冒烟测试通过（同一 run 的 Android 9 job 164352566388）。这不是全部页面/功能逐项验收，也未验证 USB 实际扫描播放。
+- [x] PR 门禁与 Go vet/gofmt 通过（PR Check run 53075156870）。
+- [ ] Race detector 失败：发现 `TestLiveCommentPageReadinessScriptAndDiagnostics` 与 `awaitLiveCommentPage` 对共享状态存在数据竞争；另有多项既有 Go 测试因 WebView bridge 期望不一致、测试 HTTP server 超时/镜像不可达、TVBox/YouTube proxy 断言和 contract fixture 不同步而失败。需逐项分类修复，不得跳过测试或计为通过。
+- [ ] Fast tests 与 Android JVM unit tests 在本次复核时仍运行中；等待最终结果。
+- [ ] Android 9 全功能点击验收、USB 实际扫描/播放与康佳 H8 Pro 实机验收仍未完成。
