@@ -117,3 +117,18 @@
 - Android 9/API 28 模拟器 smoke job `164407775616` 已开始执行，正在下载 APK，后续安装、启动和 D-pad 检查尚未完成，不能标记通过。
 - PR Check run `53091990623`：PR 门禁、跨平台 go vet/gofmt、Race detector 已成功；Go 快速测试与 Android JVM 单元测试仍在运行，尚无最终结论。两处测试修复仍待完整 CI 验证。
 - WORK_QUEUE / ACCEPTANCE_MATRIX 未修改；总进度保持 `56/147（38.1%）`，不把 APK 构建或基础 smoke 重复计入完成项。Android 9 全功能逐项点击截图、USB 实际扫描与连续播放、康佳 H8 Pro 实机验收仍未完成。
+
+
+## 2027-01-01 最新 CI 结果复核与失败项定位（13:24）
+- 重新核对分支 `manting-acceptance-fix`：当前 HEAD 为 `a75f135fa909657f6a89e1b1dd4cb6e18b2674e0`，该提交是本轮日志备份；未发现本轮业务代码已修复的证据。
+- PR Check run `53092789486` 最终失败。已通过：PR 模板/产物门禁、跨平台 go vet/gofmt、Race detector。失败：Go 快速测试与 Android TV JVM 单元测试。
+- Go 快速测试完整日志确认两项失败：
+  1. `TestDyMusicLoop1481`（`internal/app/dy_music_1481_test.go:242`）：测试等待“单曲循环：播完重新播放这一首”提示消失 5 秒仍未消失，故未能继续验证下一首/上一首及循环状态。当前证据说明是提示消退/测试时钟同步问题，尚未证明生产播放循环逻辑错误；需检查 toast 的真实生命周期与测试窗口时钟，不可删除等待或跳过该测试。
+  2. `TestCompanionTwitterSyncAndNonDestructivePluginAuthMerge`（`internal/core/companion_test.go:824`）：配对步骤等待 WebSocket 的 `EvToast` 事件时，读取事件超时（reader context deadline exceeded）。测试代码在配对 API 返回后立即等待事件；目前尚未确认事件未发送、事件顺序变化还是测试读取竞态，需检查配对 handler 的事件发送与 websocket reader。
+- Android JVM 单元测试 1309 项中 3 项失败：
+  1. `PhoneLongPlayerTest.douyinLiveRoomSendsACommentIntoItsChatOnce`：等待 `liveChatItems` 非空超时。测试 MockWebServer 已提供 `/api/v1/live/comment` 响应；需要追查客户端请求是否成功及响应 item 是否被解析/追加，不能仅增加任意延时。
+  2. `BiliSponsor1140Test.tvSkipsBiliSponsorsWithItsOwnSwitchColorsTheBarAndOkTakesASkipBack`：失败位置已从旧截图 helper 移到 `captureToImage().toPixelMap()`（第116行），说明此前替换 `drawToBitmap()` 并未解决截图异常；需获取完整异常栈或改为对明确的进度条节点进行稳定截图，保留绿色像素断言。
+  3. `TvSingleModeSearchAndContextMenuTest.touchSearchRetainsCursorAndCardsAcrossVerification`：Compose 等待搜索请求/分页状态超时（第213行附近）；测试连续提交两次查询以触发第二页和验证流程，需核对请求先后、加载状态与错误恢复，不得放宽结果断言。
+- APK Build run `53092789515` 成功：APK artifact `18383550512`，大小 `266,208,140 bytes`；Android 9/API 28 模拟器基础 smoke job `164409577828` 成功。仅确认安装、启动和 D-pad 冒烟步骤，不等于全部功能逐项点击验收。
+- 本轮完成了 CI 结果与失败位置的进一步核实，没有修改业务代码、`WORK_QUEUE.md` 或 `ACCEPTANCE_MATRIX.md`；任务总数仍为 147，完成 56、未完成 91，进度仍为 38.1%。未把构建、Race 通过或 smoke 结果重复计入项目完成数。
+- 待办：逐项取得上述 5 项失败的完整根因证据，针对生产逻辑/测试同步问题作最小修复，再跑新一轮 PR Check；之后继续 Android 9 全功能逐项点击并保存真实截图、USB 实际扫描播放和康佳 H8 Pro 实机验收。
