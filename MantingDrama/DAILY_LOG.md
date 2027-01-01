@@ -23,3 +23,10 @@
 - APK Build #313（head `88849514`）已成功完成构建、APK ZIP 检查、包名/应用标签与 SDK 版本检查、ARMv7/x86_64 ABI 检查、签名验证及签名证书指纹匹配；APK artifact ID `18375852216`，大小 266,206,539 bytes。Android 9/API 28 smoke job 当时仍在执行，尚未记为通过。
 
 - Build #313 的 Android 9/API 28 emulator smoke job `164357102606` 最终通过：模拟器启动、APK 安装成功，`MainActivity` 启动状态为 `ok` 且进程存活；捕获并校验 1920×1080 横屏 PNG 首页截图；执行 D-pad 按键；AndroidRuntime logcat 未发现 `FATAL EXCEPTION`。诊断 artifact `18376750656`（1,198,028 bytes）。此结果仅证明该 APK 在 API 28 模拟器的基础安装/启动/遥控器冒烟路径通过，不代表全部功能逐项点击、播放、USB 扫描或康佳 H8 Pro 实机验收。
+
+
+- 继续复核 PR Check #212（run 53077245241，head 700c52b9）：Race job `164358494620` 最终失败。日志中未见 `WARNING: DATA RACE` 报告，`internal/netproxy` 测试包通过；`internal/core` 测试包仍有多项失败，因此不能判定 Race job 通过，也不能宣称 URL 竞争修复已完整验收。
+- 从 Race job 完整日志进一步分类 `internal/core` 失败：Douyin/YouTube/TVBox bridge 测试实际收到 `webview.proxy`，而测试仍断言 `webview.eval`；更新测试本地 HTTP server 请求多次超时 25/50 秒；移动版镜像回退路径测试观察到额外候选镜像；`TestContractFixturesInSync` 提示 `internal/core/testdata/contract_fixtures.json` 与 Go wire structs 不同步。未找到可安全直接修改的单一根因，本轮未盲目改动业务代码。
+- Build #315 的 Android 9/API 28 smoke job `164359124101` 已完成成功：安装 `Status: ok`，首页截图校验为 1920×1080，logcat 无 `FATAL EXCEPTION`，D-pad 步骤执行成功。APK artifact `18376157197`，266,206,539 bytes；该结果不是完整功能验收。
+- Build #316（run 53077245229）已完成 APK 构建和上传，artifact `18376573347`，266,206,539 bytes，SHA-256 `97d3ac8eb22b9236b0b29431cdb5d74c4619960d97ad0a6014116544844b2f11`；对应 Android 9 smoke job `164361130426` 尚在排队。本轮 PR Check 的 Go 快速测试及 Android TV JVM 单元测试也仍在运行，未记录最终结论。
+- 本轮未执行 Android 9 全功能逐项点击、USB 实际扫描/连续播放或康佳 H8 Pro 实机测试；未修改验收矩阵。
