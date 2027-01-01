@@ -257,3 +257,14 @@
 - 再次检查 Compose 测试源码：该失败发生在 Robolectric native graphics 模式下对整个 Compose 根节点执行 `captureToImage().toPixelMap()`；原测试已先确认根节点显示，但仍需新增的节点边界与异常堆栈来区分截图尺寸/渲染环境问题。未更改绿色像素断言。
 - 本轮未改业务代码、未跳过测试、未更新工作队列；总进度仍为 56/147（38.1%）。
 - 下一步继续读取当前 PR Check 和 APK Build 最终结果；若出现失败，先取新增诊断与完整日志，再决定最小修复。实机功能验收仍是后续必做项。
+
+
+## 2027-01-01 本轮继续推进：最新构建与失败测试复核
+- PR #10 当前核对的代码 HEAD：`4a4efae7112cdba43e868dc315b4b5ead560b626`。
+- APK Build run `53112898017` 已完成并成功：APK 构建/上传 job 成功；APK artifact `18391172222`，大小 266,208,140 bytes。Android 9/API 28 模拟器基础 smoke job `164472664375` 成功：安装成功、MainActivity 启动返回 Status: ok、进程存活、无 FATAL EXCEPTION；并实际截取 1920×1080 首页 PNG（诊断 artifact `18391039509`）。这仍只证明安装/启动/D-pad 基础冒烟，不代表逐项功能验收。
+- PR Check run `53112898027` 最终失败。PR gate、Race detector、跨平台 go vet/gofmt 成功；Go 快速测试与 Android TV unit tests 失败。
+- Go 失败现场：`TestDyMusicLoop1481` 在5秒内执行144帧后，仍检测到“单曲循环：播完重新播放这一首”；失败诊断同时记录完整屏幕文本与图像边界 `(0,0)-(1100,760)`。测试期限与断言保留，未通过延长等待或删除断言规避问题。
+- 进一步查看依赖 `github.com/margbug01/mygo` 的 `ui/toast.go`：普通 Toast 默认显示4秒，但鼠标停留在 Toast 区域或键盘焦点位于 Toast 区域时会暂停计时；当前测试诊断尚未记录暂停状态/鼠标命中区域，因此仍不能断定生产计时器故障。下一步应查清测试窗口指针命中与焦点状态，再决定是否调整测试操作或修复框架行为。
+- Android 失败现场：1309项中1项失败，仍为 `BiliSponsor1140Test.tvSkipsBiliSponsorsWithItsOwnSwitchColorsTheBarAndOkTakesASkipBack`，第117行 `captureToImage().toPixelMap()` 抛 `IllegalArgumentException`。本轮测试报告仍只给出异常类型和行号；新增的节点边界/堆栈诊断未出现在 Actions job 日志中，未取得可判定的尺寸或图形栈证据。绿色像素断言未删除，未跳过该测试。
+- 本轮没有足够根因证据进行安全代码修复，因此未改业务代码、工作队列或验收矩阵；总进度保持 56/147（38.1%）。没有把 APK build 或基础 smoke 重复计入功能完成项。
+- 后续待办：补足 Go Toast 暂停状态和鼠标/焦点现场；让 Android 测试输出可保留的异常诊断（如测试报告/XML 或明确写入 Gradle 可见输出），查明截图尺寸/渲染原因后再最小修复并重跑 PR Check。Android 9 全功能逐项点击截图、USB 实际扫描/连续播放及康佳 H8 Pro 实机验收仍未完成。
