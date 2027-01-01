@@ -133,3 +133,13 @@
 - WORK_QUEUE.md 已补充该SeekBar实现状态，但该任务仍保持未完成。当前仅本地音频后台播放，在线音频与视频播放器未迁移。
 - CI：此前最新代码 b24b12e 的 PR Check #?（run 53071292999）与 APK Build（run 53071292987）在本次修改前仍为 in_progress，未产生成功/失败结论；本轮新增提交会触发新的门禁。尚无最新 APK、签名或构建通过证据。
 - 未执行本地 Gradle 编译、Android 9/API 28 模拟器或康佳 H8 Pro 实机测试；未勾选任何验收项。
+
+
+[09:53 Asia/Singapore] CI 编译失败定位与修复
+
+- 核查 Build #287（run 53071292987，head b24b12e）的完整 job log：app:compileDebugJavaWithJavac 失败，MainActivity.java 第 276 行 ArrayList<String> 报 cannot find symbol，两处诊断均为缺少 ArrayList 类型导入；非依赖下载/网络错误。
+- 修改文件：MantingDrama/app/src/main/java/com/manting/drama/MainActivity.java，增加 import java.util.ArrayList;。
+- 修复提交：544939ea37293b093ae9ab283800da8f6c895307（Fix missing ArrayList import in home playback queue）。
+- 旧 Build #287 结论保持 FAILURE，不覆盖、不改写；本修复需由最新 HEAD 的新 CI 构建重新验证。
+- 旧 Build #287 的 Android 9 API 28 smoke test 因前置 APK 构建失败而 skipped，不能视为设备测试通过。
+- 本轮仍无成功 APK、签名门禁通过或设备验收证据；没有勾选 WORK_QUEUE/ACCEPTANCE_MATRIX 完成项。
