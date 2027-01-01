@@ -197,3 +197,12 @@
 - [ ] 同一 Race run 的 `internal/core` 另有独立失败：更新检查测试的本地 HTTP 请求超时、镜像路径断言不匹配、WebView bridge 测试超时/断言不匹配、`TestContractFixturesInSync` fixture 不同步。需分别调查，不得把它们归为已解决。
 - [x] 最新 APK Build #313（run 53076111389，head `88849514`）构建成功，APK ZIP 完整性、包名/应用标签、minSdk 26、targetSdk 28、`armeabi-v7a`/`x86_64` ABI、APK 签名及与 CI keystore 指纹一致均通过；APK artifact `18375852216`（266,206,539 bytes）。
 - [x] Build #313 的 Android 9/API 28 emulator smoke job `164357102606` 已完成成功：API 28 模拟器启动，APK 安装成功，MainActivity `Status: ok`，进程存活；采集并校验 1920×1080 横屏 PNG 截图，D-pad 按键步骤执行，logcat 未发现 `FATAL EXCEPTION`。这仅为安装/启动/遥控器冒烟测试，不等于全部功能入口逐项验收、媒体播放验收或康佳 H8 Pro 实机验收。诊断 artifact `18376750656`（1,198,028 bytes）。
+
+
+## 2027-01-01 CI 复核补充（PR Check #212 / Build #316）
+- [ ] PR Check #212（run 53077245241，head 700c52b9）Race job `164358494620` 已结束失败。日志没有 `WARNING: DATA RACE` 报告，`internal/netproxy` 包测试通过；但 `internal/core` 包多项测试失败，因此不能将 Race 检查视为通过，也不能据此确认此前 `mirror.go` 并发修复已通过完整复验。
+- [ ] `internal/core` 失败已进一步确认：多项 Douyin/YouTube/TVBox 测试仍期待旧 `webview.eval` 路径，实际调用为 `webview.proxy`；更新测试的本地 HTTP server 请求发生 25 秒/50 秒超时；`TestUpdateMobileMirrorFallbackUsesMobileLatestReleaseTag` 收到额外镜像路径，与测试预期不一致；`TestContractFixturesInSync` 仍报告 fixture 与 Go wire structs 不同步。需逐类修复，不能屏蔽测试或直接把失败归因于 race。
+- [ ] PR Check #212 的 Go 快速测试与 Android TV JVM 单元测试在本轮复核时仍运行中，尚无最终结论；日志 Blob 暂不可读取，等待 job 完成后复核。
+- [x] Build #315（run 53076925903，head `2ec783dd`）APK 构建成功，Android 9/API 28 模拟器冒烟测试最终通过：APK 安装、MainActivity 启动状态 `ok`、进程存活、1920×1080 横屏截图、D-pad 步骤及无 `FATAL EXCEPTION` 检查通过。APK artifact `18376157197`（266,206,539 bytes）；此结果仅为基础冒烟测试。
+- [x] Build #316（run 53077245229，head `700c52b9`）APK 构建与上传成功，APK artifact `18376573347`（266,206,539 bytes，SHA-256 digest `97d3ac8eb22b9236b0b29431cdb5d74c4619960d97ad0a6014116544844b2f11`）。Android 9/API 28 smoke job `164361130426``当前排队，尚未验收。
+- [ ] Android 9 全功能入口逐项点击、媒体后台连续播放/SeekBar实际操作、USB大目录真实扫描及播放、康佳 H8 Pro 实机验收均未完成；不得将 Build #315/#316 的 smoke test 计入这些验收项。
