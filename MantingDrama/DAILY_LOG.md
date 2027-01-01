@@ -64,3 +64,10 @@
 - 旧 SHA 的 Race detector job `164376920290` 失败，日志明确报告 `TestContractFixturesInSync` fixture 与 Go wire structs 不同步；同一日志未检索到 `WARNING: DATA RACE`，但因测试 job 失败，Race 检查仍记为失败，不能勾选通过。该结果与其 checkout 早于 fixture 自动提交的时间线一致，需在 b8f6a580 之后的新 PR run 复验。
 - 旧 SHA 的 gofmt / 跨平台 go vet job `164376920438` 成功；PR 描述与产物门禁 job `164376920267` 成功。Go 快速测试 job `164376920272` 与 Android JVM 单元测试 job `164376920084` 在本次复核时仍运行中。APK Build job `164378086305` 的 APK 编译步骤成功，上传步骤当时仍运行中；这些均不是最新 HEAD 的最终结论。
 - 本次仅追加复核记录，没有改写此前日期条目，也没有修改验收矩阵或把基础 APK smoke test 记作完整功能验收。Android 9 全功能逐项点击/截图、USB 实际扫描与连续播放、康佳 H8 Pro 实机验收仍未完成。
+
+
+## 2027-01-01 首页音乐专辑封面实现
+- [ ] 在 `MainActivity` 首页音乐面板中，原实现只显示“暂无封面”占位文字，没有消费 Media3 `MediaMetadata.artworkData`。本轮新增嵌入式专辑封面读取与显示：对图片做尺寸采样（最长边限制约 256px）、限制输入字节大小，使用圆形裁切的 ImageView 展示；无有效封面时回退到占位文案。提交 `6ccf344a4db4da95fa613213fd78a7314a570173`。这是代码实现，不代表真实曲目封面已通过设备验收。
+- [x] 在前一提交 `abbc4bba2f903e13d7ae1207960ee709605d438a` 的 PR Check 中，Race detector job `164379082973` 成功，跨平台 go vet/gofmt job `164379082980` 成功，PR gate job `164379083046` 成功。
+- [ ] 同一轮的 Go 快速测试 job `164379082632` 与 Android JVM 单测 job `164379082988` 在提交封面实现时仍运行中；APK Build run `53083664760` 的 APK 构建仍运行中。新提交 `6ccf344` 的测试/构建结果待确认，不得沿用父提交结果替代。
+- [ ] 尚未执行真实音频文件专辑封面显示、后台播放/切歌/Seek 操作的 Android 9 全功能验收；USB扫描和康佳 H8 Pro 实机验收仍未完成。
