@@ -613,6 +613,12 @@ func TestCompanionPairSyncAndHandoff(t *testing.T) {
 	}
 	defer srv.Close()
 	c := startCore(t, Config{DeviceID: "tv-test", DeviceName: "客厅电视"})
+	// The test models a TV with no locally configured proxy; startCore seeds
+	// the repository's default proxy for normal application runs.
+	c.env.settings.mu.Lock()
+	c.env.settings.s.ProxyURL = ""
+	c.env.settings.s.ProxyURLInitialized = true
+	c.env.settings.mu.Unlock()
 	events := dialWS(t, c, "/api/v1/events")
 	code, _ := srv.NewCode()
 	var paired map[string]any
