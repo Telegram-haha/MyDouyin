@@ -239,7 +239,7 @@ public class MainActivity extends Activity {
         MediaController.releaseFuture(future);
         if (musicSourceView != null) musicSourceView.setText("来源：后台播放器未连接");
       }
-    }, Runnable::run);
+    }, command -> main.post(command));
   }
 
   private void disconnectMusicController() {
