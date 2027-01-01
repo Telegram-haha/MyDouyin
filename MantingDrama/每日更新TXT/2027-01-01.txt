@@ -164,3 +164,13 @@
 - Zhihu 测试已补等待条件，仍待最新 CI 验证。未屏蔽任何测试。
 - 本轮只核查代码、提交差异、CI状态和日志，没有改动业务代码/WORK_QUEUE/ACCEPTANCE_MATRIX；总进度仍56/147（38.1%）。
 - 尚未完成 Android 9 全功能逐项点击截图、USB 实际扫描连续播放及康佳 H8 Pro 实机验收。
+
+
+[本轮] 自动测试修复与最新 CI 复验
+
+- PR Check 53086992705（head 2bf6221）复核：PR gate、go vet/gofmt、Race detector 成功；Go 快速测试失败于 TestDyMusicLoop1481，原因是测试等待“顺序播放”旧提示，但实际屏幕仍显示“单曲循环：播完重新播放这一首”，遮挡下一首按钮。Android JVM 1309 项中仅剩 BiliSponsor1140Test 失败；PhoneZhihu1318Test 已通过。
+- 修复 Go 测试等待条件，改为等待真实的“单曲循环”提示消退后再点击下一首。提交 84c48189b2bd686e7739cc8c0cf91c7d8df29d8c。
+- 修正 BiliSponsor1140Test 像素截图辅助函数，改用 Compose captureToImage().toPixelMap()，保留绿色像素断言，不再经由 Android View drawToBitmap()。提交 aa5e84a9f76a80a7eb4facce0ef14abc85740625。
+- 最新 HEAD aa5e84a9f76a80a7eb4facce0ef14abc85740625；PR Check 53091942597、APK Build 53091942596 已启动，仍待最终结果。未提前登记通过。
+- 上一轮 APK Build 53086992573 成功；APK artifact 18380502362（266,208,140 bytes），Android 9/API 28 基础 smoke job 164391870500 成功（安装、启动、D-pad）。这不是完整功能逐项验收。
+- WORK_QUEUE 与 ACCEPTANCE_MATRIX 未修改；总进度保持 56/147（38.1%）。Android 9 全功能逐项点击截图、USB 实际扫描播放及康佳 H8 Pro 实机验收仍未完成。
