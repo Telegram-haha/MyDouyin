@@ -234,3 +234,8 @@
 - [ ] PR Check #219 的 gofmt 检查指出 internal/core/core_test.go 新增 helper 含一个空白字符行；已清理该空白行并提交 81673d4。此前 #219 的 gofmt 失败仍属于该轮已发生的失败，需以新提交 CI 复验，不回写成通过。
 - [ ] 新一轮 CI 需验证 bridge helper 及其余 Go 测试；contract fixture 尚未生成更新，需用仓库指定的 go test ./internal/core -run TestContractFixturesInSync -update-contract 从 Go wire types 生成，不能手工猜写。
 - [ ] Build #321 的 APK 构建已成功，Android 9 smoke job仍在执行；Build #323/#322 状态以最新workflow为准。完整功能验收、USB播放与康佳 H8 Pro 实机验收未完成。
+
+
+## 2027-01-01 gofmt 复查补充（commit 999f358）
+- [ ] PR Check #221（run 53080008876）再次指出 `internal/core/core_test.go` 未执行 gofmt；检查发现 `dialWS` 与新增 `readBridgeRequest` 之间存在多余空行。已删除多余空行并提交 `999f358`，等待新一轮 gofmt、vet、快速测试及 Race 检查验证。此前 #221 gofmt 失败保留为真实历史结果，不覆盖为通过。
+- [x] Build #325（run 53080008920，head `5712237c`）APK 构建和上传成功，artifact `18377342617`，266,206,539 bytes，SHA-256 `495befa69489125bfe8858b11ae2cb41e39b8910d4c8b8d1092c3bbf041a0db8`；Android 9/API 28 smoke job `164368756157`仍在执行，尚未计为通过。
