@@ -92,7 +92,11 @@ public class LocalMediaActivity extends Activity {
     if (mediaMountReceiver != null) return;
     mediaMountReceiver = new android.content.BroadcastReceiver() {
       @Override public void onReceive(android.content.Context context, Intent intent) {
-        if (!Intent.ACTION_MEDIA_MOUNTED.equals(intent.getAction())) return;
+        String action = intent == null ? null : intent.getAction();
+        // Refresh the volume list for mount, eject and removal events. The UI
+        // must not keep reporting an ejected USB volume as writable.
+        refreshStorageStatus();
+        if (!Intent.ACTION_MEDIA_MOUNTED.equals(action)) return;
         boolean enabled = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_AUTO_SCAN, false);
         if (!enabled) return;
         new AlertDialog.Builder(LocalMediaActivity.this)
@@ -104,6 +108,10 @@ public class LocalMediaActivity extends Activity {
       }
     };
     android.content.IntentFilter filter = new android.content.IntentFilter(Intent.ACTION_MEDIA_MOUNTED);
+    filter.addAction(Intent.ACTION_MEDIA_UNMOUNTED);
+    filter.addAction(Intent.ACTION_MEDIA_EJECT);
+    filter.addAction(Intent.ACTION_MEDIA_REMOVED);
+    filter.addAction(Intent.ACTION_MEDIA_BAD_REMOVAL);
     filter.addDataScheme("file");
     try { registerReceiver(mediaMountReceiver, filter); }
     catch (Exception e) { mediaMountReceiver = null; android.util.Log.w("MantingDrama", "USB media listener unavailable", e); }
