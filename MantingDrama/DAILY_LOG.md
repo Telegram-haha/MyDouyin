@@ -77,3 +77,8 @@
 - [x] 在 `MantingPlaybackService.loadPlaylist()` 与 `PlayerActivity.loadPlaylistFromCacheFile()` 中加入内部播放队列 JSON 文件大小上限：超过 2 MiB 即拒绝读取；仍只接受应用缓存目录内的队列文件。这样可避免异常/损坏队列文件被无界读入内存，对低内存 Android TV 设备提供额外保护。提交：`47f96372c9b2b3af11d7a2d5e308e8920cf9ac2b`、`bfe04061bebe410cbebc9cb77d7daa785e87e5e2`。
 - [ ] 该保护尚未通过最新 Android JVM/模拟器回归验证；不能将代码提交记为播放功能验收通过。最新 HEAD 为 `bfe04061bebe410cbebc9cb77d7daa785e87e5e2`，PR Check run `53084485458` 与 APK Build run `53084485465` 已创建，当前均为 pending。
 - [ ] USB 实际扫描、音频后台连续播放、视频连续播放、首页封面真实显示和康佳 H8 Pro 实机验收仍需设备验证。
+
+
+## 2027-01-01 播放队列读取上限加固
+- [ ] 在上一轮 2 MiB 文件长度检查基础上，进一步为 `MantingPlaybackService` 与 `PlayerActivity` 的队列流式读取增加累计字节计数；即使文件在长度检查后发生变化，读取累计超过 2 MiB 也立即抛出 IOException 并停止继续分配内存。提交：`70f6711`、`be01101`。等待最新 PR CI、Android 构建与模拟器回归，未验证前不计为完成。
+- [ ] 本轮开始时 HEAD `e59c635d` 的 PR Check run `53084543523` 仍在运行，APK Build run `53084543538` 仍 pending；后续两个代码提交会触发新一轮验证。USB 实际扫描/播放、真实专辑封面和康佳 H8 Pro 实机验收仍未完成。
