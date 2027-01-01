@@ -218,3 +218,13 @@
 - 最新 APK Build run `53094919270` 已成功完成构建、上传；Android 9 API 28 模拟器基础 smoke（安装、启动、D-pad）成功。该检查不覆盖全功能逐项点击和真实设备媒体/USB验收。
 - 读取了上述失败测试源码，确认 B站测试仍对实际绿色像素作断言、没有删断言；红果测试在关闭播放器后检查第2集观看标记保留、第3集未标记；搜索测试通过MockWebServer验证分页游标、验证恢复后第二页结果。当前缺少B站异常完整栈、红果失败时的语义树/实际值及搜索超时的异步请求现场，证据不足以安全改生产逻辑。本轮未修改业务代码、WORK_QUEUE 或 ACCEPTANCE_MATRIX。
 - 总进度仍为 `56/147（38.1%）`。待办：补足三个 Android 失败的现场证据并做最小修复；查清音乐 toast 定时器/测试时钟交互；重新跑全量 CI。继续完成 Android 9 全功能逐项点击及截图、USB 实际扫描连续播放、康佳 H8 Pro 实机验收。日志追加不改变任务完成数。
+
+
+## 2027-01-01 本轮继续推进：最新 CI 复核与失败定位
+- 本轮核对 PR #10 最新 HEAD：`5403428fd873843a6ba50819688b2a2187bd147b`（分支 `manting-acceptance-fix`）。
+- APK Build run `53099424170`（Build #356）已成功：APK 构建、上传成功；Android 9/API 28 模拟器基础 smoke job `164429618250` 成功完成安装、启动与 D-pad 步骤。APK artifact `18385103301`，大小 266,208,140 bytes；Android 9 smoke 诊断 artifact `18385354302`。这仍只是基础冒烟，不代表完整功能验收。
+- PR Check run `53099424083`（#252）最终失败。PR 模板门禁通过；Race detector 成功；跨平台 go vet/gofmt 成功。Go 快速测试失败于 `TestDyMusicLoop1481`，`dy_music_1481_test.go:242` 报告“the playback-mode toast did not expire”；其余列出的 Go 包通过。
+- Android TV JVM 单测执行 1309 项，1 项失败：`BiliSponsor1140Test.tvSkipsBiliSponsorsWithItsOwnSwitchColorsTheBarAndOkTakesASkipBack`，在 `BiliSponsor1140Test.kt:116` 的 `captureToImage().toPixelMap()` 抛 `IllegalArgumentException`。目前 job 日志仅给出异常类型和行号，没有异常消息/完整堆栈，尚不足以判断是 Compose 截图节点尺寸、Robolectric 图形环境或其他原因；不跳过测试、不删除绿色像素断言，也不盲改生产代码。
+- 对照上一轮日志：音乐 toast 消退问题再次出现；B站像素截图问题在切换到 Compose capture API 后仍未解决。两项都保留为未完成，不覆盖历史失败记录。
+- 本轮未改业务代码、WORK_QUEUE 或 ACCEPTANCE_MATRIX；仅追加本轮真实 CI 结果到当日 DAILY_LOG。总进度仍为 56/147（38.1%），不将 Build #356 或基础 smoke 重复计入功能完成项。
+- 下一步：取得 BiliSponsor1140Test 的完整测试报告/异常堆栈，确认 captureToImage 的失败原因；检查 TestDyMusicLoop1481 的 toast 生产计时器与测试时钟/事件循环，修复后重新跑完整 PR Check。Android 9 全功能逐项点击截图、USB 实际扫描与连续播放、康佳 H8 Pro 实机验收仍未完成。
