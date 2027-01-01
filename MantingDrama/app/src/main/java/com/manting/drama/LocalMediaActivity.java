@@ -57,6 +57,10 @@ public class LocalMediaActivity extends Activity {
   private ArrayAdapter<MediaEntry> adapter;
   private Button scanButton;
   private boolean scanning = false;
+  // Volume probing touches removable storage and can be slow on inexpensive USB
+  // media. Keep it off the UI thread and discard stale results when several
+  // mount/resume/picker events arrive close together.
+  private volatile int storageRefreshSequence = 0;
 
   private static final String[] AUDIO_EXTENSIONS = {
       "mp3", "m4a", "m4b", "aac", "flac", "wav", "ogg", "opus",
@@ -240,8 +244,20 @@ public class LocalMediaActivity extends Activity {
   }
 
   private void refreshStorageStatus() {
-    if (storageStatus == null) return;
-    storageStatus.setText(UsbStorageManager.describeVolumes(this));
+    if (storageStatus == null || isFinishing() || isDestroyed()) return;
+    final int request = ++storageRefreshSequence;
+    try {
+      scanner.execute(() -> {
+        final String description = UsbStorageManager.describeVolumes(getApplicationContext());
+        main.post(() -> {
+          if (request != storageRefreshSequence || storageStatus == null
+              || isFinishing() || isDestroyed()) return;
+          storageStatus.setText(description);
+        });
+      });
+    } catch (java.util.concurrent.RejectedExecutionException ignored) {
+      // The Activity is already shutting down; there is no UI left to refresh.
+    }
   }
 
   private void openTreePicker() {
