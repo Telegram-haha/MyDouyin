@@ -30,3 +30,6 @@
 - Build #315 的 Android 9/API 28 smoke job `164359124101` 已完成成功：安装 `Status: ok`，首页截图校验为 1920×1080，logcat 无 `FATAL EXCEPTION`，D-pad 步骤执行成功。APK artifact `18376157197`，266,206,539 bytes；该结果不是完整功能验收。
 - Build #316（run 53077245229）已完成 APK 构建和上传，artifact `18376573347`，266,206,539 bytes，SHA-256 `97d3ac8eb22b9236b0b29431cdb5d74c4619960d97ad0a6014116544844b2f11`；对应 Android 9 smoke job `164361130426` 尚在排队。本轮 PR Check 的 Go 快速测试及 Android TV JVM 单元测试也仍在运行，未记录最终结论。
 - 本轮未执行 Android 9 全功能逐项点击、USB 实际扫描/连续播放或康佳 H8 Pro 实机测试；未修改验收矩阵。
+
+- 继续推进更新测试失败定位：上一轮日志显示多个访问 127.0.0.1 httptest 服务的请求超时，实际原因是 netproxy 将 loopback 请求交给系统/环境代理，导致请求被送往代理而非本地测试服务器。已修改 `internal/netproxy/proxy.go`，对 localhost、127.0.0.0/8 和 ::1 直连，并保留外部地址的显式代理；在 `proxy_test.go` 增加 loopback 直连与非 loopback 显式代理回归测试。提交 `237e244`、`7fcafe6`，尚待 CI 复验。
+- 新 HEAD 的 PR Check #213 / Build #317 触发后仍在运行；当前只确认 PR 门禁与 go vet/gofmt 已通过，其余快速测试、Android JVM、Race detector、APK build 和 Android 9 smoke 以最终 CI 结果为准。WebView proxy 握手测试、移动镜像候选断言、contract fixture 不同步仍未修复；未进行 Android 9 全功能点击验收或康佳 H8 Pro 实机测试。
