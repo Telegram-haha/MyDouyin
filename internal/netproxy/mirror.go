@@ -729,7 +729,11 @@ func releaseCandidates(f releaseFile, x *ReleaseIndex, rawQuery string) []mirror
 		seen  = map[string]bool{}
 	)
 	add := func(c mirrorCandidate) {
-		c.url.RawQuery = rawQuery
+		// Candidate URLs may be shared by concurrent RoundTrip calls (notably
+		// the package-level GitHub/CDN release URLs). Never mutate them in place.
+		u := *c.url
+		u.RawQuery = rawQuery
+		c.url = &u
 		if key := c.url.String(); !seen[key] {
 			seen[key] = true
 			c.label = c.url.Host
