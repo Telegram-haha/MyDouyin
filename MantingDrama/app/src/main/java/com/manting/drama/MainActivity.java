@@ -272,12 +272,14 @@ public class MainActivity extends Activity {
         android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         android.graphics.BitmapFactory.decodeByteArray(artworkData, 0, artworkData.length, bounds);
-        int sample = 1;
-        while (bounds.outWidth / sample > 256 || bounds.outHeight / sample > 256) sample *= 2;
-        android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
-        options.inSampleSize = sample;
-        bitmap = android.graphics.BitmapFactory.decodeByteArray(
-            artworkData, 0, artworkData.length, options);
+        if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+          int sample = 1;
+          while (bounds.outWidth / sample > 256 || bounds.outHeight / sample > 256) sample *= 2;
+          android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
+          options.inSampleSize = sample;
+          bitmap = android.graphics.BitmapFactory.decodeByteArray(
+              artworkData, 0, artworkData.length, options);
+        }
       } catch (RuntimeException e) {
         android.util.Log.w("MantingDrama", "Could not decode embedded music artwork", e);
       }
