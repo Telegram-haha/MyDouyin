@@ -113,7 +113,14 @@ class BiliSponsor1140Test {
         // Use Compose's test capture instead of drawing the underlying Android View.
         // Robolectric may expose a zero-sized/unready ViewRoot even after the Compose
         // root has laid out, which makes View.drawToBitmap() throw IllegalArgumentException.
-        val pixels = captureToImage().toPixelMap()
+        val pixels = try {
+            captureToImage().toPixelMap()
+        } catch (error: IllegalArgumentException) {
+            System.err.println("BiliSponsor1140Test capture failed; node boundsInRoot=" +
+                fetchSemanticsNode().boundsInRoot)
+            error.printStackTrace()
+            throw error
+        }
         var n = 0
         for (y in 0 until pixels.height) {
             for (x in 0 until pixels.width) {
