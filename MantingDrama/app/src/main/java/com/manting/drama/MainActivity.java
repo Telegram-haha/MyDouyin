@@ -243,6 +243,8 @@ public class MainActivity extends Activity {
         }
         musicController = controller;
         musicController.addListener(homeMusicListener);
+        main.removeCallbacks(musicProgressTicker);
+        main.post(musicProgressTicker);
         updateMusicPanel();
       } catch (Exception e) {
         android.util.Log.w("MantingDrama", "Home media controller connection failed", e);
@@ -543,7 +545,7 @@ public class MainActivity extends Activity {
     music.setGravity(Gravity.CENTER_VERTICAL);
     LinearLayout musicHeader = new LinearLayout(this);
     musicHeader.setGravity(Gravity.CENTER_VERTICAL);
-    musicHeader.addView(label("♫  正在播放", 18, true, fg), new LinearLayout.LayoutParams(0, dp(34), 1f));
+    musicHeader.addView(label("♫  正在播放", 18, true, fg), new LinearLayout.LayoutParams(0, dp(28), 1f));
     TextView play = label("来源状态", 11, true, fg);
     play.setGravity(Gravity.CENTER);
     play.setPadding(dp(10), dp(6), dp(10), dp(6));
@@ -562,7 +564,7 @@ public class MainActivity extends Activity {
     emptyCover.setStroke(dp(1), 0x887F78A9);
     coverPlaceholder.setBackground(emptyCover);
     coverPlaceholder.setContentDescription("暂无专辑封面");
-    LinearLayout.LayoutParams coverLp = new LinearLayout.LayoutParams(dp(92), dp(92));
+    LinearLayout.LayoutParams coverLp = new LinearLayout.LayoutParams(dp(72), dp(72));
     details.addView(coverPlaceholder, coverLp);
     LinearLayout song = new LinearLayout(this);
     song.setOrientation(LinearLayout.VERTICAL);
@@ -573,7 +575,7 @@ public class MainActivity extends Activity {
     song.addView(musicSourceView);
     song.addView(label("后台播放由媒体会话保持", 10, false, muted));
     details.addView(song, new LinearLayout.LayoutParams(0, -2, 1f));
-    LinearLayout.LayoutParams detailLp = new LinearLayout.LayoutParams(-1, dp(100));
+    LinearLayout.LayoutParams detailLp = new LinearLayout.LayoutParams(-1, dp(76));
     detailLp.topMargin = dp(8);
     music.addView(details, detailLp);
 
@@ -596,7 +598,7 @@ public class MainActivity extends Activity {
         else if (musicController.isPlaying()) musicController.pause();
         else musicController.play();
       });
-      LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(34), 1f);
+      LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(30), 1f);
       bp.rightMargin = dp(4);
       controls.addView(button, bp);
     }
@@ -621,14 +623,14 @@ public class MainActivity extends Activity {
         }
       }
     });
-    progressRow.addView(musicProgressBar, new LinearLayout.LayoutParams(0, dp(30), 1f));
+    progressRow.addView(musicProgressBar, new LinearLayout.LayoutParams(0, dp(22), 1f));
     progressRow.addView(musicTimeView);
-    LinearLayout.LayoutParams progressLp = new LinearLayout.LayoutParams(-1, dp(30));
-    progressLp.topMargin = dp(3);
+    LinearLayout.LayoutParams progressLp = new LinearLayout.LayoutParams(-1, dp(22));
+    progressLp.topMargin = dp(2);
     music.addView(progressRow, progressLp);
 
-    LinearLayout.LayoutParams controlsLp = new LinearLayout.LayoutParams(-1, dp(36));
-    controlsLp.topMargin = dp(8);
+    LinearLayout.LayoutParams controlsLp = new LinearLayout.LayoutParams(-1, dp(30));
+    controlsLp.topMargin = dp(4);
     music.addView(controls, controlsLp);
 
     LinearLayout trending = new LinearLayout(this);
