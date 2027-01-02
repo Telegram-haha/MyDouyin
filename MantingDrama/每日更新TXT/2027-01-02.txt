@@ -35,3 +35,13 @@
 - 尝试重跑 Android TV 失败 job 时，GitHub 返回 403：该 workflow run 仍有其他 job 运行，暂不允许重跑。待整个 run 结束后，只重跑失败 job，优先确认 Maven 429 是否为瞬时限流。
 - 已重新核对首页实现：当前 MainActivity 使用 R.drawable.moon_heroine 作为根背景，并保留顶部 heroSpacer 与下方卡片区；当前 drawable-nodpi/moon_heroine.webp 仍为 256×144 低清资源。当前玻璃参数集中在 MantingThemeComponents，默认 alpha=204、blur=20，MantingGlassDrawable 使用 RenderScript 采样背景并模糊。新壁纸尚未进入 APK；本轮未擅自改变布局或将示意图冒充为已植入资源。
 - 当前实际阻塞：CI 重跑需等待工作流结束；高清壁纸二进制文件尚未写入 GitHub APK 资源目录，需完成资源上传后才能构建验证。
+
+
+[本轮继续推进] 首页布局修正、CI 门禁修复与构建
+- 已将首页快捷卡片高度比例从 19.4% 调整至 16.6%，首页顶部留白调整为 27.8%，底部播放器/推荐面板高度调整为 42%，播放器封面尺寸比例调整为 17.5%；这些调整用于贴近用户给出的首页截图，最终以新的 Android 9 原始截图复核为准。
+- 左侧导航改为深紫底色，未选中项目保持透明，仅当前/焦点项目使用紫色发光胶囊；播放器与热门推荐分成左右两个独立毛玻璃面板，均调用统一主题玻璃组件。
+- 最新构建前置验证曾因 CI 脚本只允许单个共享面板（固定检测 surface.setBackground）而失败；已更新 verify-project.py，改为检查 music 和 trending 两个独立面板分别使用统一毛玻璃组件。修正后验证通过。
+- 最新 APK Build run 53278434560（commit d4f382ca98fbffa2093bb4405880b6e775b77309）已成功完成 APK 构建和产物上传；Android 9 API 28 模拟器安装/启动/D-pad 冒烟验收正在执行，最终结果待回传。
+- 最新 PR Check run 53278434552 的 PR 模板门禁和跨平台 go vet/gofmt 已通过；Android TV 单元测试、快速测试和 Race detector 当时仍在运行，最终结果待回传。
+- 高清壁纸仍未真正进入 APK：当前可确认的 drawable-nodpi/moon_heroine.webp 还是旧的 256×144、3,672 字节资源。新生成的 1440×810 WebP 已另存入 ChatGPT 视觉基准目录（约 39.5 KB），但当前 GitHub 文件写入接口只接受文本 blob，本轮未成功将此二进制图写入仓库；因此不能标记为高清壁纸已植入。工程的 Gradle 解码任务已支持按顺序拼接 .b64.part* 文件，后续可用于安全导入；验证脚本现有的 12 KB 资源限制仍需同步调整，导入后再运行完整构建。
+- 本轮没有增加项目总完成率，也没有把新构建成功等同于全功能验收成功。
