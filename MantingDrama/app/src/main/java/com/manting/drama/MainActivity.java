@@ -583,7 +583,7 @@ public class MainActivity extends Activity {
       int shortcutHeight = Math.round(getResources().getDisplayMetrics().heightPixels * 0.166f);
       LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,shortcutHeight,1f);lp.rightMargin=dp(10);row.addView(card,lp);
     }
-    int shortcutHeight = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.166f);
+    int shortcutHeight = Math.round(getResources().getDisplayMetrics().heightPixels * 0.166f);
     LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,shortcutHeight);rp.bottomMargin=dp(14);body.addView(row,rp);
   }
 
