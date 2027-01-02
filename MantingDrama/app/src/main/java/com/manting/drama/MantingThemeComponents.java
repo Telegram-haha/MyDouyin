@@ -10,11 +10,11 @@ public final class MantingThemeComponents {
   public static final String PREFS = "manting_settings";
   public static final String KEY_GLASS_ALPHA = "glass_alpha_global";
   public static final String KEY_GLASS_BLUR = "glass_blur_global";
-  public static final int DEFAULT_GLASS_ALPHA = 204;
-  public static final int DEFAULT_GLASS_BLUR = 20;
-  private static final int[][] GLASS_TINTS = {{154,159,235}};
-  private static final int[] FOCUS_TINTS = {0xD9AAA2F4};
-  private static final int[] SELECTED_TINTS = {0xC89B96E8};
+  public static final int DEFAULT_GLASS_ALPHA = 152;
+  public static final int DEFAULT_GLASS_BLUR = 48;
+  private static final int[][] GLASS_TINTS = {{84,68,132}};
+  private static final int[] FOCUS_TINTS = {0xD99C82E8};
+  private static final int[] SELECTED_TINTS = {0xA86D58C4};
   private MantingThemeComponents() {}
 
   public static int glassAlpha(Context context) {
