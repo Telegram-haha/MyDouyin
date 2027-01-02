@@ -125,8 +125,9 @@ if "librarySection.setVisibility(home ? View.GONE : View.VISIBLE)" not in java:
     fail("category results must be hidden on the home page and shown only after navigation")
 if "buildOwnerPanel(body)" in java or "buildRecentSection(body)" in java:
     fail("empty owner announcements and recent-history blocks must not crowd the reference home layout")
-if "surface.setBackground(glassSurface(20))" not in java:
-    fail("the home music and recommendations panel must use the active theme's glass surface")
+if ("music.setBackground(glassSurface(20))" not in java
+        or "trending.setBackground(glassSurface(20))" not in java):
+    fail("the home music player and recommendations must each use the active theme's glass surface")
 if "暂无专辑封面" not in java or "黑胶唱片" in java:
     fail("the empty music state must not fake album artwork with a vinyl icon")
 
