@@ -12,14 +12,22 @@ tasks.register("decodeMoonLauncher") {
     }
 }
 def heroineAsset = file("src/main/assets/moon_heroine.webp.b64")
+def heroineAssetParts = fileTree("src/main/assets") {
+    include "moon_heroine.webp.b64.part*"
+}.files.sort { a, b -> a.name <=> b.name }
 def heroineOutput = file("src/main/res/drawable-nodpi/moon_heroine.webp")
 
 tasks.register("decodeMoonHeroine") {
-    inputs.file(heroineAsset)
+    inputs.files(heroineAsset, heroineAssetParts)
     outputs.file(heroineOutput)
     doLast {
         heroineOutput.parentFile.mkdirs()
-        heroineOutput.bytes = java.util.Base64.getDecoder().decode(heroineAsset.text.trim())
+        // Large original art is stored in ordered UTF-8 base64 parts to keep
+        // repository writes bounded; concatenate before one exact image decode.
+        def encoded = heroineAssetParts.isEmpty()
+            ? heroineAsset.text.trim()
+            : heroineAssetParts.collect { it.getText("UTF-8").trim() }.join("")
+        heroineOutput.bytes = java.util.Base64.getDecoder().decode(encoded)
     }
 }
 tasks.named("preBuild").configure { dependsOn("decodeMoonLauncher", "decodeMoonHeroine") }
