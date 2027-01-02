@@ -427,20 +427,20 @@ public class MainActivity extends Activity {
     railBackground.setStroke(dp(1),0x668F79D7);
     sideNav.setBackground(railBackground);
     // Match the reference rail's approximately 16.6% screen-width footprint.
-    int railWidth = Math.max(dp(150), pxToDp(getResources().getDisplayMetrics().widthPixels * 0.166f) - dp(14));
+    int railWidth = Math.max(dp(150), Math.round(getResources().getDisplayMetrics().widthPixels * 0.166f) - dp(14));
     rootView.addView(sideNav,new LinearLayout.LayoutParams(railWidth,-1));
     LinearLayout brand = new LinearLayout(this); brand.setOrientation(LinearLayout.HORIZONTAL); brand.setGravity(Gravity.CENTER_VERTICAL);
     brand.setPadding(dp(8),dp(8),dp(4),dp(20));
-    TextView lotus = label("✿",32,true,Color.rgb(224,190,255)); lotus.setGravity(Gravity.CENTER);
+    TextView lotus = label("✿",40,true,Color.rgb(224,190,255)); lotus.setGravity(Gravity.CENTER);
     brand.addView(lotus,new LinearLayout.LayoutParams(dp(48),dp(48)));
-    TextView brandName=label("曼婷专享港剧",18,true,fg); brandName.setGravity(Gravity.CENTER_VERTICAL);
+    TextView brandName=label("曼婷专享港剧",23,true,fg); brandName.setGravity(Gravity.CENTER_VERTICAL);
     brand.addView(brandName,new LinearLayout.LayoutParams(0,dp(48),1f));
     sideNav.addView(brand);
     ScrollView navScroll=new ScrollView(this); LinearLayout navList=new LinearLayout(this); navList.setOrientation(LinearLayout.VERTICAL); navScroll.addView(navList);
     sideNav.addView(navScroll,new LinearLayout.LayoutParams(-1,0,1));
     for(String item:defaultNav){
       if(item.equals("AV")&&!adultCategoryEnabled)continue;
-      TextView b=label(navGlyph(item)+"   "+item,15,item.equals(currentCategory),fg); b.setPadding(dp(14),0,dp(8),0);
+      TextView b=label(navGlyph(item)+"   "+item,22,item.equals(currentCategory),fg); b.setPadding(dp(14),0,dp(8),0);
       navItemStyle(b,item.equals(currentCategory)); b.setOnClickListener(v->selectNav(item));
       LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(50)); lp.bottomMargin=dp(5); navList.addView(b,lp);
       if(item.equals(currentCategory)) selectedNav=b;
@@ -451,7 +451,7 @@ public class MainActivity extends Activity {
     // Reserve the upper hero area shown in the approved 1536×864 reference.
     View heroSpacer = new View(this);
     page.addView(heroSpacer, new LinearLayout.LayoutParams(-1,
-        pxToDp(getResources().getDisplayMetrics().heightPixels * 0.278f)));
+        Math.round(getResources().getDisplayMetrics().heightPixels * 0.278f)));
     ScrollView scroll=new ScrollView(this); LinearLayout body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(0,dp(10),0,dp(18)); scroll.addView(body);
     page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
     homeContent = new LinearLayout(this);
@@ -468,7 +468,7 @@ public class MainActivity extends Activity {
     librarySection.setVisibility(home ? View.GONE : View.VISIBLE);
     body.addView(librarySection);
 
-    TextView author = label("✿ 作者：穆青", 11, true, muted);
+    TextView author = label("✿ 作者：穆青", 14, true, muted);
     author.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
     LinearLayout.LayoutParams authorLp = new LinearLayout.LayoutParams(-1, dp(24));
     authorLp.topMargin = dp(2);
@@ -484,7 +484,23 @@ public class MainActivity extends Activity {
       }
     }
   }
-  private String navGlyph(String s){ if(s.equals("首页"))return "⌂"; if(s.equals("收藏"))return "☆"; if(s.equals("观看记录"))return "◷"; if(s.equals("设置"))return "⚙"; if(s.equals("电影"))return "▶"; if(s.equals("动漫"))return "✦"; return "▣"; }
+  private String navGlyph(String s){
+    if(s.equals("首页"))return "⌂";
+    if(s.equals("音乐"))return "♫";
+    if(s.equals("电视直播"))return "▣";
+    if(s.equals("CCTV中央台"))return "TV";
+    if(s.equals("香港地方台"))return "✿";
+    if(s.equals("地方台"))return "⌖";
+    if(s.equals("点播影视"))return "◉";
+    if(s.equals("数据源"))return "▤";
+    if(s.equals("搜索"))return "⌕";
+    if(s.equals("收藏"))return "★";
+    if(s.equals("观看记录"))return "◷";
+    if(s.equals("本地媒体"))return "▰";
+    if(s.equals("互联网"))return "◎";
+    if(s.equals("设置"))return "⚙";
+    return "•";
+  }
 
   private void buildTopBar(){
     LinearLayout top=new LinearLayout(this);
@@ -511,13 +527,13 @@ public class MainActivity extends Activity {
     syncLp.leftMargin=dp(6);
     top.addView(syncLabel,syncLp);
 
-    wifiStatusView=label("Wi-Fi 检测中",10,true,muted);
+    wifiStatusView=label("Wi-Fi 检测中",12,true,muted);
     wifiStatusView.setGravity(Gravity.CENTER);
     LinearLayout.LayoutParams wifiLp=new LinearLayout.LayoutParams(dp(88),dp(42));
     wifiLp.leftMargin=dp(6);
     top.addView(wifiStatusView,wifiLp);
 
-    clockStatusView=label("--:--",13,true,fg);
+    clockStatusView=label("--:--",16,true,fg);
     clockStatusView.setGravity(Gravity.CENTER);
     LinearLayout.LayoutParams clockLp=new LinearLayout.LayoutParams(dp(54),dp(42));
     clockLp.leftMargin=dp(4);
@@ -537,13 +553,13 @@ public class MainActivity extends Activity {
     search.setVisibility(home ? View.GONE : View.VISIBLE);
     syncLabel.setVisibility(home ? View.GONE : View.VISIBLE);
     wifiStatusView.setText("⌁");
-    wifiStatusView.setTextSize(22);
+    wifiStatusView.setTextSize(28);
     wifiStatusView.setGravity(Gravity.CENTER);
     wifiStatusView.setContentDescription("网络状态");
     wifiStatusView.setLayoutParams(new LinearLayout.LayoutParams(dp(42),dp(42)));
-    clockStatusView.setTextSize(16);
+    clockStatusView.setTextSize(20);
     settings.setText("⚙");
-    settings.setTextSize(24);
+    settings.setTextSize(28);
     settings.setBackground(shape(0x885E49A8,24));
     settings.setLayoutParams(new LinearLayout.LayoutParams(dp(44),dp(44)));
     page.addView(top);
@@ -561,10 +577,10 @@ public class MainActivity extends Activity {
     for(String[] item:items){
       LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER);
       card.setPadding(dp(6),dp(8),dp(6),dp(8));card.setBackground(glassSurface(16));card.setFocusable(true);card.setClickable(true);
-      TextView glyph=label(item[0],46,true,fg);glyph.setGravity(Gravity.CENTER);card.addView(glyph,new LinearLayout.LayoutParams(-1,dp(88)));
-      TextView caption=label(item[1],22,true,fg);caption.setGravity(Gravity.CENTER);card.addView(caption,new LinearLayout.LayoutParams(-1,dp(48)));
+      TextView glyph=label(item[0],54,true,fg);glyph.setGravity(Gravity.CENTER);card.addView(glyph,new LinearLayout.LayoutParams(-1,dp(88)));
+      TextView caption=label(item[1],26,true,fg);caption.setGravity(Gravity.CENTER);card.addView(caption,new LinearLayout.LayoutParams(-1,dp(48)));
       focusStyle(card,false);card.setOnClickListener(v->selectNav(item[2]));
-      int shortcutHeight = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.166f);
+      int shortcutHeight = Math.round(getResources().getDisplayMetrics().heightPixels * 0.166f);
       LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,shortcutHeight,1f);lp.rightMargin=dp(10);row.addView(card,lp);
     }
     int shortcutHeight = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.166f);
@@ -619,8 +635,8 @@ public class MainActivity extends Activity {
     music.setBackground(glassSurface(20));
     LinearLayout musicHeader = new LinearLayout(this);
     musicHeader.setGravity(Gravity.CENTER_VERTICAL);
-    musicHeader.addView(label("♫  正在播放", 18, true, fg), new LinearLayout.LayoutParams(0, dp(28), 1f));
-    TextView play = label("来源状态", 11, true, fg);
+    musicHeader.addView(label("♫  正在播放", 22, true, fg), new LinearLayout.LayoutParams(0, dp(28), 1f));
+    TextView play = label("来源状态", 13, true, fg);
     play.setGravity(Gravity.CENTER);
     play.setPadding(dp(10), dp(6), dp(10), dp(6));
     focusStyle(play, false);
@@ -640,24 +656,24 @@ public class MainActivity extends Activity {
     musicArtworkView = new ImageView(this);
     musicArtworkView.setScaleType(ImageView.ScaleType.CENTER_CROP);
     musicArtworkView.setVisibility(View.GONE);
-    musicCoverPlaceholder = label("暂无\n封面", 11, true, muted);
+    musicCoverPlaceholder = label("暂无\n封面", 13, true, muted);
     musicCoverPlaceholder.setGravity(Gravity.CENTER);
     musicCoverPlaceholder.setContentDescription("暂无专辑封面");
     coverFrame.addView(musicArtworkView,
         new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
     coverFrame.addView(musicCoverPlaceholder,
         new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
-    int coverSize = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.175f);
+    int coverSize = Math.round(getResources().getDisplayMetrics().heightPixels * 0.175f);
     LinearLayout.LayoutParams coverLp = new LinearLayout.LayoutParams(coverSize, coverSize);
     details.addView(coverFrame, coverLp);
     LinearLayout song = new LinearLayout(this);
     song.setOrientation(LinearLayout.VERTICAL);
     song.setPadding(dp(12), 0, 0, 0);
-    musicTitleView = label("暂无播放曲目", 25, true, fg);
-    musicSourceView = label("来源：等待播放", 17, false, muted);
+    musicTitleView = label("暂无播放曲目", 29, true, fg);
+    musicSourceView = label("来源：等待播放", 20, false, muted);
     song.addView(musicTitleView);
     song.addView(musicSourceView);
-    song.addView(label("后台播放由媒体会话保持", 10, false, muted));
+    song.addView(label("后台播放由媒体会话保持", 12, false, muted));
     details.addView(song, new LinearLayout.LayoutParams(0, -2, 1f));
     LinearLayout.LayoutParams detailLp = new LinearLayout.LayoutParams(-1, coverSize);
     detailLp.topMargin = dp(8);
@@ -669,7 +685,7 @@ public class MainActivity extends Activity {
     String[] controlGlyphs = {"⏮", "Ⅱ", "⏭", "☷"};
     for (int controlIndex = 0; controlIndex < controlLabels.length; controlIndex++) {
       String control = controlLabels[controlIndex];
-      TextView button = label(controlGlyphs[controlIndex], 24, true, fg);
+      TextView button = label(controlGlyphs[controlIndex], 28, true, fg);
       button.setContentDescription(control);
       button.setGravity(Gravity.CENTER);
       button.setPadding(dp(8), dp(8), dp(8), dp(8));
@@ -691,7 +707,7 @@ public class MainActivity extends Activity {
     }
     LinearLayout progressRow = new LinearLayout(this);
     progressRow.setGravity(Gravity.CENTER_VERTICAL);
-    musicTimeView = label("00:00 / 00:00", 10, false, muted);
+    musicTimeView = label("00:00 / 00:00", 12, false, muted);
     musicTimeView.setGravity(Gravity.CENTER);
     musicTimeView.setMinWidth(dp(94));
     musicProgressBar = new SeekBar(this);
@@ -726,8 +742,8 @@ public class MainActivity extends Activity {
     trending.setBackground(glassSurface(20));
     LinearLayout heading = new LinearLayout(this);
     heading.setGravity(Gravity.CENTER_VERTICAL);
-    heading.addView(label("🔥  热门推荐", 18, true, fg), new LinearLayout.LayoutParams(0, dp(32), 1f));
-    TextView more = label("更多 ›", 13, true, fg);
+    heading.addView(label("🔥  热门推荐", 22, true, fg), new LinearLayout.LayoutParams(0, dp(32), 1f));
+    TextView more = label("更多 ›", 16, true, fg);
     more.setGravity(Gravity.CENTER);
     more.setFocusable(true); more.setClickable(true);
     more.setOnClickListener(v -> showVodCategoryPicker());
@@ -738,7 +754,7 @@ public class MainActivity extends Activity {
     HorizontalScrollView hs = new HorizontalScrollView(this);
     hs.setHorizontalScrollBarEnabled(false);
     hs.addView(hotRow);
-    int panelHeight = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.42f);
+    int panelHeight = Math.round(getResources().getDisplayMetrics().heightPixels * 0.42f);
     int posterHeight = Math.max(dp(180), panelHeight - dp(92));
     trending.addView(hs, new LinearLayout.LayoutParams(-1, posterHeight));
 
@@ -1128,17 +1144,17 @@ public class MainActivity extends Activity {
       String heat=o.optString("heatLabel","近期热度上升");
       LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(7),dp(6),dp(7),dp(5));card.setBackground(glassSurface(12));
       ImageView poster=new ImageView(this);poster.setScaleType(ImageView.ScaleType.CENTER_CROP);poster.setBackground(shape(WALL_COLORS[0][1],9));
-      int posterHeight = Math.max(dp(180), pxToDp(getResources().getDisplayMetrics().heightPixels * 0.295f));
+      int posterHeight = Math.max(dp(180), Math.round(getResources().getDisplayMetrics().heightPixels * 0.295f));
        card.addView(poster,new LinearLayout.LayoutParams(-1,posterHeight));
       String image=o.optString("imageUrl",o.optString("vod_pic",""));if(image.startsWith("https://"))loadPosterImage(image,poster);
-      TextView name=label(title,12,true,fg);name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(20));np.topMargin=dp(3);card.addView(name,np);
-      TextView meta=label(score+" · "+heat,9,true,Color.rgb(255,211,137));meta.setSingleLine(true);meta.setEllipsize(android.text.TextUtils.TruncateAt.END);card.addView(meta);
+      TextView name=label(title,16,true,fg);name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(20));np.topMargin=dp(3);card.addView(name,np);
+      TextView meta=label(score+" · "+heat,12,true,Color.rgb(255,211,137));meta.setSingleLine(true);meta.setEllipsize(android.text.TextUtils.TruncateAt.END);card.addView(meta);
       String url=o.optString("url",o.optString("vod_url",""));if(isHttpUrl(url)){card.setFocusable(true);card.setClickable(true);card.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){showInfo("无法打开","官方播放入口暂时无法打开。");}});}
        int posterWidth = Math.max(dp(116), Math.round(posterHeight * 0.64f));
        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(posterWidth,-1);cp.rightMargin=dp(10);hotRow.addView(card,cp);shown++;
     }
     if(shown==0){
-      TextView empty=label("暂无已核验的热门内容",13,false,muted);
+      TextView empty=label("暂无已核验的热门内容",15,false,muted);
       empty.setGravity(Gravity.CENTER);
       hotRow.addView(empty,new LinearLayout.LayoutParams(dp(240),dp(130)));
     }
