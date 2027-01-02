@@ -27,3 +27,11 @@
 - 已完成：两张视觉基准图生成、用户确认、文件库保存、长期视觉要求记录；最新 APK Build 与 Android 9 基础 smoke 状态核查。
 - 未完成：将高清壁纸作为独立底层资源植入工程；按确认样式调整并验收毛玻璃；修复 Android TV JVM 单测失败；重新运行 PR Check 与 APK Build；对 Android 9 模拟器进行全功能逐项点击和截图验收；康佳 H8 Pro 实机验收。
 - 本次没有将未完成事项勾选为通过，没有虚增项目完成率。
+
+[16:4x Asia/Shanghai] 新一轮 CI 失败原因定位
+- PR Check run 53274153163（head b52387b）中，Android TV unit tests 再次失败。已读取失败 job 日志，失败不是测试断言或应用代码编译错误，而是在解析 debugUnitTestRuntimeClasspath 时，从 Maven Central 下载 org.robolectric:nativeruntime-dist-compat:1.0.16.jar 收到 HTTP 429 Too Many Requests。
+- 该失败属于依赖仓库限流/下载失败；不能标记为 Android 单元测试通过，也不能把它误判为应用代码缺陷。
+- 同一 run 的 Race detector、Cross-platform go vet & gofmt、PR template & artifacts gate 已成功；Fast tests & release script check 仍在运行中。
+- 尝试重跑 Android TV 失败 job 时，GitHub 返回 403：该 workflow run 仍有其他 job 运行，暂不允许重跑。待整个 run 结束后，只重跑失败 job，优先确认 Maven 429 是否为瞬时限流。
+- 已重新核对首页实现：当前 MainActivity 使用 R.drawable.moon_heroine 作为根背景，并保留顶部 heroSpacer 与下方卡片区；当前 drawable-nodpi/moon_heroine.webp 仍为 256×144 低清资源。当前玻璃参数集中在 MantingThemeComponents，默认 alpha=204、blur=20，MantingGlassDrawable 使用 RenderScript 采样背景并模糊。新壁纸尚未进入 APK；本轮未擅自改变布局或将示意图冒充为已植入资源。
+- 当前实际阻塞：CI 重跑需等待工作流结束；高清壁纸二进制文件尚未写入 GitHub APK 资源目录，需完成资源上传后才能构建验证。
