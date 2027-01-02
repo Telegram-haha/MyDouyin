@@ -108,11 +108,19 @@ if not raw.startswith(bytes.fromhex("FFD8FF")):
     fail("embedded launcher wallpaper is not a JPEG image")
 
 heroine_asset_path = root / "app" / "src" / "main" / "res" / "drawable-nodpi" / "moon_heroine.webp"
+heroine_assets_dir = root / "app" / "src" / "main" / "assets"
+heroine_parts = sorted(heroine_assets_dir.glob("moon_heroine.webp.b64.part*"))
+if not heroine_parts:
+    fail("the approved high-resolution heroine wallpaper source parts are missing")
+try:
+    heroine_encoded = "".join(part.read_text(encoding="ascii").strip() for part in heroine_parts)
+    heroine_bytes = base64.b64decode(heroine_encoded, validate=True)
+except Exception as exc:
+    fail(f"embedded high-resolution heroine wallpaper is not valid base64: {exc}")
+if len(heroine_bytes) < 20000 or len(heroine_bytes) > 70000 or not heroine_bytes.startswith(b"RIFF") or heroine_bytes[8:12] != b"WEBP":
+    fail("heroine source must decode to a valid high-resolution WEBP image between 20 KB and 70 KB")
 if not heroine_asset_path.is_file():
-    fail("the original moonlit heroine artwork is missing from Android resources")
-heroine_bytes = heroine_asset_path.read_bytes()
-if len(heroine_bytes) > 70000 or not heroine_bytes.startswith(b"RIFF") or heroine_bytes[8:12] != b"WEBP":
-    fail("heroine artwork must be a valid high-resolution WEBP image (maximum 70 KB)")
+    fail("the decoded heroine WEBP resource output is missing; decodeMoonHeroine must run before packaging")
 if "getResources().getDrawable(R.drawable.moon_heroine)" not in java or "wallpaperWithScrim(" not in java:
     fail("the moonlit heroine artwork must be applied as a full-screen background layer")
 if "buildHero(body)" in java:
