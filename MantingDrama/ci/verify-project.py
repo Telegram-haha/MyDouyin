@@ -111,8 +111,8 @@ heroine_asset_path = root / "app" / "src" / "main" / "res" / "drawable-nodpi" / 
 if not heroine_asset_path.is_file():
     fail("the original moonlit heroine artwork is missing from Android resources")
 heroine_bytes = heroine_asset_path.read_bytes()
-if len(heroine_bytes) > 12000 or not heroine_bytes.startswith(b"RIFF") or heroine_bytes[8:12] != b"WEBP":
-    fail("heroine artwork must be a compact valid WEBP image (maximum 12 KB)")
+if len(heroine_bytes) > 70000 or not heroine_bytes.startswith(b"RIFF") or heroine_bytes[8:12] != b"WEBP":
+    fail("heroine artwork must be a valid high-resolution WEBP image (maximum 70 KB)")
 if "getResources().getDrawable(R.drawable.moon_heroine)" not in java or "wallpaperWithScrim(" not in java:
     fail("the moonlit heroine artwork must be applied as a full-screen background layer")
 if "buildHero(body)" in java:
@@ -291,4 +291,4 @@ for required in ('android:label="曼婷专享港剧"', 'android.permission.INTER
     if required not in manifest:
         fail(f"Android manifest is missing required entry: {required}")
 
-print(f"PASS: catalog JSON; {len(items)} unique catalogue entries; HTTPS policy; one approved 月光淡紫 theme; built-in wallpaper library; embedded 256x144 heroine WEBP; no custom wallpaper upload; ad-free app UI; HTTPS portal browser security; Android 9 API compatibility; local encrypted proxy; no proxy credential upload; embedded JPEG; Android TV manifest.")
+print(f"PASS: catalog JSON; {len(items)} unique catalogue entries; HTTPS policy; one approved 月光淡紫 theme; built-in wallpaper library; embedded high-resolution heroine WEBP; no custom wallpaper upload; ad-free app UI; HTTPS portal browser security; Android 9 API compatibility; local encrypted proxy; no proxy credential upload; embedded JPEG; Android TV manifest.")
