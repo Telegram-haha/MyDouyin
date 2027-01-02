@@ -480,7 +480,7 @@ public class MainActivity extends Activity {
     for(int i=0;i<sideNav.getChildCount();i++)if(sideNav.getChildAt(i) instanceof ScrollView){
       ScrollView sc=(ScrollView)sideNav.getChildAt(i);LinearLayout list=(LinearLayout)sc.getChildAt(0);list.removeAllViews();selectedNav=null;
       for(String item:defaultNav){if(item.equals("AV")&&!adultCategoryEnabled)continue;
-        TextView b=label(navGlyph(item)+"   "+item,15,item.equals(currentCategory),fg);b.setPadding(dp(14),0,dp(8),0);navItemStyle(b,item.equals(currentCategory));b.setOnClickListener(v->selectNav(item));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(50));lp.bottomMargin=dp(5);list.addView(b,lp);if(item.equals(currentCategory))selectedNav=b;
+        TextView b=label(navGlyph(item)+"   "+item,22,item.equals(currentCategory),fg);b.setPadding(dp(14),0,dp(8),0);navItemStyle(b,item.equals(currentCategory));b.setOnClickListener(v->selectNav(item));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(50));lp.bottomMargin=dp(5);list.addView(b,lp);if(item.equals(currentCategory))selectedNav=b;
       }
     }
   }
