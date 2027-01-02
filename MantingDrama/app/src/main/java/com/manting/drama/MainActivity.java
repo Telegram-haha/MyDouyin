@@ -129,6 +129,27 @@ public class MainActivity extends Activity {
     return MantingThemeComponents.focusSurface(this, selected, focused);
   }
 
+  // The approved reference uses a dark plum rail with only the active/focused
+  // row shown as a glowing pill; inactive rows stay visually quiet.
+  private void navItemStyle(TextView item, boolean selected) {
+    item.setFocusable(true);
+    item.setClickable(true);
+    item.setBackground(selected ? navPill(false) : new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+    item.setOnFocusChangeListener((view, focused) -> {
+      if (focused || selected) view.setBackground(navPill(focused));
+      else view.setBackgroundColor(Color.TRANSPARENT);
+      if (focused) view.playSoundEffect(android.view.SoundEffectConstants.CLICK);
+    });
+  }
+
+  private android.graphics.drawable.Drawable navPill(boolean focused) {
+    GradientDrawable pill = new GradientDrawable();
+    pill.setColor(focused ? 0xCC8154E8 : 0x995D39C8);
+    pill.setCornerRadius(dp(18));
+    pill.setStroke(dp(1), focused ? 0xFFE5D5FF : 0xBBBE9CFF);
+    return pill;
+  }
+
   @Override public void onCreate(Bundle state) {
     super.onCreate(state);
     android.content.SharedPreferences settings=getSharedPreferences(PREFS, MODE_PRIVATE);
@@ -401,7 +422,10 @@ public class MainActivity extends Activity {
     applyBuiltInWallpaper();
     rootView.setPadding(dp(14),dp(12),dp(14),dp(12));
     sideNav = new LinearLayout(this); sideNav.setOrientation(LinearLayout.VERTICAL);
-    sideNav.setPadding(dp(10),dp(10),dp(10),dp(10)); sideNav.setBackground(glassSurface(18));
+    sideNav.setPadding(dp(10),dp(10),dp(10),dp(10));
+    GradientDrawable railBackground = shape(0xB516123E,18);
+    railBackground.setStroke(dp(1),0x668F79D7);
+    sideNav.setBackground(railBackground);
     int railWidth = Math.max(dp(150), pxToDp(getResources().getDisplayMetrics().widthPixels * 0.20f) - dp(14));
     rootView.addView(sideNav,new LinearLayout.LayoutParams(railWidth,-1));
     LinearLayout brand = new LinearLayout(this); brand.setOrientation(LinearLayout.HORIZONTAL); brand.setGravity(Gravity.CENTER_VERTICAL);
@@ -416,7 +440,7 @@ public class MainActivity extends Activity {
     for(String item:defaultNav){
       if(item.equals("AV")&&!adultCategoryEnabled)continue;
       TextView b=label(navGlyph(item)+"   "+item,15,item.equals(currentCategory),fg); b.setPadding(dp(14),0,dp(8),0);
-      b.setFocusable(true); b.setClickable(true); focusStyle(b,item.equals(currentCategory)); b.setOnClickListener(v->selectNav(item));
+      navItemStyle(b,item.equals(currentCategory)); b.setOnClickListener(v->selectNav(item));
       LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(50)); lp.bottomMargin=dp(5); navList.addView(b,lp);
       if(item.equals(currentCategory)) selectedNav=b;
     }
@@ -426,7 +450,7 @@ public class MainActivity extends Activity {
     // Reserve the upper hero area shown in the approved 1536×864 reference.
     View heroSpacer = new View(this);
     page.addView(heroSpacer, new LinearLayout.LayoutParams(-1,
-        pxToDp(getResources().getDisplayMetrics().heightPixels * 0.315f)));
+        pxToDp(getResources().getDisplayMetrics().heightPixels * 0.278f)));
     ScrollView scroll=new ScrollView(this); LinearLayout body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(0,dp(10),0,dp(18)); scroll.addView(body);
     page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
     homeContent = new LinearLayout(this);
@@ -455,7 +479,7 @@ public class MainActivity extends Activity {
     for(int i=0;i<sideNav.getChildCount();i++)if(sideNav.getChildAt(i) instanceof ScrollView){
       ScrollView sc=(ScrollView)sideNav.getChildAt(i);LinearLayout list=(LinearLayout)sc.getChildAt(0);list.removeAllViews();selectedNav=null;
       for(String item:defaultNav){if(item.equals("AV")&&!adultCategoryEnabled)continue;
-        TextView b=label(navGlyph(item)+"   "+item,15,item.equals(currentCategory),fg);b.setPadding(dp(14),0,dp(8),0);b.setFocusable(true);b.setClickable(true);focusStyle(b,item.equals(currentCategory));b.setOnClickListener(v->selectNav(item));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(50));lp.bottomMargin=dp(5);list.addView(b,lp);if(item.equals(currentCategory))selectedNav=b;
+        TextView b=label(navGlyph(item)+"   "+item,15,item.equals(currentCategory),fg);b.setPadding(dp(14),0,dp(8),0);navItemStyle(b,item.equals(currentCategory));b.setOnClickListener(v->selectNav(item));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(50));lp.bottomMargin=dp(5);list.addView(b,lp);if(item.equals(currentCategory))selectedNav=b;
       }
     }
   }
@@ -539,10 +563,10 @@ public class MainActivity extends Activity {
       TextView glyph=label(item[0],46,true,fg);glyph.setGravity(Gravity.CENTER);card.addView(glyph,new LinearLayout.LayoutParams(-1,dp(88)));
       TextView caption=label(item[1],22,true,fg);caption.setGravity(Gravity.CENTER);card.addView(caption,new LinearLayout.LayoutParams(-1,dp(48)));
       focusStyle(card,false);card.setOnClickListener(v->selectNav(item[2]));
-      int shortcutHeight = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.194f);
+      int shortcutHeight = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.166f);
       LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,shortcutHeight,1f);lp.rightMargin=dp(10);row.addView(card,lp);
     }
-    int shortcutHeight = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.194f);
+    int shortcutHeight = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.166f);
     LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,shortcutHeight);rp.bottomMargin=dp(14);body.addView(row,rp);
   }
 
@@ -581,16 +605,17 @@ public class MainActivity extends Activity {
   }
 
   private void buildMusicAndTrending(LinearLayout body){
-    // One continuous frosted-glass surface: no divider between the player and hot shelf.
+    // Two separate frosted-glass panels, side by side exactly like the approved
+    // home reference: player at left, vertical poster shelf at right.
     LinearLayout surface = new LinearLayout(this);
     surface.setOrientation(LinearLayout.HORIZONTAL);
     surface.setGravity(Gravity.CENTER_VERTICAL);
-    surface.setPadding(dp(16), dp(12), dp(12), dp(12));
-    surface.setBackground(glassSurface(20));
 
     LinearLayout music = new LinearLayout(this);
     music.setOrientation(LinearLayout.VERTICAL);
     music.setGravity(Gravity.CENTER_VERTICAL);
+    music.setPadding(dp(16), dp(12), dp(14), dp(10));
+    music.setBackground(glassSurface(20));
     LinearLayout musicHeader = new LinearLayout(this);
     musicHeader.setGravity(Gravity.CENTER_VERTICAL);
     musicHeader.addView(label("♫  正在播放", 18, true, fg), new LinearLayout.LayoutParams(0, dp(28), 1f));
@@ -621,7 +646,7 @@ public class MainActivity extends Activity {
         new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
     coverFrame.addView(musicCoverPlaceholder,
         new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
-    int coverSize = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.236f);
+    int coverSize = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.175f);
     LinearLayout.LayoutParams coverLp = new LinearLayout.LayoutParams(coverSize, coverSize);
     details.addView(coverFrame, coverLp);
     LinearLayout song = new LinearLayout(this);
@@ -696,7 +721,8 @@ public class MainActivity extends Activity {
 
     LinearLayout trending = new LinearLayout(this);
     trending.setOrientation(LinearLayout.VERTICAL);
-    trending.setPadding(dp(14), dp(2), dp(2), dp(2));
+    trending.setPadding(dp(14), dp(8), dp(10), dp(8));
+    trending.setBackground(glassSurface(20));
     LinearLayout heading = new LinearLayout(this);
     heading.setGravity(Gravity.CENTER_VERTICAL);
     heading.addView(label("🔥  热门推荐", 18, true, fg), new LinearLayout.LayoutParams(0, dp(32), 1f));
@@ -711,14 +737,17 @@ public class MainActivity extends Activity {
     HorizontalScrollView hs = new HorizontalScrollView(this);
     hs.setHorizontalScrollBarEnabled(false);
     hs.addView(hotRow);
-    int panelHeight = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.62f);
+    int panelHeight = pxToDp(getResources().getDisplayMetrics().heightPixels * 0.42f);
     int posterHeight = Math.max(dp(180), panelHeight - dp(92));
     trending.addView(hs, new LinearLayout.LayoutParams(-1, posterHeight));
 
-    surface.addView(music, new LinearLayout.LayoutParams(0, panelHeight - dp(32), 1.0f));
-    surface.addView(trending, new LinearLayout.LayoutParams(0, panelHeight - dp(32), 1.45f));
+    LinearLayout.LayoutParams musicPanelLp =
+        new LinearLayout.LayoutParams(0, panelHeight, 0.75f);
+    musicPanelLp.rightMargin = dp(8);
+    surface.addView(music, musicPanelLp);
+    surface.addView(trending, new LinearLayout.LayoutParams(0, panelHeight, 1.0f));
     LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, panelHeight);
-    rp.bottomMargin = dp(18);
+    rp.bottomMargin = dp(12);
     body.addView(surface, rp);
     renderTrending();
   }
