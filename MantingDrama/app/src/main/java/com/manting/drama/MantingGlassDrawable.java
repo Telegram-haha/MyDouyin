@@ -73,8 +73,12 @@ final class MantingGlassDrawable extends Drawable {
     paint.setStyle(Paint.Style.FILL);
     canvas.drawRoundRect(bounds,radius,radius,paint);
     canvas.restoreToCount(save);
-    paint.setColor(stroke);
+    // Soft lavender halo followed by the crisp pale edge in the approved glass reference.
+    paint.setColor(0x40D8D0FF);
     paint.setStyle(Paint.Style.STROKE);
+    paint.setStrokeWidth(Math.max(strokeWidth * 3.5f, 3f));
+    canvas.drawRoundRect(bounds,radius,radius,paint);
+    paint.setColor(stroke);
     paint.setStrokeWidth(strokeWidth);
     canvas.drawRoundRect(bounds,radius,radius,paint);
     paint.setStyle(Paint.Style.FILL);
