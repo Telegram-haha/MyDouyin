@@ -426,7 +426,8 @@ public class MainActivity extends Activity {
     GradientDrawable railBackground = shape(0xB516123E,18);
     railBackground.setStroke(dp(1),0x668F79D7);
     sideNav.setBackground(railBackground);
-    int railWidth = Math.max(dp(150), pxToDp(getResources().getDisplayMetrics().widthPixels * 0.20f) - dp(14));
+    // Match the reference rail's approximately 16.6% screen-width footprint.
+    int railWidth = Math.max(dp(150), pxToDp(getResources().getDisplayMetrics().widthPixels * 0.166f) - dp(14));
     rootView.addView(sideNav,new LinearLayout.LayoutParams(railWidth,-1));
     LinearLayout brand = new LinearLayout(this); brand.setOrientation(LinearLayout.HORIZONTAL); brand.setGravity(Gravity.CENTER_VERTICAL);
     brand.setPadding(dp(8),dp(8),dp(4),dp(20));
