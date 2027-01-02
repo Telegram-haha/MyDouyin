@@ -1,0 +1,29 @@
+曼婷专享港剧｜2027-01-02 每日进度记录
+
+[16:39 Asia/Shanghai] 视觉基准确认与仓库状态核查
+
+一、用户最新确认的视觉要求
+- 用户确认新的独立首页壁纸：紫蓝月夜、明亮圆月、樱花、远处楼阁、长发持剑少女，人物真人感、漂亮且英气，整体仙气飘逸。
+- 用户确认独立毛玻璃样式：浅薰衣草紫/淡紫半透明玻璃、柔和发光描边、圆角、柔和层次；用户确认当前颜色与透明程度“刚刚好”。
+- 两项资源必须分层：壁纸只在最底层，毛玻璃是前景组件；二者不得互相替代或融合成一张背景图。
+- 首页排版必须严格保持用户参考截图中的位置、比例、顺序和间距；不得把卡片擅自移动到顶部或重新设计。
+- 已将两张独立视觉基准图保存到 ChatGPT 文件库：/曼婷专享港剧/视觉基准/首页壁纸-紫月持剑少女.png；/曼婷专享港剧/视觉基准/毛玻璃界面-浅紫玻璃.png。已同步记录为长期视觉规范。
+
+二、最新仓库与 CI 核查
+- 仓库：Telegram-haha/MyDouyin；目标分支：manting-acceptance-fix；PR：#10。
+- 当前分支 HEAD：1dc91f2868dcab4d046fed045a59cf5c6fa51aee（2027-01-01 22:15:01 UTC），提交说明：ui: correct home rail and player panel proportions。
+- 最新 APK Build run 53207846320：成功。构建、自检、APK上传步骤均成功；Android 9/API 28 模拟器基础安装、启动及 D-pad smoke job 成功。该结果仅为基础冒烟，不代表全功能逐项验收。
+- APK artifact：18428776999（266,219,391 bytes）；SHA-256：3dce51faa1a596a056e82899d2add6b042999924693b0b5f3f05248f0a62cdb8。诊断 artifacts：18428468412、18428138823。产物有效期至 2027-04-01。
+- 同一 HEAD 的 PR Check run 53207846341 失败。Fast tests & release script check、Cross-platform go vet & gofmt、Race detector、PR template gate 均成功；Android TV unit tests 失败，失败步骤为 ./gradlew --console=plain --no-daemon testDebugUnitTest。当前可见记录尚未取得失败测试的具体断言/堆栈，根因标记“待查”，不得声称已修复。
+- 最新分支没有在 2027-01-02 产生新的代码提交；上述构建与检查对应 2027-01-01 的 HEAD。
+
+三、视觉资源植入状态
+- 仓库现有 MantingWallpaperDrawable.java 仍使用程序绘制的多场景渐变/图形，不是用户今天确认的独立高清人物壁纸。
+- 仓库现有 MantingGlassDrawable.java 已包含 RenderScript 模糊取样与淡紫色叠层/描边逻辑，但尚未按今天确认的独立毛玻璃参考图完成视觉对齐和实际截图验收。
+- 现有首页人物资源 moon_heroine.webp 曾以 256×144 小图嵌入；今天新生成的高清壁纸与毛玻璃参考图目前只保存于文件库，尚未提交进 APK 工程。不能把“已保存”写成“已植入”。
+- 首页最终布局、尺寸与控件位置仍以用户上传的参考图为准。需在资源植入后生成 1920×1080 截图逐项比对。
+
+四、当前状态与下一步
+- 已完成：两张视觉基准图生成、用户确认、文件库保存、长期视觉要求记录；最新 APK Build 与 Android 9 基础 smoke 状态核查。
+- 未完成：将高清壁纸作为独立底层资源植入工程；按确认样式调整并验收毛玻璃；修复 Android TV JVM 单测失败；重新运行 PR Check 与 APK Build；对 Android 9 模拟器进行全功能逐项点击和截图验收；康佳 H8 Pro 实机验收。
+- 本次没有将未完成事项勾选为通过，没有虚增项目完成率。
