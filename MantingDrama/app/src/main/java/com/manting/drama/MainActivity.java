@@ -134,6 +134,13 @@ public class MainActivity extends Activity {
     android.content.SharedPreferences settings=getSharedPreferences(PREFS, MODE_PRIVATE);
     themeIndex=0;
     settings.edit().putInt(THEME_KEY,0).remove("custom_wallpaper_uri").apply();
+    // One-time migration: show the user's newly approved high-resolution moonlit
+    // heroine as the default after upgrade, while keeping the wallpaper picker available.
+    if (!settings.getBoolean("approved_wallpaper_default_v1", false)) {
+      settings.edit().remove(WALL_SCENE_KEY).remove(WALL_KEY)
+          .remove("custom_wallpaper_uri")
+          .putBoolean("approved_wallpaper_default_v1", true).apply();
+    }
     wallpaperIndex=Math.max(0,Math.min(19,settings.getInt(WALL_SCENE_KEY,settings.getInt(WALL_KEY,0))));
     useReferenceWallpaper = !settings.contains(WALL_SCENE_KEY) && !settings.contains(WALL_KEY);
     applyThemePalette();
