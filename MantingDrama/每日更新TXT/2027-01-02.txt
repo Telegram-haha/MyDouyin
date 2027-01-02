@@ -62,3 +62,17 @@
 - 截图仍显示玻璃面板过亮、偏浅紫，磨砂模糊感不够；因此在 7338d68 将统一玻璃底色改为更深的紫色（RGB 84,68,132），默认透明度从 204 调至 152，默认模糊强度从 20 调至 48，并同步调整焦点/选中颜色。该调整尚待新一轮 APK 构建和 1920×1080 截图复验。
 - PR Check 的 Android TV 单元测试有 1 项失败：tv/android 模块 BiliSponsor1140Test 的进度条绿色赞助区像素断言（1309 项中 1 项失败）；Fast tests/release script、Race detector、PR gate、跨平台 go vet/gofmt 均通过。该测试属于仓库的独立 tv/android 模块，不是 MantingDrama APK 的首页代码，暂不以跳过测试方式掩盖失败；需保留为独立待查项。
 - 当前验收口径：MantingDrama APK 构建及 Android 9 模拟器安装启动/D-pad 冒烟已通过；新版毛玻璃深色/模糊调整待构建与截图复验；康佳 H8 Pro 实机尚未验收。项目总进度沿用既有 56/147（38.1%）口径，不因单次 APK 构建或模拟器冒烟重复加项。
+
+
+[19:43 Asia/Shanghai] 定时复核：构建产物、API 28 冒烟与验收状态
+- 复核分支 manting-acceptance-fix。当前可直接核实的最新完整 APK Build run 为 53278434560，head commit d4f382ca98fbffa2093bb4405880b6e775b77309；构建/签名/上传 job 164995329382 成功，APK artifact 18458445113，大小 266,222,665 bytes，上传 ZIP digest SHA-256 4723ea4b58735317f4c426f8028c02eb5b710d91ce0fd775fcc84893a51fd98b。
+- 该 APK 使用 Android Debug 证书，证书 SHA-256 为 71518f9f876700b177be47c93f761541a48b8f2ff96892a22544e9bc7aa0964c；不是用户持有的正式 release key。
+- 同一 Build 的 Android 9/API 28 smoke job 164996182975 成功：安装成功、MainActivity Status: ok、进程存活；模拟器设置为 1920×1080，真实截图校验通过（1920×1080、1,011,230 bytes），执行 D-pad 上/确认键，logcat 未发现 FATAL EXCEPTION。该证据只覆盖安装/启动/D-pad 冒烟，不覆盖 61 项端到端矩阵。
+- APK artifact 有效期至 2027-04-02；模拟器诊断 artifact 18458685290 有效期至 2027-02-01。可从 run 53278434560 的 Artifacts 下载。
+- 对应 PR Check run 53278434552 中，PR 模板门禁、跨平台 go vet/gofmt、Race detector 成功；Android TV unit tests 与 Fast tests job 均为 cancelled，不是通过。现有步骤记录显示测试步骤被取消，不能据此声称测试断言失败或通过；取消原因未从该 job 摘要中证实。
+- 后续壁纸资源提交 cad2da368aabb10c070babef9b86f6f83d707007 对应 PR Check run 53279431362 的各测试 job 均为 cancelled（PR 门禁成功）；该轮没有可确认的 Android 单测/Go 测试通过结果。对应 APK Build run 53279431338 当前未从可用的 job/artifact 查询取得产物证据，不能把它记为成功。
+- WORK_QUEUE.md 当前实际勾选统计为 56/147（38.1%）。按 Android TV APK 核心范围分组：A 9/11；B 6/13；C 1/11；D（视觉、首页、毛玻璃、USB、本地媒体及拆分验收）19/50；合计 35/85=41.2%。Cloudflare 后台 2/7、跨平台本地媒体 0/5、跨平台方向 0/1、通用/历史 CI 记录不并入 Android APK 核心分母。该统计是 WORK_QUEUE 勾选状态，不代表验证通过率。
+- ACCEPTANCE_MATRIX.md 共 61 项，状态均为“待测”，实际通过 0/61（0%）。矩阵未按 A-D 工作线设置独立汇总字段，因此不臆造模块级验证分母；可核实的模拟器冒烟结果不等于矩阵条目通过。
+- 康佳 H8 Pro 实机：本轮没有实机日志、截图或测试报告，仍为未验收。
+- 当前阻塞：最新毛玻璃参数修改（commit 7338d68）及壁纸资源提交之后，尚未取得能证明最新分支 HEAD 已完成构建、签名、APK上传并通过全部测试的同一提交证据；PR 检查有取消项。A 线发布门禁不能判为通过。
+- 本轮只核查和追加日志，没有修改业务代码。
