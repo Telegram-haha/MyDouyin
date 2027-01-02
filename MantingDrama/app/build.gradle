@@ -11,35 +11,64 @@ tasks.register("decodeMoonLauncher") {
         moonOutput.bytes = java.util.Base64.getDecoder().decode(moonAsset.text.trim())
     }
 }
-tasks.named("preBuild").configure { dependsOn("decodeMoonLauncher") }
+def heroineAsset = file("src/main/assets/moon_heroine.webp.b64")
+def heroineAssetParts = fileTree("src/main/assets") {
+    include "moon_heroine.webp.b64.part*"
+}.files.sort { a, b -> a.name <=> b.name }
+def heroineOutput = file("src/main/res/drawable-nodpi/moon_heroine.webp")
+
+tasks.register("decodeMoonHeroine") {
+    inputs.files(heroineAsset, heroineAssetParts)
+    outputs.file(heroineOutput)
+    doLast {
+        heroineOutput.parentFile.mkdirs()
+        // Large original art is stored in ordered UTF-8 base64 parts to keep
+        // repository writes bounded; concatenate before one exact image decode.
+        def encoded = heroineAssetParts.isEmpty()
+            ? heroineAsset.text.trim()
+            : heroineAssetParts.collect { it.getText("UTF-8").trim() }.join("")
+        heroineOutput.bytes = java.util.Base64.getDecoder().decode(encoded)
+    }
+}
+tasks.named("preBuild").configure { dependsOn("decodeMoonLauncher", "decodeMoonHeroine") }
 
 dependencies {
-    implementation 'androidx.media3:media3-exoplayer:1.5.1'
-    implementation 'androidx.media3:media3-database:1.5.1'
-    implementation 'androidx.media3:media3-datasource-okhttp:1.5.1'
+    implementation 'org.mozilla.geckoview:geckoview:162.0.20261218144139'
+    implementation 'androidx.documentfile:documentfile:1.0.1'
+    implementation 'androidx.media3:media3-exoplayer:1.11.1'
+    implementation 'androidx.media3:media3-database:1.11.1'
+    implementation 'androidx.media3:media3-datasource-okhttp:1.11.1'
     implementation 'androidx.webkit:webkit:1.12.1'
     implementation 'androidx.work:work-runtime:2.10.0'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
-    implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'
-    implementation 'androidx.media3:media3-exoplayer-dash:1.5.1'
-    implementation 'androidx.media3:media3-ui:1.5.1'
+    implementation 'com.google.zxing:core:3.5.3'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.11.1'
+    implementation 'androidx.media3:media3-exoplayer-dash:1.11.1'
+    implementation 'androidx.media3:media3-ui:1.11.1'
+    implementation 'androidx.media3:media3-session:1.11.1'
 }
 
 android {
     namespace 'com.manting.drama'
-    compileSdk 35
+    // Compile against API 37 for current transitive metadata; keep runtime support at minSdk 26 / targetSdk 28. CI installs the matching SDK platform.
+    // SDK Manager publishes this platform as android-37.0.
+    compileSdk 37
     defaultConfig {
         applicationId 'com.manting.drama'
-        minSdk 23
+        minSdk 26
         targetSdk 28
-        versionCode 10
-        versionName '2.6-manting-tv'
+        versionCode 12
+        versionName '2.7.1-manting-tv'
     }
     signingConfigs {
         debug {
             storeFile file(System.getenv('HOME') + '/.android/debug.keystore')
             storeType 'JKS'
         }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
     buildTypes {
         debug {

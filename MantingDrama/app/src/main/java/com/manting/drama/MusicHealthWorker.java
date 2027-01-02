@@ -17,7 +17,7 @@ import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 
-/** Daily, free-only music-source health check. It never adds or exposes unverified songs. */
+/** Daily, free-only music-source HTTP reachability check. HTTP reachability is not playback verification and never adds or exposes songs. */
 public class MusicHealthWorker extends Worker {
   private static final String PREFS = "manting_settings";
   private static final String CACHE_KEY = "catalog_json";
@@ -39,7 +39,7 @@ public class MusicHealthWorker extends Worker {
       return Result.retry();
     }
 
-    int checked = 0, healthy = 0, failed = 0;
+    int checked = 0, reachable = 0, failed = 0;
     try {
       JSONObject root = new JSONObject(raw);
       JSONArray items = root.optJSONArray("items");
@@ -50,7 +50,7 @@ public class MusicHealthWorker extends Worker {
           String url = item.optString("url", "");
           if (!url.startsWith("https://")) continue;
           checked++;
-          if (probe(client, url)) healthy++; else failed++;
+          if (probe(client, url)) reachable++; else failed++;
         }
       }
     } catch (Exception e) {
@@ -58,11 +58,13 @@ public class MusicHealthWorker extends Worker {
       return Result.retry();
     }
 
-    String state = checked == 0 ? "no_verified_sources" : (failed == 0 ? "healthy" : "some_sources_unavailable");
+    String state = checked == 0 ? "no_verified_sources" : (failed == 0 ? "http_reachable_playback_unverified" : "some_sources_unreachable_playback_unverified");
     prefs.edit()
       .putLong("music_health_last_check", System.currentTimeMillis())
       .putInt("music_health_checked_count", checked)
-      .putInt("music_health_available_count", healthy)
+      .putInt("music_health_available_count", reachable)
+      .putInt("music_health_http_reachable_count", reachable)
+      .putInt("music_health_playback_verified_count", 0)
       .putInt("music_health_failed_count", failed)
       .putString("music_health_status", state)
       .apply();
@@ -79,6 +81,7 @@ public class MusicHealthWorker extends Worker {
       && item.optBoolean("playableVerified", false);
   }
 
+  /** Checks only that an HTTPS response begins; this is not an audio decode/playback test. */
   private boolean probe(OkHttpClient client, String address) {
     Request request = new Request.Builder().url(address)
       .header("Range", "bytes=0-0")

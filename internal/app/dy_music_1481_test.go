@@ -221,6 +221,11 @@ func TestDyMusicLoop1481(t *testing.T) {
 	if !tt.HasText("顺序播放") {
 		t.Fatalf("顺序播放 is not the default: %q", tt.Texts())
 	}
+	// The default-mode confirmation toast overlays the control briefly. The
+	// headless UI clock is stopped unless the test advances it explicitly.
+	tt.Move(1099, 1)
+	tt.Advance(5 * time.Second)
+	tt.Frame()
 	clickMusic1481(t, tt, "单曲循环")
 	tt.Frame()
 	if tt.HasText("顺序播放") || !tt.HasText("单曲循环") {
@@ -230,11 +235,14 @@ func TestDyMusicLoop1481(t *testing.T) {
 	again()
 	again() // and is still watched
 
-	// The toast of 单曲循环 may reach over 下一首 in a wide font: it goes first.
-	tt.Move(600, 300)
-	for range 10 {
-		tt.Advance(time.Second)
-		tt.Frame()
+	// The headless Tester uses its own stopped clock for Context.Now. Real sleeps
+	// and extra frames do not age a Toast; move clear of the toast, then advance
+	// the UI clock just as ui/toast_test.go does.
+	tt.Move(1099, 1)
+	tt.Advance(5 * time.Second)
+	tt.Frame()
+	if tt.HasText("单曲循环：播完重新播放这一首") {
+		t.Fatalf("the playback-mode toast did not expire after advancing the UI clock; screen=%q; image bounds=%v", tt.Texts(), tt.Image().Bounds())
 	}
 	clickMusic1481(t, tt, "下一首")
 	waitFor(t, a, tt, plays("2"))
@@ -244,6 +252,11 @@ func TestDyMusicLoop1481(t *testing.T) {
 	clickMusic1481(t, tt, "单曲循环")
 	tr.last().setEnded(true)
 	waitFor(t, a, tt, plays("2"))
+	// The previous mode change leaves a toast over the loop button. Move the
+	// pointer away and advance the UI clock before clicking the control again.
+	tt.Move(1099, 1)
+	tt.Advance(5 * time.Second)
+	tt.Frame()
 
 	clickMusic1481(t, tt, "单曲循环")
 	flushTestSettings(t, a)

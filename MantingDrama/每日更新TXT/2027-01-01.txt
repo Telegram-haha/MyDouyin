@@ -1,0 +1,304 @@
+曼婷专享港剧｜2027-01-01 每日进度核查
+
+[09:26 Asia/Singapore] 当日核查记录
+
+- 已核实 manting-acceptance-fix 当前 HEAD 为 1e381d13489e81e1570dd9891a3b98d461aea7cf；该提交仅新增 MantingDrama/每日更新TXT/2026-12-31.txt（12行），未修改业务代码。
+- 当日无新的代码/构建/测试进展。
+- 发现并核实 HEAD 对应 Build #266（run 52959883991）成功：APK build/upload job 成功；Android 9 API 28 emulator smoke test job 成功，步骤包含下载 APK、安装、启动及 D-pad 测试。此为基础 smoke test，不等于 ACCEPTANCE_MATRIX.md 逐项验收。
+- Build #266 产物：APK artifact ID 18327467270，大小 265651341 bytes；诊断产物 ID 18327841444；Android 9 smoke diagnostics ID 18328470648。签名工作流恢复了个人测试用 debug key，但本轮未取得足够证据确认正式 release 签名门禁。
+- 同一 HEAD 的 PR Check #162 失败：Android TV unit tests、Race detector on core & protocol packages、Fast tests & release script check 三个 job 失败；Cross-platform go vet & gofmt、PR template & artifacts gate 两个 job 成功。失败 job 级别已确认，具体测试断言/根因需进一步查看 Actions 原始日志，当前不能宣称修复。
+- WORK_QUEUE.md 当前勾选统计：45/110（全文件统计，包含 Android、Cloudflare、跨平台等范围）。Android TV APK 核心实现率按共享已提交功能 11项 + A14项 + B13项 + C11项 + D48项计算：43/97 = 44.33%。Cloudflare 2/7 = 28.57%；跨平台 0/6，不计入 Android APK 整体比例。
+- ACCEPTANCE_MATRIX.md 共 61 项，状态全部为“待测”，实际通过 0/61；其中 A构建6项、B互联网12项、C影视/直播/音乐17项、D界面/USB/本地媒体14项、E整合/设置/发布12项，全部待测。
+- 康佳 H8 Pro 实机：未取得安装、播放、遥控器、双USB及低内存实测通过证据。
+- 本次仅新增本日进度文件；未修改业务代码、WORK_QUEUE.md、ACCEPTANCE_MATRIX.md 或历史封存记录。
+
+[09:28 Asia/Singapore] 追加核对
+- 为保存本日核查结果，新增本日记录提交 c8a332be4feb8a4ea6551a1466ce50c4d6e56ff9；因此当前分支 HEAD 已推进至该文档提交。
+- Build #266 与 PR Check #162 均对应上一提交 1e381d13489e81e1570dd9891a3b98d461aea7cf，不对应当前 HEAD c8a332be4feb8a4ea6551a1466ce50c4d6e56ff9。当前 HEAD 尚无可核实的构建/签名/APK产物记录，A线严格最新提交门禁仍未通过。
+
+[09:34 Asia/Singapore] D线 USB 状态刷新改进
+
+- 修改文件：MantingDrama/app/src/main/java/com/manting/drama/LocalMediaActivity.java。
+- 提交：f0259594d909d917a3fa895425413b7b857e42f2（Refresh USB volume status on eject and removal）。
+- 变更：本地媒体页面的动态存储广播现在在挂载、卸载、弹出、移除及异常拔出事件发生时刷新 USB 可写卷状态；仅在挂载事件且用户启用提醒时弹出“选择并扫描”授权提示，不自动扫描未经授权目录。
+- 验证状态：对应最新提交的 Build #269（run 53069458476）和 PR Check #165（run 53069458438）已触发，当前仍 pending；尚不能标记编译或测试通过。尚未进行 Android 9 真实点击、双 USB 实测或康佳 H8 Pro 实机验收。
+- 本次只改 LocalMediaActivity.java 一个业务文件；未改播放器核心、构建配置、历史日期或验收矩阵。
+
+[09:37 Asia/Singapore] D线 USB 状态更新与 CI 触发记录
+
+- USB 状态刷新改进提交：f0259594d909d917a3fa895425413b7b857e42f2；在 LocalMediaActivity 接收 MEDIA_MOUNTED、MEDIA_UNMOUNTED、MEDIA_EJECT、MEDIA_REMOVED、MEDIA_BAD_REMOVAL 时刷新可写卷列表；仅用户启用提醒时对新挂载卷弹出 SAF 授权选择。
+- 随后提交 de47e1ba0d0b8937eca529c8c14fe2d2a81d624f，在本地媒体扫描完成后再次刷新 USB 卷状态。
+- 两项代码改动已提交，当前没有 Build/PR Check 的最终结果；此前针对中间提交触发的 Build #269 已取消，不能当作通过。
+- 未取得真实 Android 9 媒体挂载/卸载模拟器事件测试、双 USB 同时挂载测试或康佳 H8 Pro 实机证据。未勾选 WORK_QUEUE 或 ACCEPTANCE_MATRIX。
+
+[09:41 Asia/Singapore] 补充最终代码提交
+
+- 最新业务代码提交：8ca23410100a786c1e2f5e58e8a7b0a8b915f6ac；在用户移除某个 SAF 授权位置后立即刷新 USB 可写卷状态显示。
+- 本日 USB 状态改进累计涉及同一文件 LocalMediaActivity.java：存储挂载/卸载/弹出/移除广播刷新、扫描完成刷新、授权移除后刷新。
+- 最新提交的 Build #273（run 53069576727）与 PR Check #169（run 53069576690）已触发；PR Check 当前运行中，Build 仍待启动/结果未知。不得标记为通过。
+
+[09:44 Asia/Singapore] SAF 文件选择器返回状态刷新
+
+- 最新代码提交：90e2db6f4d5529cae0afa2c45ccc3d3ddc747a80；系统文件选择器返回时（包括用户取消选择）立即刷新 USB 可写卷状态，避免 UI 保留过期卷信息。
+- 该提交尚无对应完成的 Build/APK/Android 9 结果；前一提交的 Build #273 因分支继续更新而取消，不能作为通过证据。
+- 当日业务代码修改均局限于 LocalMediaActivity.java 的 USB 状态同步；仍未进行真实设备测试，WORK_QUEUE 和 ACCEPTANCE_MATRIX 未勾选。
+
+
+[09:35 Asia/Singapore] D线 USB 状态刷新性能改进与播放器核查
+
+- 修改文件：MantingDrama/app/src/main/java/com/manting/drama/LocalMediaActivity.java。
+- 代码提交：00d74429d0502c73171a673250b90edc09c66ec1（Move USB volume probing off the UI thread）。
+- 变更：USB 卷状态探测会检查外部卷挂载状态、目录可写性并创建/删除探测文件；此前 refreshStorageStatus() 在 Activity 主线程同步执行，慢速 U 盘可能造成界面卡顿。本次改为复用单线程扫描执行器异步探测，并用请求序号丢弃过期结果；Activity 退出或执行器关闭时安全忽略更新。
+- 代码检查：LocalMediaActivity 的广播回调运行于主线程，UI 更新通过主线程 Handler；目录扫描仍受待处理队列、访问节点及媒体条目上限约束。尚未在 Android 9 模拟器或康佳 H8 Pro 实测。
+- CI 核查：Build #275（run 53069631166）与 PR Check #171（run 53069631157）均为 cancelled，不是成功；二者 head SHA 为 90e2db6f，而当前分支曾继续推进，不能用旧 Build #266 代替最新源码门禁。
+- 播放器代码核查：PlayerActivity 当前仍在 Activity 内创建并释放 ExoPlayer；仓库 app 源码树未发现 MediaSessionService 类，AndroidManifest.xml 也未注册媒体会话服务。MainActivity 首页音乐面板的上一首/暂停/下一首仍显示“暂无播放曲目”提示，没有实际控制后台播放器。此前 WORK_QUEUE 中“2026-12-30 已新增共享 MediaSessionService”的记录与当前仓库代码不符，需后续更正并实现，不能据此标记完成。
+- 今日完成：提交 USB 状态异步刷新代码并完成播放器/服务结构核查。今日尚未完成：最新提交干净构建、签名与 APK 产物门禁；Android 9 全功能逐项点击截图；康佳 H8 Pro 实机验收；首页音乐面板真实接入播放器。
+
+
+[09:35 Asia/Singapore] 代码收尾与门禁状态补记
+
+- 后续代码提交：3d56f4d37c6d751baca0d53f0b5106feb94f7719；Activity 销毁时递增 USB 状态请求序号，确保已排队的状态回调失效，避免页面退出后再写入 UI。
+- 已更正 WORK_QUEUE.md 中关于共享 MediaSessionService“已新增”的不准确记录：当前源码和 Manifest 均无该服务，后台音乐播放与首页真实控制仍是未实现项；该修正不代表功能已完成。
+- WORK_QUEUE.md 已登记 USB 状态异步探测代码提交及其待验证状态；未将未验证项勾选为完成。
+- 最新业务代码提交 3d56f4d37c6d751baca0d53f0b5106feb94f7719 已触发 Build #279（run 53070064450，pending）与 PR Check #175（run 53070064423，queued）。本条进度文档提交 592e5a672c79d86f843a2d1f5b5033c0802b474a 在其后，属于文档更新；当前尚无 Build #279 最终结果、APK/签名产物或 API 28 回归证据。
+- 本日工作总结：已完成 USB 卷状态异步探测与 Activity 退出回调失效保护；已审计并纠正播放器服务状态记录。未完成首页音乐后台服务及控件接线、最新构建产物验证、Android 9 逐项验收和康佳 H8 Pro 实机验收。
+
+
+[09:36 Asia/Singapore] 今日进度统计与最新门禁状态
+
+- WORK_QUEUE.md 全文件勾选统计：45/111（包含 Android、Cloudflare 与跨平台任务）。
+- Android TV APK 核心范围：43/98 = 43.88%（公共基础 11/11；A 9/14 = 64.29%；B 6/13 = 46.15%；C 1/11 = 9.09%；D 16/49 = 32.65%）。本轮纠正未实现的 MediaSession 项并新增 USB 异步探测验证项，故核心总任务数较此前 97 项增加为 98 项；未因代码提交而勾选实现或验证完成。
+- Cloudflare 后台：2/7 = 28.57%；跨平台：0/6，均不计入 Android APK 核心实现率。
+- ACCEPTANCE_MATRIX.md：61/61 项仍为待测，验证通过 0/61。Android 9 API 28 模拟器逐项截图验收及康佳 H8 Pro 实机验收均未完成。
+- Build #279 / PR Check #175 因后续分支提交而取消；Build #280 / PR Check #176 亦取消。当前分支最新 HEAD 为本报告文档提交后触发的 Build #281（run 53070106094，pending）及 PR Check #177（run 53070106093，queued），均须等待最终结果；旧 Build #266 不代表本轮最新 USB 改动已通过。
+- 本日结论：D线已新增 USB 卷状态异步探测与销毁回调保护代码；构建门禁仍待最终结果；首页音乐后台服务/MediaSession 与首页控制仍未实现；B 浏览器剩余功能、C 合法免费内容实播验证、E 全量端到端验收仍未完成。
+
+
+[09:39 Asia/Singapore] D线 USB 写入探测健壮性修复
+
+- 修改文件：MantingDrama/app/src/main/java/com/manting/drama/UsbStorageManager.java。
+- 代码提交：c7fa5f584c144a982741da1de66071430b890dd0（Use unique temporary files for USB write checks）。
+- 修复内容：原实现使用固定文件名 `.manting_write_test` 检查 USB 可写性；若应用在上一次检查时异常退出、留下同名探测文件，下一次 `createNewFile()` 会返回 false，可能把实际可写的 USB 卷误判为不可用。本次改为在目标卷目录创建唯一临时探测文件并尝试删除，避免固定文件名残留造成的误判。
+- 代码层面核对：仅调整可写性探测文件的创建方式，未扩大存储访问权限，仍只检查 Android 为应用提供的外部专属目录；没有绕过 SAF 授权。
+- 验证状态：尚未取得该提交对应的 CI 构建结果；未在 Android 9/API 28 模拟器或康佳 H8 Pro 实测 USB 插拔、只读卷、空间不足及残留探测文件场景。不得标记为验证通过。
+- 本轮最新代码 HEAD 为 c7fa5f584c144a982741da1de66071430b890dd0；GitHub Actions 对应运行尚未出现在提交运行列表中，后续需核对最新 HEAD 的构建/签名/APK 产物门禁。
+
+
+[09:40 Asia/Singapore] D线 USB 写入探测清理失败保护
+
+- 修改文件：MantingDrama/app/src/main/java/com/manting/drama/UsbStorageManager.java。
+- 代码提交：47fadad29638b8984a32a2284670e96d063b4581（Reject USB volumes when write probe cleanup fails）。
+- 修复内容：进一步检查临时写入探测文件的删除结果；如果探测文件无法删除，则记录警告并跳过该卷，不将其报告为可安全写入的缓存卷，避免在 U 盘留下测试文件或将异常卷误用作缓存目录。
+- 验证状态：属于代码级防护修改，尚未获得该提交对应的 CI 构建结果；尚未在 Android 9/API 28 模拟器或康佳 H8 Pro 实测只读卷、文件系统异常、拔出时序和正常可写卷。USB功能验收仍未通过。
+
+
+[09:42 Asia/Singapore] C线后台播放架构复核与CI状态复查
+
+- 核对分支：manting-acceptance-fix；本轮开始时 HEAD 为 355d427f13d507bee0a5f49eb4dca063ad7e117a。
+- 再次核实播放器现状：app/build.gradle 仅包含 Media3 ExoPlayer、database、datasource、HLS、DASH、UI 依赖，尚无 media3-session；AndroidManifest.xml 未声明 MediaSessionService；PlayerActivity 仍在 Activity 内创建 ExoPlayer，并在 onStop() 暂停、onDestroy() 释放。
+- 核实本地音视频队列：LocalMediaActivity 将扫描条目写入应用缓存 JSON 文件，再通过 PlayerActivity.EXTRA_PLAYLIST_FILE 与 EXTRA_START_INDEX 传递；PlayerActivity 读取后构建 MediaItem 队列。该既有文件队列与线路回退、播放进度保存逻辑必须在迁移到 MediaSession 时一并保留，不能仅添加一个未接线的 Service 就宣称后台播放完成。
+- 核实首页音乐面板：MainActivity 当前显示“暂无播放曲目”；上一首、暂停、下一首按钮仍只弹出“当前没有正在播放的歌曲”提示，播放列表按钮仅打开本地媒体中心，尚未连接共享播放器状态或控制器。
+- CI复查：HEAD 对应 PR Check #182（run 53070696761）尚未取得该 SHA 的 push workflow；PR Check run 53070696761（head SHA 355d427f13d507bee0a5f49eb4dca063ad7e117a）仍 in_progress，PR template & artifacts gate 已成功，其余 Race detector、Fast tests、Android TV unit tests、Go vet/gofmt 均仍运行中。Build Manting HK Drama APK run 53070696676 仍 pending，尚无 job 结果、APK/签名产物或 Android 9 smoke test 证据。
+- 本轮完成的是代码结构审计与CI状态复核；未修改业务代码、未勾选 WORK_QUEUE 或 ACCEPTANCE_MATRIX。未执行本地 Gradle 构建、Android 9 模拟器端到端测试或康佳 H8 Pro 实机测试。
+- 下一步应以独立提交实现 Media3 MediaSessionService/MediaController 的完整迁移：保留现有媒体缓存、播放队列、线路回退和进度记录，再接通首页媒体元数据、播放/暂停/上一首/下一首及队列；完成后才进行干净构建和 API 28 验证。
+
+
+[09:43 Asia/Singapore] 进度记录提交后的门禁范围说明
+
+- 上一条记录在 09:42 核查时对应的 PR Check #182（run 53070696761）与 Build #286（run 53070696676）均以旧 HEAD 355d427f13d507bee0a5f49eb4dca063ad7e117a 运行；PR Check 当时 in_progress，Build 当时 pending。
+- 本条进度记录提交后，分支 HEAD 更新为 dd932e6173679a4e9aa7903f84d8a175222efd54（仅追加每日记录）。因此上述 CI 运行不能证明 dd932e6 这一最新文档提交已完成门禁；需重新核对其对应运行。Build #286 当前仍不是最新 HEAD 的构建证据。
+
+
+[09:46 Asia/Singapore] C线首轮 MediaSession 后台音乐播放实现
+
+- 本轮修改文件：
+  - MantingDrama/app/build.gradle：增加与现有 Media3 1.11.1 版本一致的 media3-session 依赖。
+  - MantingDrama/app/src/main/AndroidManifest.xml：声明 FOREGROUND_SERVICE 权限，并注册 MantingPlaybackService，媒体播放前台服务类型为 mediaPlayback，加入 Media3 MediaSessionService action。
+  - MantingDrama/app/src/main/java/com/manting/drama/MantingPlaybackService.java：新增共享 ExoPlayer + MediaSession 服务；读取应用缓存目录内的本地音频队列 JSON，校验队列文件路径位于 app cache 内，并只接受 content/file/https URI；加载播放列表并启动播放；配置媒体音频属性与耳机拔出/音频变更时暂停（handleAudioBecomingNoisy）。
+  - MantingDrama/app/src/main/java/com/manting/drama/LocalMediaActivity.java：用户选择本地音频后，将混合扫描结果中的音频子队列交给后台服务，启动成功后返回上一页；视频仍走原 PlayerActivity，未迁移。
+  - MantingDrama/app/src/main/java/com/manting/drama/MainActivity.java：首页建立 MediaController，接入上一首、播放/暂停、下一首与当前播放队列；显示当前媒体标题及本地媒体来源状态；控制器异步连接回调切回主线程，并在 Activity 停止时释放连接。
+- 代码提交序列：669d451（Media3 session依赖）、942b44a（Manifest服务声明）、9ae4920（本地音频转后台服务）、6ad7c3b（新增服务实现）、e2775ec（首页控制器接入）、52162d4（异步控制器生命周期保护）、473f343（队列文件缺失保护）、1fe8f34（首页控件重复赋值清理）、51bd0b6（修正 MediaSession.ControllerInfo 方法签名）、5e838d7（控制器回调切回主线程）；工作队列状态说明提交 78b952a。
+- 当前实现范围：本地音频队列已接入后台服务和首页媒体控制；在线音频、PlayerActivity 视频/在线播放迁移、播放进度持久化、专辑封面、服务被系统回收后的恢复、音频焦点边界、USB 移除行为尚未完成。不得将本轮描述为完整播放器迁移。
+- 代码核查已修正 MediaSession.ControllerInfo 参数类型、首页控制器异步回调线程及播放列表文件缺失处理。尚未取得 CI 编译结果；没有本地 Gradle 构建环境，本轮未执行本地编译。
+- 未完成验证：最新 HEAD 对应 GitHub Build/签名/APK 产物门禁；Android 9/API 28 模拟器后台播放、通知、首页控件、队列连续播放；康佳 H8 Pro 实机测试。没有勾选 WORK_QUEUE 或 ACCEPTANCE_MATRIX 的验收通过项。
+
+
+[09:50 Asia/Singapore] C线首页音乐播放进度控件补齐
+
+- 修改文件：MantingDrama/app/src/main/java/com/manting/drama/MainActivity.java。
+- 代码提交：6fbd681（Add live seek bar and elapsed time to home music panel）；布局尺寸与控制器连接后的进度刷新修正提交 b16de57（Fit home music seek controls within compact panel and keep ticker active）。
+- 实现内容：首页正在播放面板增加 SeekBar 和已播放/总时长显示；连接 MediaController 后每秒读取播放位置刷新；用户拖动进度条期间暂停自动覆盖，松开后通过 MediaController.seekTo() 跳转；无已知总时长的媒体禁用定位并显示 --:--。
+- 布局核对：将封面占位区、曲目信息、进度条与控制按钮高度压缩，控制面板目标高度约 170dp，低于当前 190dp 分配高度，避免新增进度条挤出面板；实际设备布局仍需验收。
+- 代码复核发现并修正一个刷新时序：若首页进度Ticker首次执行时MediaController尚未连接，Ticker原本不会继续调度；现在控制器连接成功后重新启动Ticker。
+- WORK_QUEUE.md 已补充该SeekBar实现状态，但该任务仍保持未完成。当前仅本地音频后台播放，在线音频与视频播放器未迁移。
+- CI：此前最新代码 b24b12e 的 PR Check #?（run 53071292999）与 APK Build（run 53071292987）在本次修改前仍为 in_progress，未产生成功/失败结论；本轮新增提交会触发新的门禁。尚无最新 APK、签名或构建通过证据。
+- 未执行本地 Gradle 编译、Android 9/API 28 模拟器或康佳 H8 Pro 实机测试；未勾选任何验收项。
+
+
+[09:53 Asia/Singapore] CI 编译失败定位与修复
+
+- 核查 Build #287（run 53071292987，head b24b12e）的完整 job log：app:compileDebugJavaWithJavac 失败，MainActivity.java 第 276 行 ArrayList<String> 报 cannot find symbol，两处诊断均为缺少 ArrayList 类型导入；非依赖下载/网络错误。
+- 修改文件：MantingDrama/app/src/main/java/com/manting/drama/MainActivity.java，增加 import java.util.ArrayList;。
+- 修复提交：544939ea37293b093ae9ab283800da8f6c895307（Fix missing ArrayList import in home playback queue）。
+- 旧 Build #287 结论保持 FAILURE，不覆盖、不改写；本修复需由最新 HEAD 的新 CI 构建重新验证。
+- 旧 Build #287 的 Android 9 API 28 smoke test 因前置 APK 构建失败而 skipped，不能视为设备测试通过。
+- 本轮仍无成功 APK、签名门禁通过或设备验收证据；没有勾选 WORK_QUEUE/ACCEPTANCE_MATRIX 完成项。
+
+
+[当日追加] 最新 APK、测试结果与任务备份
+
+- 当前代码 HEAD 复核：本轮业务代码基线为 88e76726c6651d1493640ddebb37825690e99aff；本条及 DAILY_LOG.md 仅追加进度记录，不改动业务代码。
+- Build run 53084727148 已成功完成 APK 构建、上传；APK artifact ID 18380030868，大小 266,208,140 bytes。Android 9/API 28 模拟器基础 smoke job 164384477235 成功，完成安装、启动和 D-pad 步骤；不代表全部功能验收。
+- PR Check run 53084727107：PR 门禁、跨平台 go vet/gofmt、Race detector 成功；Go 快速测试失败于 TestDyMusicLoop1481（“单曲循环”点击被提示层挡住）；Android JVM 单测 1309 项中 2 项失败：BiliSponsor1140Test（IllegalArgumentException，:112）与 PhoneZhihu1318Test（AssertionError，:497）。两项 Android 失败目前只有测试位置，没有足够证据确认根因；不跳过、不屏蔽、不提前标记通过。
+- 工作队列重新核对：56 项已完成、91 项未完成，共 147 项，38.1%。本轮没有更改 WORK_QUEUE.md 或验收矩阵，不重复计算 APK 构建和基础 smoke 成果。
+- 尚未完成：Android 9 全功能逐项点击及逐项截图、后台音乐完整控制与连续播放、USB 双盘和实际媒体扫描播放、康佳 H8 Pro 实机验收。
+- 下一轮先定位并解决上述三处测试失败，再以新 HEAD 重新跑完整 CI；所有失败历史保留，只有新一轮实际通过后才能更新状态。
+
+
+[12:13 Asia/Singapore] 最新分支与测试问题追踪
+
+- 当前分支 manting-acceptance-fix HEAD：7840b655f8e77a46a71dc92119ef2dac93c5ef6b。最新提交只为 PhoneZhihu1318Test 增加等待问题元数据加载的同步条件；等待新 CI 验证。
+- PR Check run 53086762873（#243）仍 pending，尚无 job 结果。APK Build run 53086762887（#347）正在执行 APK 构建步骤，上传与 Android 9 smoke 尚未开始。
+- 旧 Go 快速测试日志确认 TestDyMusicLoop1481 点击“单曲循环”时提示层仍遮挡点击区域。当前源码包含等待提示消退逻辑，但最新 PR Check 尚未给出结果；未宣称修复通过。
+- BiliSponsor1140Test 仍在 pixelsLike() helper 第112行失败。旧日志只有 IllegalArgumentException 类型和行号，缺少异常消息/完整栈；现有证据不足以区分截图根视图、图形环境或尺寸原因，本轮未盲目修改。
+- Zhihu 测试已补等待条件，仍待最新 CI 验证。未屏蔽任何测试。
+- 本轮只核查代码、提交差异、CI状态和日志，没有改动业务代码/WORK_QUEUE/ACCEPTANCE_MATRIX；总进度仍56/147（38.1%）。
+- 尚未完成 Android 9 全功能逐项点击截图、USB 实际扫描连续播放及康佳 H8 Pro 实机验收。
+
+
+[本轮] 自动测试修复与最新 CI 复验
+
+- PR Check 53086992705（head 2bf6221）复核：PR gate、go vet/gofmt、Race detector 成功；Go 快速测试失败于 TestDyMusicLoop1481，原因是测试等待“顺序播放”旧提示，但实际屏幕仍显示“单曲循环：播完重新播放这一首”，遮挡下一首按钮。Android JVM 1309 项中仅剩 BiliSponsor1140Test 失败；PhoneZhihu1318Test 已通过。
+- 修复 Go 测试等待条件，改为等待真实的“单曲循环”提示消退后再点击下一首。提交 84c48189b2bd686e7739cc8c0cf91c7d8df29d8c。
+- 修正 BiliSponsor1140Test 像素截图辅助函数，改用 Compose captureToImage().toPixelMap()，保留绿色像素断言，不再经由 Android View drawToBitmap()。提交 aa5e84a9f76a80a7eb4facce0ef14abc85740625。
+- 最新 HEAD aa5e84a9f76a80a7eb4facce0ef14abc85740625；PR Check 53091942597、APK Build 53091942596 已启动，仍待最终结果。未提前登记通过。
+- 上一轮 APK Build 53086992573 成功；APK artifact 18380502362（266,208,140 bytes），Android 9/API 28 基础 smoke job 164391870500 成功（安装、启动、D-pad）。这不是完整功能逐项验收。
+- WORK_QUEUE 与 ACCEPTANCE_MATRIX 未修改；总进度保持 56/147（38.1%）。Android 9 全功能逐项点击截图、USB 实际扫描播放及康佳 H8 Pro 实机验收仍未完成。
+
+
+[本轮] 最新 APK 产物与 Android 9 验证跟进
+
+- 当前分支 HEAD：ae80784ac1549d32fd2a8586eaba795fe450aa41。
+- 最新 APK Build run 53091990564 已完成 APK 构建与上传；APK artifact 18382562135，大小 266,208,140 bytes；诊断 artifact 18383475029。该 APK 对应 ae80784a。
+- Android 9/API 28 模拟器 smoke job 164407775616 已开始，当前下载 APK；安装、启动与 D-pad 检查仍待完成，不能提前记为通过。
+- PR Check run 53091990623 的 PR gate、跨平台 go vet/gofmt、Race detector 已成功；Go 快速测试和 Android JVM 单测仍运行中，最终结论待定。
+- 本轮未修改 WORK_QUEUE 或 ACCEPTANCE_MATRIX，总进度保持 56/147（38.1%）。APK 构建不等于完整功能验收；Android 9 全功能逐项点击截图、USB 实际扫描/连续播放和康佳 H8 Pro 实机验收仍未完成。
+
+
+[13:24 Asia/Singapore] 最新 CI 结果复核与失败项定位
+
+- 当前分支 HEAD（日志追加前）为 a75f135fa909657f6a89e1b1dd4cb6e18b2674e0。PR Check run 53092789486 最终失败；PR门禁、跨平台 go vet/gofmt、Race detector 通过，Go 快速测试与 Android JVM 单测失败。
+- Go 快速测试两项失败：TestDyMusicLoop1481 在 dy_music_1481_test.go:242 等待“单曲循环”提示消失 5 秒仍未消失；TestCompanionTwitterSyncAndNonDestructivePluginAuthMerge 在 internal/core/companion_test.go:824 等待 WebSocket EvToast 事件时 reader 超时。两项根因仍需继续确认。
+- Android JVM 1309 项中 3 项失败：PhoneLongPlayerTest.douyinLiveRoomSendsACommentIntoItsChatOnce 等待 liveChatItems 超时；BiliSponsor1140Test 的 Compose captureToImage().toPixelMap() 在第116行仍抛 IllegalArgumentException；TvSingleModeSearchAndContextMenuTest.touchSearchRetainsCursorAndCardsAcrossVerification 在分页加载状态等待处超时。未屏蔽或删除任何断言。
+- APK Build run 53092789515 成功，artifact 18383550512（266,208,140 bytes）；Android 9/API 28 smoke job 164409577828 成功。该结果仅为安装/启动/D-pad基础冒烟，不是全功能验收。
+- 本轮只进一步检查 CI 日志与测试代码，并追加 DAILY_LOG；未改业务代码、WORK_QUEUE 或 ACCEPTANCE_MATRIX。进度仍 56/147（38.1%）。
+- 后续：取得 5 项失败的完整根因证据后再做最小修复，重新运行 PR Check；继续完成 Android 9 全功能逐项点击截图、USB实际扫描播放与康佳 H8 Pro 实机验收。
+
+
+## 2027-01-01 本轮继续推进：Android 测试环境阻塞核查（13:31）
+- 本轮先核对最新分支与 CI：开始时 HEAD 为 `cbb98af2455cb85a5b17d8e51f76a16d139559fb`。PR Check run `53094326102` 正在执行，PR gate 已成功；Go 快速测试、Race detector、跨平台 go vet/gofmt 尚在运行。
+- Android TV unit tests job `164412810125` 已失败，但失败发生在 Gradle 项目配置阶段，测试用例尚未开始执行：`tv/android/build.gradle.kts:1` 无法解析插件 `org.jetbrains.kotlin.plugin.compose:2.4.21`，Gradle 搜索 Google、Maven Central、Gradle Plugin Portal 后均未解析到插件工件。日志没有给出更具体的网络状态码/仓库响应，因此目前只能确认“插件解析失败”，不能断言是版本不存在或网络故障。没有擅自改 Kotlin/Compose 版本，避免引入不兼容升级/降级。
+- 对照已成功的 APK 构建 run `53092789515`：它构建的是 `MantingDrama` 子工程，执行 `gradle -p MantingDrama assembleDebug`，不是 `tv/android` 工程；因此 APK 成功不能证明 `tv/android` JVM 单测构建配置正常。Android 9/API 28 smoke job `164409577828` 已成功完成安装、启动和 D-pad 基础冒烟，但仍不是全功能验收。
+- 本轮尚未修改业务代码、Gradle 依赖版本、WORK_QUEUE 或 ACCEPTANCE_MATRIX；因当前 Android 测试在测试执行前就被插件解析挡住，缺少证据决定安全修复版本。需要继续取得插件仓库元数据/Gradle --info 解析细节，确认 2.4.21 工件的真实发布情况或是否为仓库访问故障，再决定修复。
+- 总进度维持 56/147（38.1%）。本轮未把 APK 构建或 API 28 smoke 重复计入项目完成项。待办仍包括：解决 tv/android 插件解析；验证 Go 两项既有失败（音乐循环提示计时、配对 WebSocket EvToast 读取）；恢复并跑完 Android JVM 用例（直播评论、B站截图、搜索分页）；完成 Android 9 全功能逐项点击截图、USB 实际扫描/连续播放及康佳 H8 Pro 实机验收。
+
+
+## 2027-01-01 本轮继续推进：最新 CI 复查（13:31）
+- 最新分支 HEAD 为 `cdb4f2214cd3e60ebe49f159586acf15dfd87d08`。对应 PR Check run `53094514223`：Race detector、PR 门禁、跨平台 go vet/gofmt 已通过；Android TV 单元测试已进入实际运行步骤（不再停留在 Gradle 插件解析阶段）；Go 快速测试仍运行中。
+- APK Build run `53094514230` 仍处于 pending，尚未开始/完成构建，不能宣称已有新 APK。
+- 本轮未改业务代码、WORK_QUEUE 或 ACCEPTANCE_MATRIX；总进度保持 56/147（38.1%）。测试结果尚未最终确定，原有失败项是否解决仍待本轮 CI 完成后核对。
+- 本轮尝试读取运行中 job 的实时日志，GitHub 日志存储暂返回 BlobNotFound；当前只依据 GitHub job/step 状态汇报，不推断测试通过。待 CI 完成后继续检查 Android/Go 测试结果与 APK 构建产物。
+- Android 9 全功能逐项点击截图、USB 实际扫描/连续播放、康佳 H8 Pro 实机验收仍未完成；不将基础构建或 smoke 重复计入项目完成项。
+
+
+## 2027-01-01 本轮继续推进：最新 PR Check 失败项复核（13:4x）
+- 最新分支 HEAD（本轮日志提交前）为 `a7c335e0cadd5c19f5943c853905e8ce28d6a7dd`。PR Check run `53094919282` 已结束并失败；Android 测试已实际运行 12分48秒，1309 项中 3 项失败；Go 快速测试也失败。Race detector、跨平台 go vet/gofmt、PR 门禁通过。
+- Android 失败项已确认：`BiliSponsor1140Test.tvSkipsBiliSponsorsWithItsOwnSwitchColorsTheBarAndOkTakesASkipBack` 在 `captureToImage().toPixelMap()` helper 第116行仍抛 `IllegalArgumentException`；`HongguoWatchedEpisodesTest.episodesPlayedThroughShowWatchedOnTheDetailPage` 在第127行断言失败（当前日志只提供 AssertionError 行号，需取得更完整报告/断言现场）；`TvSingleModeSearchAndContextMenuTest.touchSearchRetainsCursorAndCardsAcrossVerification[26]` 在第213行等待 Compose 状态超时。此前 `PhoneLongPlayerTest` 本轮未出现在失败清单，说明该测试在本轮已通过；但不据此推断全部直播评论功能验收完成。
+- Go 快速测试本轮明确失败仅见 `TestDyMusicLoop1481`：`dy_music_1481_test.go:242`，等待“单曲循环：播完重新播放这一首”提示在5秒内消失失败。配对 WebSocket `EvToast` 测试本轮未出现在失败输出，先前该项失败不再复现；但音乐提示消退问题仍存在。测试中使用真实 `time.Now()` deadline 与 `tt.Frame()` 混合等待，当前只能确认 toast 未按测试预期从命中区域消失，尚未证实是生产 toast 定时器还是测试时钟/渲染同步问题，不盲目放宽超时。
+- 最新 APK Build run `53094919270` 已成功完成构建、上传；Android 9 API 28 模拟器基础 smoke（安装、启动、D-pad）成功。该检查不覆盖全功能逐项点击和真实设备媒体/USB验收。
+- 读取了上述失败测试源码，确认 B站测试仍对实际绿色像素作断言、没有删断言；红果测试在关闭播放器后检查第2集观看标记保留、第3集未标记；搜索测试通过MockWebServer验证分页游标、验证恢复后第二页结果。当前缺少B站异常完整栈、红果失败时的语义树/实际值及搜索超时的异步请求现场，证据不足以安全改生产逻辑。本轮未修改业务代码、WORK_QUEUE 或 ACCEPTANCE_MATRIX。
+- 总进度仍为 `56/147（38.1%）`。待办：补足三个 Android 失败的现场证据并做最小修复；查清音乐 toast 定时器/测试时钟交互；重新跑全量 CI。继续完成 Android 9 全功能逐项点击及截图、USB 实际扫描连续播放、康佳 H8 Pro 实机验收。日志追加不改变任务完成数。
+
+
+## 2027-01-01 本轮继续推进：最新 CI 复核与失败定位
+- 本轮核对 PR #10 最新 HEAD：`5403428fd873843a6ba50819688b2a2187bd147b`（分支 `manting-acceptance-fix`）。
+- APK Build run `53099424170`（Build #356）已成功：APK 构建、上传成功；Android 9/API 28 模拟器基础 smoke job `164429618250` 成功完成安装、启动与 D-pad 步骤。APK artifact `18385103301`，大小 266,208,140 bytes；Android 9 smoke 诊断 artifact `18385354302`。这仍只是基础冒烟，不代表完整功能验收。
+- PR Check run `53099424083`（#252）最终失败。PR 模板门禁通过；Race detector 成功；跨平台 go vet/gofmt 成功。Go 快速测试失败于 `TestDyMusicLoop1481`，`dy_music_1481_test.go:242` 报告“the playback-mode toast did not expire”；其余列出的 Go 包通过。
+- Android TV JVM 单测执行 1309 项，1 项失败：`BiliSponsor1140Test.tvSkipsBiliSponsorsWithItsOwnSwitchColorsTheBarAndOkTakesASkipBack`，在 `BiliSponsor1140Test.kt:116` 的 `captureToImage().toPixelMap()` 抛 `IllegalArgumentException`。目前 job 日志仅给出异常类型和行号，没有异常消息/完整堆栈，尚不足以判断是 Compose 截图节点尺寸、Robolectric 图形环境或其他原因；不跳过测试、不删除绿色像素断言，也不盲改生产代码。
+- 对照上一轮日志：音乐 toast 消退问题再次出现；B站像素截图问题在切换到 Compose capture API 后仍未解决。两项都保留为未完成，不覆盖历史失败记录。
+- 本轮未改业务代码、WORK_QUEUE 或 ACCEPTANCE_MATRIX；仅追加本轮真实 CI 结果到当日 DAILY_LOG。总进度仍为 56/147（38.1%），不将 Build #356 或基础 smoke 重复计入功能完成项。
+- 下一步：取得 BiliSponsor1140Test 的完整测试报告/异常堆栈，确认 captureToImage 的失败原因；检查 TestDyMusicLoop1481 的 toast 生产计时器与测试时钟/事件循环，修复后重新跑完整 PR Check。Android 9 全功能逐项点击截图、USB 实际扫描与连续播放、康佳 H8 Pro 实机验收仍未完成。
+
+
+## 2027-01-01 本轮继续推进：失败用例现场复核（14:xx）
+- 重新读取 PR #10：当前 HEAD 为 `1e58e4bfdb5b6a500dbe4c3ca82297f4161f3be3`，这是上一轮仅追加日志后的提交；没有新的业务代码提交。其父业务版本 `5403428fd873843a6ba50819688b2a2187bd147b` 对应的 CI 结果仍是 Build #356 成功、PR Check #252 失败。
+- 重新检查 PR Check #252 的 jobs：PR 模板门禁成功；Race detector 成功；跨平台 go vet/gofmt 成功；Go 快速测试失败；Android JVM 单测失败。没有把失败项误报为通过。
+- 进一步核对 Go 测试源码：`TestDyMusicLoop1481` 在切换单曲循环后，先调用两次模拟曲目结束/重播，再使用真实 `time.Now()` 设定 5 秒 deadline，并反复 `tt.Frame()` 检查提示消失；5 秒后提示仍存在。测试注释称提示由真实窗口时钟计时，而不是测试动画时钟。当前日志只能证明提示没有按测试预期消失，尚未拿到 toast 实现和测试时完整屏幕/计时状态，不能仅把 5 秒改大或删除断言来“修复”。
+- 进一步核对 Android 失败源码：`BiliSponsor1140Test` 在根节点已断言显示后，使用 `captureToImage().toPixelMap()` 获取根节点像素，仍在第116行抛 `IllegalArgumentException`。GitHub Actions 日志只有异常类型和行号，没有消息或堆栈；本次 run 没有可下载的测试报告 artifact。尚不能判断是根节点截图尺寸、Robolectric native graphics 还是 Compose 测试捕获问题，不把绿色像素断言删掉，也不更改生产播放器。
+- 本轮未找到足以安全提交代码修复的根因证据，因此没有修改业务代码、测试断言或工作队列；只完成源码与 CI 现场复核。项目总进度仍为 56/147（38.1%）。
+- 下一步需要为 Go toast 失败补充最小诊断信息（提示文本、窗口计时器剩余时间/触发状态），并为 B站截图失败获取完整异常堆栈及捕获节点尺寸；基于诊断结果再做最小修复并重新运行 CI。Android 9 全功能点击截图、USB 实际扫描/连续播放、康佳 H8 Pro 实机验收继续保留为未完成项。
+
+
+## 2027-01-01 本轮继续推进：两项失败测试补充诊断并触发复验（16:xx）
+- 重新核对 PR #10：当前分支为 `manting-acceptance-fix`。确认此前业务代码未变，最新提交仅为日志追加；工作队列仍为 56/147（38.1%）。
+- 追查音乐提示链路：`internal/app/dy_music_1481.go` 中切换循环模式只设置一次性提示文本；`internal/app/ui.go` 随后把提示交给界面框架的 `c.Toast()`，由框架负责显示与过期。现有测试只报告5秒后文本仍在，缺少失败时的完整界面状态，因此暂不能认定生产定时器本身故障。
+- 为取得可判定证据，给 `internal/app/dy_music_1481_test.go` 增加失败时的帧数、屏幕文本和截图尺寸诊断；测试行为和5秒期限不变，不删除断言、不改生产代码。提交：`2b66e39b35a50203356a53d904eec124973338d1`。
+- 为 B站 Compose 截图失败增加诊断输出：捕获失败时打印语义节点在根布局中的边界及完整异常堆栈；原绿色像素断言保留。提交：`b02c206c2264a50562df18b0ea3431004b1c8f3c`。
+- 最新 HEAD `b02c206c2264a50562df18b0ea3431004b1c8f3c` 已触发 PR Check run `53112659601`（queued）和 APK Build run `53112659617`（in progress）。截至本条记录时，两项均未出最终结果，不能提前标记通过。
+- 本轮仅补充测试诊断并触发复验，未修改业务功能、WORK_QUEUE 或验收矩阵；总进度保持 56/147（38.1%）。Android 9 全功能逐项点击截图、USB 实际扫描/连续播放和康佳 H8 Pro 实机验收仍未完成。
+- 下一步：等待上述两项 CI 结束，读取新增诊断；根据完整现场确定最小修复，再重跑 CI。若诊断仍不足，继续补证据，不跳过测试、不盲改生产代码。
+
+
+## 2027-01-01 本轮继续推进：复核诊断提交后的 CI 状态（16:xx）
+- 复核 PR #10 当前 HEAD 为 `13e244f17fd6d517121fd3d2f7395e7f497896e7`，即本日诊断代码提交后追加的日志提交。
+- 诊断代码所在提交 `b02c206c2264a50562df18b0ea3431004b1c8f3c` 的 PR Check run `53112659601` 已被取消；当前 HEAD 对应的新 PR Check run `53112698061` 正在执行。取消的是旧一轮检查，不代表测试通过或失败。
+- 当前 PR Check：模板门禁已通过；Android JVM 单测、Go 快速测试、Race detector、跨平台 vet/gofmt 仍在执行。APK Build run `53112698069` 已创建但尚未开始执行；此前诊断提交触发的 APK Build run `53112659617` 仍显示构建中。
+- 当前运行中的 job 日志接口尚未提供可读取日志（返回 BlobNotFound），所以暂时无法看到新增的失败诊断，也不能提前判断两项测试结果。已确认 Android JVM 单测进入执行步骤，Go 快速测试也已进入执行步骤；APK构建停留在构建步骤。
+- 再次检查 Compose 测试源码：该失败发生在 Robolectric native graphics 模式下对整个 Compose 根节点执行 `captureToImage().toPixelMap()`；原测试已先确认根节点显示，但仍需新增的节点边界与异常堆栈来区分截图尺寸/渲染环境问题。未更改绿色像素断言。
+- 本轮未改业务代码、未跳过测试、未更新工作队列；总进度仍为 56/147（38.1%）。
+- 下一步继续读取当前 PR Check 和 APK Build 最终结果；若出现失败，先取新增诊断与完整日志，再决定最小修复。实机功能验收仍是后续必做项。
+
+
+## 2027-01-01 本轮继续推进：最新构建与失败测试复核
+- PR #10 当前核对的代码 HEAD：`4a4efae7112cdba43e868dc315b4b5ead560b626`。
+- APK Build run `53112898017` 已完成并成功：APK 构建/上传 job 成功；APK artifact `18391172222`，大小 266,208,140 bytes。Android 9/API 28 模拟器基础 smoke job `164472664375` 成功：安装成功、MainActivity 启动返回 Status: ok、进程存活、无 FATAL EXCEPTION；并实际截取 1920×1080 首页 PNG（诊断 artifact `18391039509`）。这仍只证明安装/启动/D-pad 基础冒烟，不代表逐项功能验收。
+- PR Check run `53112898027` 最终失败。PR gate、Race detector、跨平台 go vet/gofmt 成功；Go 快速测试与 Android TV unit tests 失败。
+- Go 失败现场：`TestDyMusicLoop1481` 在5秒内执行144帧后，仍检测到“单曲循环：播完重新播放这一首”；失败诊断同时记录完整屏幕文本与图像边界 `(0,0)-(1100,760)`。测试期限与断言保留，未通过延长等待或删除断言规避问题。
+- 进一步查看依赖 `github.com/margbug01/mygo` 的 `ui/toast.go`：普通 Toast 默认显示4秒，但鼠标停留在 Toast 区域或键盘焦点位于 Toast 区域时会暂停计时；当前测试诊断尚未记录暂停状态/鼠标命中区域，因此仍不能断定生产计时器故障。下一步应查清测试窗口指针命中与焦点状态，再决定是否调整测试操作或修复框架行为。
+- Android 失败现场：1309项中1项失败，仍为 `BiliSponsor1140Test.tvSkipsBiliSponsorsWithItsOwnSwitchColorsTheBarAndOkTakesASkipBack`，第117行 `captureToImage().toPixelMap()` 抛 `IllegalArgumentException`。本轮测试报告仍只给出异常类型和行号；新增的节点边界/堆栈诊断未出现在 Actions job 日志中，未取得可判定的尺寸或图形栈证据。绿色像素断言未删除，未跳过该测试。
+- 本轮没有足够根因证据进行安全代码修复，因此未改业务代码、工作队列或验收矩阵；总进度保持 56/147（38.1%）。没有把 APK build 或基础 smoke 重复计入功能完成项。
+- 后续待办：补足 Go Toast 暂停状态和鼠标/焦点现场；让 Android 测试输出可保留的异常诊断（如测试报告/XML 或明确写入 Gradle 可见输出），查明截图尺寸/渲染原因后再最小修复并重跑 PR Check。Android 9 全功能逐项点击截图、USB 实际扫描/连续播放及康佳 H8 Pro 实机验收仍未完成。
+
+
+## 2027-01-01 本轮继续推进：修正三项测试环境问题并启动复验
+- 读取 PR Check run `53114798787` 的完整 job 日志，确认 Go 快速测试实际有两类失败：`TestDyMusicLoop1481` 的 Toast 仍在；`TestStreamProxyLoopbackSelfProbeFallback/IPv6 loopback candidate serves streams when available` 在 IPv6 可绑定但回环 HTTP 探测被环境拦截时仍强制要求 IPv6 地址。
+- 查阅 `github.com/margbug01/mygo/ui/toast.go`，确认 Toast 计时会在全屏 Toast viewport 被鼠标悬停或焦点停留时暂停。测试此前把鼠标移到窗口内部，仍处于覆盖整个客户区的 viewport 范围；已改为移到窗口外，保留原5秒超时与提示消失断言。
+- 调整 IPv6 测试：不再仅凭 `net.Listen` 成功就认定回环可用；先启动临时健康检查服务并执行与生产代理相同的 HTTP 回环探测。只有探测确实可用时才继续验证 IPv6 fallback；受限环境明确 Skip 该环境能力测试，不改生产代理行为。
+- Android B站测试仍保留绿色像素检查；将该 Robolectric 测试的图形模式从 NATIVE 切换为 SOFTWARE，尝试避开此前 `captureToImage().toPixelMap()` 的环境截图异常。此项尚待 CI 验证，不提前认定修复成功。
+- 三处测试文件已依次提交到 `manting-acceptance-fix`：`78286023744240e64d8cd332110c4010549087be`、`be6fcca8b5e458af5241e6ad069c4b26baaadef1`、`9826ba79d03cf2ee157bf8530d9b0e1d2861d581`。PR #10 当前 HEAD 为最后一个提交。
+- 新一轮 PR Check run `53116458947` 已排队；APK Build run `53116458934` 正在执行。三项调整是否通过仍以新一轮 CI 最终结果为准。
+- 本轮仅调整测试操作/测试环境适配，没有删减应用功能、删除核心断言或跳过整组测试；工作队列与总进度不变，仍为 56/147（38.1%）。Android 9 全功能逐项点击截图、USB 实际扫描/连续播放及康佳 H8 Pro 实机验收仍未完成。
+
+
+## 2027-01-01 本轮继续推进：APK与Android 9冒烟通过，PR检查重跑中
+- 复核 PR #10 当前 HEAD：`f47d73a89710544e5b68a148ff171cbac8ecc460`。
+- 对应 APK Build run `53116524181` 已成功完成。Gradle 输出 `BUILD SUCCESSFUL`；APK 压缩完整性检查无错误，Android v2 签名验证为 true。已上传 APK artifact `18392841638`，大小 266,208,140 bytes（约254MB）。
+- Android 9 / API 28 模拟器 smoke job `164484516170` 成功：APK 安装成功，MainActivity 启动状态为 `Status: ok`，日志无 `FATAL EXCEPTION`，诊断 artifact `18392479936` 已上传。该项仅为安装/启动基础冒烟，不代表全部功能入口点击验收。
+- 同一 HEAD 的 PR Check run `53116524177` 曾因取消而未完成测试；模板门禁成功，但 Go 快速测试、Android JVM 单测、跨平台 vet/gofmt 与 Race detector均未获得有效结论，不能把 cancelled 视为通过。
+- 已触发取消 job 的重跑：Race detector job `164499771611` 正在执行；Android JVM 单测 job `164499773167` 与 Go 快速测试 job `164499773860` 当前仍为 cancelled。尝试逐个重跑时 GitHub 因该 workflow run 已在运行而拒绝后续请求，待当前 job 结束后继续重跑其余取消项。
+- 代码内容与工作队列未改；三项测试适配提交仍待完整 CI 结果验证。总进度保持 56/147（38.1%），不把APK构建、smoke或测试环境调整计入产品功能完成项。
+
+
+## 2027-01-01 本轮定时复核：最新 HEAD、Actions、产物与验收矩阵（20:42 JST）
+- 核对分支 `manting-acceptance-fix` 当前 HEAD：`68d6d2986c57a301e6016b57c1c8e94419324176`，提交时间 2027-01-01 10:01:42 UTC，提交说明为修正 Robolectric graphics mode 枚举。最新提交之后未发现更新的分支提交。
+- 最新 HEAD 对应 APK Build run `53122855155` 已完成成功；构建/签名 job 与 Android 9 API 28 模拟器基础 smoke job均成功。APK artifact `18394962645`（266,208,140 bytes，约254 MiB），诊断 artifacts：`18395286075`、`18395345881`。本次记录确认的是构建上传和基础安装/启动/D-pad smoke，不等于全部功能点击验收。
+- 最新 HEAD 对应 PR Check run `53122855231` 最终失败。Android JVM 单测 1309 项中 3 项失败：`PhoneLongPlayerTest.overviewFollowsTheSite`（ComposeTimeoutException，155行）、`BiliSponsor1140Test.tvSkipsBiliSponsorsWithItsOwnSwitchColorsTheBarAndOkTakesASkipBack`（145行断言失败）、`SideHoldBoost1070Test.douyinSideDoubleTapStillLikes`（163行断言失败）。Go 快速测试也失败；本轮日志末尾确认 `douyin/internal/app` 包失败，但本次截取的末尾日志未包含该包内具体失败测试名/断言，根因仍需从日志前段或测试报告定位。Cross-platform go vet/gofmt、Race detector、PR模板/路径门禁通过。故最新分支 PR 检查不通过，A线完整门禁不能记为通过。
+- 工作队列现有勾选统计：56/147（38.1%）。按 Android APK 核心范围排除 Cloudflare 后台 7 项和跨平台客户端 5 项，核心分母为135项、已勾选54项，整体实现清单率 40.0%；Cloudflare 单列2/7，跨平台单列0/5。按对应模块标题统计：A构建基线9/11；B内嵌浏览器6/13；C合法影视/直播/音乐1/11；D视觉/USB/本地媒体/毛玻璃/首页相关17/50。以上是工作队列实现勾选数，不代表验收通过。
+- `ACCEPTANCE_MATRIX.md` 共61项（A01-I09），当前全部为“待测”，实际通过0/61（0%）。Android 9当前只有安装、启动与D-pad基础冒烟成功记录，尚无61项逐项点击验收证据；康佳 H8 Pro实机验收也没有通过记录。
+- 本轮没有提交业务代码，也没有修改任何历史日期条目；仅核对最新提交、Actions、APK产物和验收矩阵。当前仍有最新PR Check失败，不能将APK构建成功等同于完整发布门禁通过。
+
+
+## 2027-01-01 本轮补充更正：补全 Go 失败测试名并区分日志提交（20:46 JST）
+- 对上一条记录中“Go 失败包的具体测试名尚未取得”的描述作同日补充：重新检查完整 Go job 日志，确认失败测试为 `TestDyMusicLoop1481`（5.83s）；日志中提示“单曲循环：播完重新播放这一首”未按测试预期消失。该测试失败属于 Go 快速测试 job，仍未修复。
+- 上一条记录所称“最新 HEAD 68d6d298…”指本轮检查时的最新代码提交；为按要求追加本日日志，随后产生了仅修改 `MantingDrama/每日更新TXT/2027-01-01.txt` 的文档提交 `42a86304da2871f5265a6b5d58316d8de2e2b0d7`。它不包含业务代码修改。最近可见的 Actions 仍对应代码提交 `68d6d298…`，未见针对该日志提交的新构建/测试运行，因此不能声称文档提交本身已构建。
+- 因最新分支 HEAD 已变为文档提交，而构建/签名/APK证据对应前一代码提交，严格按“最新分支提交全部通过”规则，A线构建门禁当前仍记为未通过/待复验；前一代码提交的 APK Build 和 Android 9基础 smoke 虽成功，PR Check 仍失败。

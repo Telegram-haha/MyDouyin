@@ -357,6 +357,10 @@ func TestCompPairHostPortAndAutoProbe(t *testing.T) {
 
 func TestCompanionProxyOnlyFillsEmptyDevice(t *testing.T) {
 	c := startCore(t, Config{DeviceID: "phone-proxy"})
+	// Start seeds a default device proxy; clear it to exercise the empty-device case.
+	if st := call(t, c, "PUT", "/api/v1/settings", map[string]string{"proxyUrl": ""}, nil); st != http.StatusOK {
+		t.Fatalf("clear initial proxy: %d", st)
+	}
 	const desktop = "http://192.168.1.2:7890"
 	snap := companionSnapshot{PeerID: "A", Settings: companionDesktopSettings{
 		HasSettings: true, ProxyURL: desktop, TikTokRegion: "JP",
@@ -467,6 +471,10 @@ func TestCompanionMultiHistoryOfflineSnapshotSwitchAndRemove(t *testing.T) {
 	defer srvC.Close()
 
 	c := startCore(t, Config{DeviceID: "tv-history", DeviceName: "客厅电视"})
+	// This scenario specifically tests a device with no preconfigured proxy.
+	if st := call(t, c, "PUT", "/api/v1/settings", map[string]string{"proxyUrl": ""}, nil); st != http.StatusOK {
+		t.Fatalf("clear initial proxy: %d", st)
+	}
 	events := dialWS(t, c, "/api/v1/events")
 
 	// Seed local additive stores (hub history + live follows) to ensure switching never deletes them.

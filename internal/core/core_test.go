@@ -75,6 +75,34 @@ func dialWS(t *testing.T, c *Core, path string) *websocket.Conn {
 	return conn
 }
 
+// readBridgeRequest acknowledges connection-time proxy configuration messages
+// before returning the WebView request a test is waiting for.
+func readBridgeRequest(ctx context.Context, conn *websocket.Conn, out any) error {
+	for {
+		var msg struct {
+			ID     string          `json:"id"`
+			Method string          `json:"method"`
+			Params json.RawMessage `json:"params"`
+		}
+		if err := wsjson.Read(ctx, conn, &msg); err != nil {
+			return err
+		}
+		if msg.Method == "webview.proxy" {
+			if err := wsjson.Write(ctx, conn, map[string]any{
+				"id": msg.ID, "result": map[string]any{"ok": true},
+			}); err != nil {
+				return err
+			}
+			continue
+		}
+		data, err := json.Marshal(msg)
+		if err != nil {
+			return err
+		}
+		return json.Unmarshal(data, out)
+	}
+}
+
 func readEvent(t *testing.T, conn *websocket.Conn, typ string) map[string]any {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -164,7 +192,7 @@ func TestSettingsPatchAndProxyValidation(t *testing.T) {
 		t.Fatalf("bad proxy accepted: %d", st)
 	}
 	call(t, c, "GET", "/api/v1/settings", nil, &s)
-	if s.ProxyURL != "" || s.DanmakuArea != 0.5 {
+	if s.ProxyURL != defaultTVProxyURL || s.DanmakuArea != 0.5 {
 		t.Fatalf("after a rejected patch: %+v", s)
 	}
 }
@@ -377,12 +405,24 @@ func TestNativeBridgeRoundTrip(t *testing.T) {
 		ctx := context.Background()
 		for {
 			var req bridgeRequest
-			if err := wsjson.Read(ctx, conn, &req); err != nil {
+			if err := readBridgeRequest(ctx, conn, &req); err != nil {
 				return
 			}
-			p := req.Params.(map[string]any)
+			// The core first sends webview.proxy when the bridge connects
+			// because a default proxy is configured. It has no page URL and
+			// is not the eval request this round-trip test is exercising.
+			if req.Method == "webview.proxy" {
+				_ = wsjson.Write(ctx, conn, map[string]any{"id": req.ID, "result": map[string]any{}})
+				continue
+			}
+			p, _ := req.Params.(map[string]any)
+			pageURL, _ := p["url"].(string)
+			if pageURL == "" {
+				_ = wsjson.Write(ctx, conn, map[string]any{"id": req.ID, "error": "missing page URL"})
+				continue
+			}
 			_ = wsjson.Write(ctx, conn, map[string]any{"id": req.ID, "result": map[string]any{
-				"value": `{"echo":` + jsonString(p["url"].(string)) + `}`, "cookies": "sessionid=abc; ttwid=1",
+				"value": `{"echo":` + jsonString(pageURL) + `}`, "cookies": "sessionid=abc; ttwid=1",
 			}})
 		}
 	}()
@@ -424,7 +464,7 @@ func TestDouyinTVQRLoginPersistsOnlyConfirmedSession(t *testing.T) {
 			{`"valid"`, "sessionid=verified-test-session", true},
 		} {
 			var req bridgeRequest
-			if err := wsjson.Read(ctx, conn, &req); err != nil {
+			if err := readBridgeRequest(ctx, conn, &req); err != nil {
 				return
 			}
 			params := req.Params.(map[string]any)
@@ -573,6 +613,12 @@ func TestCompanionPairSyncAndHandoff(t *testing.T) {
 	}
 	defer srv.Close()
 	c := startCore(t, Config{DeviceID: "tv-test", DeviceName: "客厅电视"})
+	// The test models a TV with no locally configured proxy; startCore seeds
+	// the repository's default proxy for normal application runs.
+	c.env.settings.mu.Lock()
+	c.env.settings.s.ProxyURL = ""
+	c.env.settings.s.ProxyURLInitialized = true
+	c.env.settings.mu.Unlock()
 	events := dialWS(t, c, "/api/v1/events")
 	code, _ := srv.NewCode()
 	var paired map[string]any

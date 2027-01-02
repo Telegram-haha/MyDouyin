@@ -28,7 +28,7 @@ permissions:
 
 concurrency:
   group: manting-drama-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   verify-and-build:
@@ -48,10 +48,27 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '9.3.1'
 
       # Preserve the same debug signing identity between APK builds so users can
       # install an update without uninstalling the previous personal-use build.
+      - name: Install Android 37 SDK platform and build tools
+        shell: bash
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)"
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "Android SDK manager not found" >&2
+            exit 1
+          fi
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          set -o pipefail
+          "$SDKMANAGER" --install "platforms;android-37.0" "build-tools;37.0.0"
+
       - name: Restore stable personal-use signing key
         uses: actions/cache@v4
         with:
@@ -135,12 +152,23 @@ jobs:
           BADGING="$("$AAPT" dump badging "$APK")"
           grep -q "package: name='com.manting.drama'" <<< "$BADGING"
           grep -q "application-label:'曼婷专享港剧'" <<< "$BADGING"
-          grep -q "sdkVersion:'23'" <<< "$BADGING"
+          grep -q "sdkVersion:'26'" <<< "$BADGING"
           grep -q "targetSdkVersion:'28'" <<< "$BADGING"
-          if grep -q "^native-code:" <<< "$BADGING"; then
-            echo "Unexpected native ABI restriction; this TV APK must remain architecture-neutral."
+          NATIVE_CODE_LINE="$(grep "^native-code:" <<< "$BADGING" || true)"
+          if [ -z "$NATIVE_CODE_LINE" ]; then
+            echo "GeckoView native runtime libraries were not packaged into the APK."
             exit 1
           fi
+          echo "Packaged native ABIs: $NATIVE_CODE_LINE"
+          # The target projector is 32-bit ARM; the API 28 CI emulator is x86_64.
+          # GeckoView necessarily ships native libraries, so verify required ABIs
+          # rather than incorrectly rejecting every APK that contains native code.
+          for required_abi in armeabi-v7a x86_64; do
+            if ! grep -q "'$required_abi'" <<< "$NATIVE_CODE_LINE"; then
+              echo "Missing required native ABI: $required_abi"
+              exit 1
+            fi
+          done
           cp "$APK" '曼婷专享港剧.apk'
           sha256sum '曼婷专享港剧.apk' | tee build-diagnostics/apk-sha256.txt
           APKSIGNER="$(dirname "$AAPT")/apksigner"
@@ -174,8 +202,8 @@ jobs:
   android9-smoke:
     name: Android 9 API 28 emulator smoke test
     needs: verify-and-build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
     steps:
       - name: Download verified APK
         uses: actions/download-artifact@v4
@@ -183,29 +211,56 @@ jobs:
           name: 曼婷专享港剧-APK
           path: .
 
+      - name: Enable KVM or prepare safe TCG fallback
+        shell: bash
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm || true
+          fi
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            echo "KVM is accessible; Android emulator can use hardware acceleration."
+          else
+            echo "::warning::KVM is unavailable to this runner; allowing the emulator's TCG fallback."
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+          fi
+
       - name: Install, launch and test D-pad on Android 9
         id: android9_smoke
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 28
-          target: default
+          target: google_apis
           arch: x86_64
-          profile: Nexus 5X
+          emulator-boot-timeout: 900
+          profile: tv_1080p
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          # The emulator action executes each script line separately through sh.
+          # Keep this as simple POSIX-compatible commands; the action has already waited for boot.
           script: |
             mkdir -p build-diagnostics
+            adb logcat -c
             adb install -r '曼婷专享港剧.apk'
-            adb shell am start -n com.manting.drama/.MainActivity
-            sleep 12
-            adb shell pidof com.manting.drama
+            # Capture the real app home screen in a 16:9 TV-sized emulator frame.
+            adb shell wm size 1920x1080
+            adb shell wm density 160
+            adb shell wm size | grep -q '1920x1080'
+            adb shell wm density | grep -q '160'
+            echo 'Verified API 28 Android TV display: 1920x1080 at 160dpi'
+            adb shell settings put system accelerometer_rotation 0
+            adb shell settings put system user_rotation 0
+            adb shell am start -W -n com.manting.drama/.MainActivity
+            sleep 10
+            adb shell pidof com.manting.drama | grep -q '[0-9]'
+            adb shell screencap -p /sdcard/manting-home.png
+            adb pull /sdcard/manting-home.png build-diagnostics/manting-home.png
+            python3 -c 'import pathlib,struct,sys; p=pathlib.Path(sys.argv[1]); d=p.read_bytes(); assert len(d)>=1024 and d[:8]==b"\x89PNG\r\n\x1a\n", "invalid PNG screenshot"; w,h=struct.unpack(">II",d[16:24]); assert w>=1280 and h>=720 and w>=h, f"TV screenshot must be landscape and at least 1280x720: {w}x{h}"; assert b"IDAT" in d, "PNG has no image data"; print(f"PASS: real Android emulator screenshot captured ({w}x{h}, {len(d)} bytes)")' build-diagnostics/manting-home.png
             adb shell input keyevent 19
             adb shell input keyevent 23
             adb logcat -d -s AndroidRuntime:E > build-diagnostics/android9-logcat.txt
-            if grep -q 'FATAL EXCEPTION' build-diagnostics/android9-logcat.txt; then
-              cat build-diagnostics/android9-logcat.txt
-              exit 1
-            fi
+            ! grep -q 'FATAL EXCEPTION' build-diagnostics/android9-logcat.txt
 
       - name: Record Android 9 smoke-test status
         if: steps.android9_smoke.outcome == 'failure'

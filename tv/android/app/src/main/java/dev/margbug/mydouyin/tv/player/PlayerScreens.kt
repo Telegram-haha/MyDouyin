@@ -1057,7 +1057,7 @@ private fun PlayerChrome(
                 val lit = hover.collectIsHoveredAsState().value || pointerSeekMs != null
                 val accent = LocalAccent.current
                 val fraction = (shown.toFloat() / dur.coerceAtLeast(1)).coerceIn(0f, 1f)
-                Canvas(Modifier.fillMaxWidth().height(32.dp).hoverable(hover).seekBarInput(dur, 0.dp, onPointerSeek, pb::seekTo)) {
+                Canvas(Modifier.fillMaxWidth().height(32.dp).testTag("player-progress-bar").hoverable(hover).seekBarInput(dur, 0.dp, onPointerSeek, pb::seekTo)) {
                     val thick = (if (lit) 6.dp else 4.dp).toPx()
                     val top = center.y - thick / 2
                     val corner = CornerRadius(thick / 2)

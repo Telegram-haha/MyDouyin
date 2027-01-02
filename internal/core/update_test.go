@@ -25,6 +25,19 @@ var releasedAPKs = []string{
 	"mydouyin-tv-api22-0.2.91-arm64-v8a.apk", "mydouyin-tv-api22-0.2.91-armeabi-v7a.apk", "mydouyin-tv-api22-0.2.91-universal.apk",
 }
 
+// startUpdateTestCore disables the user's seeded proxy for tests that serve
+// update manifests from httptest loopback servers. Production proxy behavior
+// remains unchanged; checkUpdate then clears the global update override.
+func startUpdateTestCore(t *testing.T, cfg Config) *Core {
+	t.Helper()
+	c := startCore(t, cfg)
+	c.env.settings.mu.Lock()
+	c.env.settings.s.ProxyURL = ""
+	c.env.settings.s.ProxyURLInitialized = true
+	c.env.settings.mu.Unlock()
+	return c
+}
+
 func sumsOf(names ...string) map[string]string {
 	m := map[string]string{"mydouyin-0.2.91-linux-amd64.tar.gz": strings.Repeat("0", 64)}
 	for _, n := range names {
@@ -151,7 +164,7 @@ func waitDownload(t *testing.T, c *Core, want string) TVDownload {
 
 func TestUpdateCheckDownloadsTheBoxsAPKAndChecksIt(t *testing.T) {
 	fakeRelease(t, "0.2.92", "", "")
-	c := startCore(t, Config{AppVersion: "0.2.91-tv"})
+	c := startUpdateTestCore(t, Config{AppVersion: "0.2.91-tv"})
 	var u TVUpdate
 	if st := call(t, c, "GET", "/api/v1/update?abis=armeabi-v7a,armeabi", nil, &u); st != 200 {
 		t.Fatalf("check = %d", st)
@@ -183,7 +196,7 @@ func TestUpdateCheckDownloadsTheBoxsAPKAndChecksIt(t *testing.T) {
 
 func TestUpdateRejectsACorruptAPKAndCancelLeavesNothing(t *testing.T) {
 	fakeRelease(t, "0.2.92", "mydouyin-tv-api22-0.2.92-universal.apk", "mydouyin-tv-api22-0.2.92-arm64-v8a.apk")
-	c := startCore(t, Config{AppVersion: "0.2.91-tv-api22"})
+	c := startUpdateTestCore(t, Config{AppVersion: "0.2.91-tv-api22"})
 	var u TVUpdate
 	call(t, c, "GET", "/api/v1/update?abis=x86", nil, &u)
 	if u.Asset != "mydouyin-tv-api22-0.2.92-universal.apk" {
@@ -213,7 +226,7 @@ func TestUpdateRejectsACorruptAPKAndCancelLeavesNothing(t *testing.T) {
 
 func TestUpdateSaysWhenTheBoxIsCurrent(t *testing.T) {
 	fakeRelease(t, "0.2.91", "", "")
-	c := startCore(t, Config{AppVersion: "0.2.91-tv-api22"})
+	c := startUpdateTestCore(t, Config{AppVersion: "0.2.91-tv-api22"})
 	var u TVUpdate
 	call(t, c, "GET", "/api/v1/update?abis=armeabi-v7a", nil, &u)
 	if u.Newer || u.Latest != "0.2.91" || u.Asset != "" {
@@ -242,7 +255,7 @@ func TestUpdateCheckFallsBackToGitHubWhenPrimaryR2Stalls(t *testing.T) {
 	}
 	t.Cleanup(func() { updateClient = oldClient })
 
-	c := startCore(t, Config{AppVersion: "0.3.0-tv"})
+	c := startUpdateTestCore(t, Config{AppVersion: "0.3.0-tv"})
 	ctx, cancel := context.WithTimeout(context.Background(), 7*time.Second)
 	defer cancel()
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, c.Info().APIBaseURL+"/api/v1/update?abis=armeabi-v7a,armeabi", nil)
@@ -319,7 +332,7 @@ func TestUpdateUsesMobileLatestManifestIndependentlyOfDesktop(t *testing.T) {
 			releaseBase = srv.URL + "/"
 			t.Cleanup(func() { releaseBase = oldBase })
 
-			c := startCore(t, Config{AppVersion: "0.3.19-tv"})
+			c := startUpdateTestCore(t, Config{AppVersion: "0.3.19-tv"})
 			var u TVUpdate
 			if st := call(t, c, "GET", "/api/v1/update?abis=arm64-v8a,armeabi-v7a", nil, &u); st != 200 {
 				t.Fatalf("check = %d", st)
@@ -398,7 +411,7 @@ func TestUpdateFallsBackToSHA256SUMSWhenMobileLatestUnavailable(t *testing.T) {
 			releaseBase = srv.URL + "/"
 			t.Cleanup(func() { releaseBase = oldBase })
 
-			c := startCore(t, Config{AppVersion: "0.3.19-tv"})
+			c := startUpdateTestCore(t, Config{AppVersion: "0.3.19-tv"})
 			var u TVUpdate
 			if st := call(t, c, "GET", "/api/v1/update?abis=arm64-v8a", nil, &u); st != 200 {
 				t.Fatalf("check = %d", st)
@@ -442,7 +455,9 @@ func TestUpdateMobileMirrorFallbackUsesMobileLatestReleaseTag(t *testing.T) {
 	updateClient = &http.Client{
 		Transport: netproxy.WithReleaseMirror(roundTripFunc(func(req *http.Request) (*http.Response, error) {
 			mu.Lock()
-			githubPaths = append(githubPaths, req.URL.Path)
+			if strings.Contains(req.URL.Path, "/releases/download/") {
+				githubPaths = append(githubPaths, req.URL.Path)
+			}
 			mu.Unlock()
 			switch req.URL.Path {
 			case "/margbug01/MyDouyin/releases/download/mobile-latest/mobile-latest.json":
@@ -467,7 +482,7 @@ func TestUpdateMobileMirrorFallbackUsesMobileLatestReleaseTag(t *testing.T) {
 	}
 	t.Cleanup(func() { updateClient = oldClient })
 
-	c := startCore(t, Config{AppVersion: "0.3.19-tv"})
+	c := startUpdateTestCore(t, Config{AppVersion: "0.3.19-tv"})
 	ctx, cancel := context.WithTimeout(context.Background(), 7*time.Second)
 	defer cancel()
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, c.Info().APIBaseURL+"/api/v1/update?abis=arm64-v8a,armeabi-v7a", nil)
@@ -523,7 +538,7 @@ func TestUpdateFallsBackToSumsWhenMobileManifestHasOnlyIOS(t *testing.T) {
 	releaseBase = srv.URL + "/"
 	t.Cleanup(func() { releaseBase = old })
 
-	c := startCore(t, Config{AppVersion: "0.3.19-tv"})
+	c := startUpdateTestCore(t, Config{AppVersion: "0.3.19-tv"})
 	var u TVUpdate
 	if st := call(t, c, "GET", "/api/v1/update?abis=arm64-v8a", nil, &u); st != 200 {
 		t.Fatalf("check = %d", st)
@@ -581,7 +596,7 @@ func TestUpdateFallsBackToChinaGitHubMirrorWhenR2AndDirectGitHubFail(t *testing.
 	}
 	t.Cleanup(func() { updateClient = oldClient })
 
-	c := startCore(t, Config{AppVersion: "0.4.11-tv"})
+	c := startUpdateTestCore(t, Config{AppVersion: "0.4.11-tv"})
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, c.Info().APIBaseURL+"/api/v1/update?abis=arm64-v8a", nil)
@@ -630,7 +645,7 @@ func TestUpdateSkipsLegacySumsWhenAllMirrorsUnreachable(t *testing.T) {
 	}
 	t.Cleanup(func() { updateClient = oldClient })
 
-	c := startCore(t, Config{AppVersion: "0.4.11-tv"})
+	c := startUpdateTestCore(t, Config{AppVersion: "0.4.11-tv"})
 	req, _ := http.NewRequest(http.MethodGet, c.Info().APIBaseURL+"/api/v1/update?abis=arm64-v8a", nil)
 	req.Header.Set("Authorization", "Bearer "+c.Info().Token)
 	resp, err := http.DefaultClient.Do(req)

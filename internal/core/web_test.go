@@ -134,7 +134,7 @@ func TestDouyinInteractionsKeepVerifiedAndroidPage(t *testing.T) {
 					SeedCookies []dy.Cookie
 				}
 			}
-			if err := wsjson.Read(ctx, conn, &req); err != nil {
+			if err := readBridgeRequest(ctx, conn, &req); err != nil {
 				t.Fatal(err)
 			}
 			p := req.Params
@@ -196,7 +196,7 @@ func TestWebBridgeSeedsCurrentLoginOnlyOnLocalPlatformPage(t *testing.T) {
 			Method string
 			Params struct{ SeedCookies []webCookie }
 		}
-		if err := wsjson.Read(ctx, conn, &req); err != nil {
+		if err := readBridgeRequest(ctx, conn, &req); err != nil {
 			t.Fatal(err)
 		}
 		if err := wsjson.Write(ctx, conn, map[string]any{"id": req.ID, "result": map[string]any{"value": true}}); err != nil {

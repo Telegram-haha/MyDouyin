@@ -3,7 +3,6 @@ package dev.margbug.mydouyin.tv.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -13,12 +12,14 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
-import androidx.core.view.drawToBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import dev.margbug.mydouyin.tv.core.CoreJson
 import dev.margbug.mydouyin.tv.core.Mode
 import dev.margbug.mydouyin.tv.core.PlayRequest
@@ -52,7 +53,7 @@ import kotlin.math.abs
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w960dp-h540dp-land-television-xhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@GraphicsMode(GraphicsMode.Mode.LEGACY)
 class BiliSponsor1140Test {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val core = PhoneTestCore(compose)
@@ -104,35 +105,85 @@ class BiliSponsor1140Test {
         }
         compose.setContent { CompositionLocalProvider(LocalIsTv provides true) { AppRoot(vm) } }
         compose.idleMain()
+        // Ensure the Compose root has completed its first layout before drawing it.
+        compose.onRoot().assertIsDisplayed()
+        compose.runMain { vm.showPlayerChrome() }
+        compose.onNodeWithTag("player-progress-bar").assertIsDisplayed()
     }
 
     /** How many pixels inside [this] node are within a small distance of [color]. */
     private fun SemanticsNodeInteraction.pixelsLike(color: Color): Int {
-        val node = fetchSemanticsNode()
-        val bitmap = (node.root as ViewRootForTest).view.drawToBitmap()
-        val b = node.boundsInRoot
+        // Use Compose's test capture instead of drawing the underlying Android View.
+        // Robolectric may expose a zero-sized/unready ViewRoot even after the Compose
+        // root has laid out, which makes View.drawToBitmap() throw IllegalArgumentException.
+        val pixels = try {
+            captureToImage().toPixelMap()
+        } catch (error: IllegalArgumentException) {
+            System.err.println("BiliSponsor1140Test capture failed; node boundsInRoot=" +
+                fetchSemanticsNode().boundsInRoot)
+            error.printStackTrace()
+            throw error
+        }
         var n = 0
-        for (y in b.top.toInt().coerceAtLeast(0) until b.bottom.toInt().coerceAtMost(bitmap.height)) {
-            for (x in b.left.toInt().coerceAtLeast(0) until b.right.toInt().coerceAtMost(bitmap.width)) {
-                val p = Color(bitmap.getPixel(x, y))
+        for (y in 0 until pixels.height) {
+            for (x in 0 until pixels.width) {
+                val p = pixels[x, y]
                 if (abs(p.red - color.red) < 0.06f && abs(p.green - color.green) < 0.06f && abs(p.blue - color.blue) < 0.06f) n++
             }
         }
         return n
     }
 
+    private fun SemanticsNodeInteraction.pixelHistogram(): String {
+        val pixels = captureToImage().toPixelMap()
+        val counts = HashMap<Int, Int>()
+        for (y in 0 until pixels.height) {
+            for (x in 0 until pixels.width) {
+                val p = pixels[x, y]
+                val key = (((p.red * 255).toInt() and 0xFF) shl 24) or
+                    (((p.green * 255).toInt() and 0xFF) shl 16) or
+                    (((p.blue * 255).toInt() and 0xFF) shl 8) or
+                    ((p.alpha * 255).toInt() and 0xFF)
+                counts[key] = (counts[key] ?: 0) + 1
+            }
+        }
+        val dominant = counts.entries.sortedByDescending { it.value }.take(8).joinToString {
+            val k = it.key
+            "#%02X%02X%02X%02X:%d".format(
+                (k ushr 24) and 0xFF, (k ushr 16) and 0xFF,
+                (k ushr 8) and 0xFF, k and 0xFF, it.value,
+            )
+        }
+        return "${pixels.width}x${pixels.height} dominant=[$dominant]"
+    }
+
     @Test fun tvSkipsBiliSponsorsWithItsOwnSwitchColorsTheBarAndOkTakesASkipBack() {
         playBili()
         val pb = vm.playback
         val green = SponsorCategory.SPONSOR.color
-        val bar = compose.onRoot()
+        val bar = compose.onNodeWithTag("player-progress-bar")
         assertNull("off, nothing skips", compose.runMain { pb.sponsorTick(65_000) })
         compose.runMain { vm.setYouTubeSponsorBlock(true) }
         assertNull("YouTube's switch is YouTube's", compose.runMain { pb.sponsorTick(65_000) })
         assertEquals("off, the bar is plain", 0, bar.pixelsLike(green))
 
         setBiliSponsor(true)
-        assertTrue("the sponsor's stretch is green on the bar", bar.pixelsLike(green) > 20)
+        // Playback controls fade in; finish that animation before sampling the progress canvas.
+        compose.runMain { vm.showPlayerChrome() }
+        compose.mainClock.advanceTimeBy(700)
+        compose.idleMain()
+        bar.assertIsDisplayed()
+        val session = checkNotNull(pb.session)
+        assertTrue("B站开关已启用但颜色计算未生效", vm.skipsSponsors(session))
+        assertTrue("the sponsor segment is present", session.skipSegments.any { it.category == "sponsor" && it.startSec == 60.0 && it.endSec == 90.0 })
+        val greenPixels = bar.pixelsLike(green)
+        val bounds = bar.fetchSemanticsNode().boundsInRoot
+        val histogram = if (greenPixels > 20) "" else bar.pixelHistogram()
+        System.err.println(
+            "BiliSponsor1140Test progress capture: greenPixels=$greenPixels " +
+                "bounds=$bounds durationMs=${pb.durationMs()} segments=${session.skipSegments.size} $histogram",
+        )
+        assertTrue("the sponsor's stretch is green on the bar; found $greenPixels green pixels in $bounds; $histogram", greenPixels > 20)
         assertEquals("playing into the sponsor jumps past it", 90_000L, compose.runMain { pb.sponsorTick(61_000) })
         compose.onNodeWithText("已跳过「赞助广告」· 按 OK 撤销").assertIsDisplayed()
         val pausesBefore = (vm.remote as RemoteState.LongPlayer).pendingOk

@@ -1,0 +1,78 @@
+曼婷专享港剧｜2027-01-02 每日进度记录
+
+[16:39 Asia/Shanghai] 视觉基准确认与仓库状态核查
+
+一、用户最新确认的视觉要求
+- 用户确认新的独立首页壁纸：紫蓝月夜、明亮圆月、樱花、远处楼阁、长发持剑少女，人物真人感、漂亮且英气，整体仙气飘逸。
+- 用户确认独立毛玻璃样式：浅薰衣草紫/淡紫半透明玻璃、柔和发光描边、圆角、柔和层次；用户确认当前颜色与透明程度“刚刚好”。
+- 两项资源必须分层：壁纸只在最底层，毛玻璃是前景组件；二者不得互相替代或融合成一张背景图。
+- 首页排版必须严格保持用户参考截图中的位置、比例、顺序和间距；不得把卡片擅自移动到顶部或重新设计。
+- 已将两张独立视觉基准图保存到 ChatGPT 文件库：/曼婷专享港剧/视觉基准/首页壁纸-紫月持剑少女.png；/曼婷专享港剧/视觉基准/毛玻璃界面-浅紫玻璃.png。已同步记录为长期视觉规范。
+
+二、最新仓库与 CI 核查
+- 仓库：Telegram-haha/MyDouyin；目标分支：manting-acceptance-fix；PR：#10。
+- 当前分支 HEAD：1dc91f2868dcab4d046fed045a59cf5c6fa51aee（2027-01-01 22:15:01 UTC），提交说明：ui: correct home rail and player panel proportions。
+- 最新 APK Build run 53207846320：成功。构建、自检、APK上传步骤均成功；Android 9/API 28 模拟器基础安装、启动及 D-pad smoke job 成功。该结果仅为基础冒烟，不代表全功能逐项验收。
+- APK artifact：18428776999（266,219,391 bytes）；SHA-256：3dce51faa1a596a056e82899d2add6b042999924693b0b5f3f05248f0a62cdb8。诊断 artifacts：18428468412、18428138823。产物有效期至 2027-04-01。
+- 同一 HEAD 的 PR Check run 53207846341 失败。Fast tests & release script check、Cross-platform go vet & gofmt、Race detector、PR template gate 均成功；Android TV unit tests 失败，失败步骤为 ./gradlew --console=plain --no-daemon testDebugUnitTest。当前可见记录尚未取得失败测试的具体断言/堆栈，根因标记“待查”，不得声称已修复。
+- 最新分支没有在 2027-01-02 产生新的代码提交；上述构建与检查对应 2027-01-01 的 HEAD。
+
+三、视觉资源植入状态
+- 仓库现有 MantingWallpaperDrawable.java 仍使用程序绘制的多场景渐变/图形，不是用户今天确认的独立高清人物壁纸。
+- 仓库现有 MantingGlassDrawable.java 已包含 RenderScript 模糊取样与淡紫色叠层/描边逻辑，但尚未按今天确认的独立毛玻璃参考图完成视觉对齐和实际截图验收。
+- 现有首页人物资源 moon_heroine.webp 曾以 256×144 小图嵌入；今天新生成的高清壁纸与毛玻璃参考图目前只保存于文件库，尚未提交进 APK 工程。不能把“已保存”写成“已植入”。
+- 首页最终布局、尺寸与控件位置仍以用户上传的参考图为准。需在资源植入后生成 1920×1080 截图逐项比对。
+
+四、当前状态与下一步
+- 已完成：两张视觉基准图生成、用户确认、文件库保存、长期视觉要求记录；最新 APK Build 与 Android 9 基础 smoke 状态核查。
+- 未完成：将高清壁纸作为独立底层资源植入工程；按确认样式调整并验收毛玻璃；修复 Android TV JVM 单测失败；重新运行 PR Check 与 APK Build；对 Android 9 模拟器进行全功能逐项点击和截图验收；康佳 H8 Pro 实机验收。
+- 本次没有将未完成事项勾选为通过，没有虚增项目完成率。
+
+[16:39 Asia/Shanghai] 新一轮 CI 失败原因定位
+- PR Check run 53274153163（head b52387b）中，Android TV unit tests 再次失败。已读取失败 job 日志，失败不是测试断言或应用代码编译错误，而是在解析 debugUnitTestRuntimeClasspath 时，从 Maven Central 下载 org.robolectric:nativeruntime-dist-compat:1.0.16.jar 收到 HTTP 429 Too Many Requests。
+- 该失败属于依赖仓库限流/下载失败；不能标记为 Android 单元测试通过，也不能把它误判为应用代码缺陷。
+- 同一 run 的 Race detector、Cross-platform go vet & gofmt、PR template & artifacts gate 已成功；Fast tests & release script check 仍在运行中。
+- 尝试重跑 Android TV 失败 job 时，GitHub 返回 403：该 workflow run 仍有其他 job 运行，暂不允许重跑。待整个 run 结束后，只重跑失败 job，优先确认 Maven 429 是否为瞬时限流。
+- 已重新核对首页实现：当前 MainActivity 使用 R.drawable.moon_heroine 作为根背景，并保留顶部 heroSpacer 与下方卡片区；当前 drawable-nodpi/moon_heroine.webp 仍为 256×144 低清资源。当前玻璃参数集中在 MantingThemeComponents，默认 alpha=204、blur=20，MantingGlassDrawable 使用 RenderScript 采样背景并模糊。新壁纸尚未进入 APK；本轮未擅自改变布局或将示意图冒充为已植入资源。
+- 当前实际阻塞：CI 重跑需等待工作流结束；高清壁纸二进制文件尚未写入 GitHub APK 资源目录，需完成资源上传后才能构建验证。
+
+
+[本轮继续推进] 首页布局修正、CI 门禁修复与构建
+- 已将首页快捷卡片高度比例从 19.4% 调整至 16.6%，首页顶部留白调整为 27.8%，底部播放器/推荐面板高度调整为 42%，播放器封面尺寸比例调整为 17.5%；这些调整用于贴近用户给出的首页截图，最终以新的 Android 9 原始截图复核为准。
+- 左侧导航改为深紫底色，未选中项目保持透明，仅当前/焦点项目使用紫色发光胶囊；播放器与热门推荐分成左右两个独立毛玻璃面板，均调用统一主题玻璃组件。
+- 最新构建前置验证曾因 CI 脚本只允许单个共享面板（固定检测 surface.setBackground）而失败；已更新 verify-project.py，改为检查 music 和 trending 两个独立面板分别使用统一毛玻璃组件。修正后验证通过。
+- 最新 APK Build run 53278434560（commit d4f382ca98fbffa2093bb4405880b6e775b77309）已成功完成 APK 构建和产物上传；Android 9 API 28 模拟器安装/启动/D-pad 冒烟验收正在执行，最终结果待回传。
+- 最新 PR Check run 53278434552 的 PR 模板门禁和跨平台 go vet/gofmt 已通过；Android TV 单元测试、快速测试和 Race detector 当时仍在运行，最终结果待回传。
+- 高清壁纸仍未真正进入 APK：当前可确认的 drawable-nodpi/moon_heroine.webp 还是旧的 256×144、3,672 字节资源。新生成的 1440×810 WebP 已另存入 ChatGPT 视觉基准目录（约 39.5 KB），但当前 GitHub 文件写入接口只接受文本 blob，本轮未成功将此二进制图写入仓库；因此不能标记为高清壁纸已植入。工程的 Gradle 解码任务已支持按顺序拼接 .b64.part* 文件，后续可用于安全导入；验证脚本现有的 12 KB 资源限制仍需同步调整，导入后再运行完整构建。
+- 本轮没有增加项目总完成率，也没有把新构建成功等同于全功能验收成功。
+
+
+[壁纸高清资源正式写入仓库]
+- 已将用户确认的紫月持剑少女壁纸优化为 1440×810 WebP，原始编码大小 39,500 字节；视觉比例与人物构图保持不变，适用于 16:9 电视首页。
+- 已将 WebP 的 Base64 文本拆为 11 个按序排列的 .b64.part00 至 .b64.part10 资源片段，逐段校验长度与合并后的 Base64 长度（52,668 字符），解码字节数为 39,500，文件头为 RIFF/WebP。
+- 资源片段已提交到 manting-acceptance-fix，提交 cad2da368aabb10c070babef9b86f6f83d707007；app/build.gradle 已支持按顺序拼接并解码这些片段，输出 drawable-nodpi/moon_heroine.webp。
+- 已同步放宽 verify-project.py 的旧 12 KB 壁纸限制至 70 KB，并把成功信息更新为“高清人物壁纸”；这是资源导入所需检查规则，不表示新图已通过 APK/模拟器验收。
+- 新资源 commit cad2da3 的 APK Build run 53279431338 与 PR Check run 53279431362 已创建；当前需等待最终构建、API 28 安装启动和 D-pad 冒烟结果。此前 c456268 的 APK 构建已成功，但对应旧 APK 仍不含新壁纸。
+- 当前阶段：高清壁纸已提交至工程源代码；尚未证明已成功解码进 APK，也尚未完成模拟器画面验收。因此此项仅记为“资源已提交、构建验收待完成”，不得记为全完成。
+
+
+[2027-01-02 最新 1920×1080 模拟器验收与毛玻璃二次修正]
+- 最新提交 60f58e7 的 APK Build 工作流成功；APK 编译/签名成功，Android 9 API 28 模拟器安装、启动和 D-pad 基础冒烟测试成功，诊断包已上传。
+- 已下载并查看该轮模拟器真实首页截图 manting-home.png，文件尺寸确认为 1920×1080；壁纸清晰，侧栏宽度约占屏幕 16.4%，五个快捷卡片位于壁纸下方，播放器与热门推荐为左右并排，整体位置已接近用户参考图。
+- 截图仍显示玻璃面板过亮、偏浅紫，磨砂模糊感不够；因此在 7338d68 将统一玻璃底色改为更深的紫色（RGB 84,68,132），默认透明度从 204 调至 152，默认模糊强度从 20 调至 48，并同步调整焦点/选中颜色。该调整尚待新一轮 APK 构建和 1920×1080 截图复验。
+- PR Check 的 Android TV 单元测试有 1 项失败：tv/android 模块 BiliSponsor1140Test 的进度条绿色赞助区像素断言（1309 项中 1 项失败）；Fast tests/release script、Race detector、PR gate、跨平台 go vet/gofmt 均通过。该测试属于仓库的独立 tv/android 模块，不是 MantingDrama APK 的首页代码，暂不以跳过测试方式掩盖失败；需保留为独立待查项。
+- 当前验收口径：MantingDrama APK 构建及 Android 9 模拟器安装启动/D-pad 冒烟已通过；新版毛玻璃深色/模糊调整待构建与截图复验；康佳 H8 Pro 实机尚未验收。项目总进度沿用既有 56/147（38.1%）口径，不因单次 APK 构建或模拟器冒烟重复加项。
+
+
+[19:43 Asia/Shanghai] 定时复核：构建产物、API 28 冒烟与验收状态
+- 复核分支 manting-acceptance-fix。当前可直接核实的最新完整 APK Build run 为 53278434560，head commit d4f382ca98fbffa2093bb4405880b6e775b77309；构建/签名/上传 job 164995329382 成功，APK artifact 18458445113，大小 266,222,665 bytes，上传 ZIP digest SHA-256 4723ea4b58735317f4c426f8028c02eb5b710d91ce0fd775fcc84893a51fd98b。
+- 该 APK 使用 Android Debug 证书，证书 SHA-256 为 71518f9f876700b177be47c93f761541a48b8f2ff96892a22544e9bc7aa0964c；不是用户持有的正式 release key。
+- 同一 Build 的 Android 9/API 28 smoke job 164996182975 成功：安装成功、MainActivity Status: ok、进程存活；模拟器设置为 1920×1080，真实截图校验通过（1920×1080、1,011,230 bytes），执行 D-pad 上/确认键，logcat 未发现 FATAL EXCEPTION。该证据只覆盖安装/启动/D-pad 冒烟，不覆盖 61 项端到端矩阵。
+- APK artifact 有效期至 2027-04-02；模拟器诊断 artifact 18458685290 有效期至 2027-02-01。可从 run 53278434560 的 Artifacts 下载。
+- 对应 PR Check run 53278434552 中，PR 模板门禁、跨平台 go vet/gofmt、Race detector 成功；Android TV unit tests 与 Fast tests job 均为 cancelled，不是通过。现有步骤记录显示测试步骤被取消，不能据此声称测试断言失败或通过；取消原因未从该 job 摘要中证实。
+- 后续壁纸资源提交 cad2da368aabb10c070babef9b86f6f83d707007 对应 PR Check run 53279431362 的各测试 job 均为 cancelled（PR 门禁成功）；该轮没有可确认的 Android 单测/Go 测试通过结果。对应 APK Build run 53279431338 当前未从可用的 job/artifact 查询取得产物证据，不能把它记为成功。
+- WORK_QUEUE.md 当前实际勾选统计为 56/147（38.1%）。按 Android TV APK 核心范围分组：A 9/11；B 6/13；C 1/11；D（视觉、首页、毛玻璃、USB、本地媒体及拆分验收）19/50；合计 35/85=41.2%。Cloudflare 后台 2/7、跨平台本地媒体 0/5、跨平台方向 0/1、通用/历史 CI 记录不并入 Android APK 核心分母。该统计是 WORK_QUEUE 勾选状态，不代表验证通过率。
+- ACCEPTANCE_MATRIX.md 共 61 项，状态均为“待测”，实际通过 0/61（0%）。矩阵未按 A-D 工作线设置独立汇总字段，因此不臆造模块级验证分母；可核实的模拟器冒烟结果不等于矩阵条目通过。
+- 康佳 H8 Pro 实机：本轮没有实机日志、截图或测试报告，仍为未验收。
+- 当前阻塞：最新毛玻璃参数修改（commit 7338d68）及壁纸资源提交之后，尚未取得能证明最新分支 HEAD 已完成构建、签名、APK上传并通过全部测试的同一提交证据；PR 检查有取消项。A 线发布门禁不能判为通过。
+- 本轮只核查和追加日志，没有修改业务代码。

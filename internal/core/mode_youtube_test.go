@@ -255,7 +255,7 @@ func TestYTPrepareUsesTVWebViewOnlyForBotGuard(t *testing.T) {
 					Blank bool   `json:"blank"`
 				} `json:"params"`
 			}
-			if wsjson.Read(ctx, conn, &req) != nil {
+			if readBridgeRequest(ctx, conn, &req) != nil {
 				return
 			}
 			step, value := "?", any(map[string]any{"ok": false, "err": "unknown script"})

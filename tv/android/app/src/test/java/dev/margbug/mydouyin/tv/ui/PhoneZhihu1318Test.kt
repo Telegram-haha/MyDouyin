@@ -493,6 +493,11 @@ class PhoneZhihu1318Test {
         compose.awaitMain {
             compose.onAllNodes(hasText("第一条回答：强跳过模式和增量重组大幅降低了帧耗时。")).fetchSemanticsNodes().isNotEmpty()
         }
+        // The answer body and its question metadata are loaded independently.
+        // Wait for the metadata request before asserting its final text.
+        compose.awaitMain {
+            compose.onAllNodesWithText("全部回答 · 288 · 4,520 个关注 ›").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithTag(ZHIHU_DETAIL_META_TAG).assertIsDisplayed()
         compose.onNodeWithText("全部回答 · 288 · 4,520 个关注 ›").assertIsDisplayed()
         compose.onNodeWithText("展开问题描述").assertIsDisplayed()

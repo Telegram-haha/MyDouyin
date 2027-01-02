@@ -1,0 +1,45 @@
+name: Generate Go contract fixtures
+
+on:
+  push:
+    branches:
+      - manting-acceptance-fix
+    paths:
+      - "internal/core/**/*.go"
+      - "internal/core/*.go"
+      - "go.mod"
+      - "go.sum"
+      - ".github/workflows/contract-fixtures.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Generate fixtures using the project's canonical test command
+        run: go test ./internal/core -run '^TestContractFixturesInSync$' -update-contract
+      - name: Upload generated contract fixture
+        uses: actions/upload-artifact@v4
+        with:
+          name: contract-fixtures-${{ github.sha }}
+          path: internal/core/testdata/contract_fixtures.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Commit generated fixture when changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add internal/core/testdata/contract_fixtures.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Go contract fixtures [skip ci]"
+            git push
+          fi
